@@ -103,8 +103,16 @@ local function on_client_move(frametime, cmd, active)
         return
     end
 
-    -- while the jump key is held, keep jumping whenever we are on ground
-    if LocalPlayer.CheckButton(cmd, IN_JUMP) and LocalPlayer.CheckFlag(FL_ONGROUND) then
+    -- require the jump key to be held
+    if not LocalPlayer.CheckButton(cmd, IN_JUMP) then
+        return
+    end
+
+    -- GoldSrc only jumps on a fresh press (it checks oldbuttons), so the
+    -- button has to be released while in air and pressed again on ground.
+    LocalPlayer.ReleaseButton(cmd, IN_JUMP)
+
+    if LocalPlayer.CheckFlag(FL_ONGROUND) then
         LocalPlayer.PressButton(cmd, IN_JUMP)
     end
 end
