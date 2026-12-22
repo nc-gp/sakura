@@ -13,6 +13,8 @@ const std::string configExtension = /*.ini*/XorStr<0x84, 5, 0x54BDC5D7>("\xAA\xE
 
 void Sakura::Config::GetAll()
 {
+	List.clear();
+	ConfigCount = 0;
 	List.push_back(/*default.ini*/XorStr<0x43, 12, 0x717EB79D>("\x27\x21\x23\x27\x32\x24\x3D\x64\x22\x22\x24" + 0x717EB79D).s);
 
 	const std::string cd = Sakura::CheatDir;
@@ -29,16 +31,17 @@ void Sakura::Config::GetAll()
 
 		for (const auto& p : std::filesystem::recursive_directory_iterator(configDir))
 		{
+			// Add any config files to the configs vector
+			if (p.path().extension() != configExtension)
+				continue;
+
 			std::string temp = p.path().stem().string() + configExtension;
 
 			// Skip over default.ini
 			if (temp == /*default.ini*/XorStr<0xAE, 12, 0x63568316>("\xCA\xCA\xD6\xD0\xC7\xDF\xC0\x9B\xDF\xD9\xD1" + 0x63568316).s) continue;
 
 			ConfigCount++;
-
-			// Add any config files to the configs vector
-			if (p.path().extension() == configExtension)
-				List.push_back(std::string(temp));
+			List.push_back(std::string(temp));
 		}
 	}
 	catch (const std::filesystem::filesystem_error& e)
@@ -120,6 +123,15 @@ void Sakura::Config::SaveDefault()
 
 std::string Sakura::Config::GetCurrent()
 {
+	if (List.empty())
+		return "default.ini";
+
+	if (SelectedConfig < 0 || SelectedConfig >= (int)List.size())
+	{
+		Sakura::Log::File("Config index %i is out of range (%zu configs), falling back to default.ini", SelectedConfig, List.size());
+		SelectedConfig = 0;
+	}
+
 	return List[SelectedConfig];
 }
 
@@ -181,10 +193,13 @@ bool Sakura::File::Exists(const char* filename)
 
 inline std::string Sakura::File::GetSakuraDir(const char* basename)
 {
-	if (strstr(basename, "..")) { return ":*?\\/<>\""; }
-	std::string ret = Sakura::CheatDir;
-	std::string aaa = ret + /*\\configs\\*/XorStr<0x6C, 10, 0x6FB8FB9C>("\x30\x0E\x01\x01\x16\x18\x15\x00\x28" + 0x6FB8FB9C).s;
-	return (aaa + basename);
+	if (!basename || !*basename || strstr(basename, "..") || strpbrk(basename, "\\/:*?\"<>|"))
+	{
+		Sakura::Log::File("Invalid config name: '%s'", basename ? basename : "(null)");
+		return std::string();
+	}
+
+	return std::string(Sakura::CheatDir) + "\\configs\\" + basename;
 }
 
 void CVARlist::init()

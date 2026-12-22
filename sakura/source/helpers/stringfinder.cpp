@@ -62,6 +62,14 @@ bool StringFinder::find(const char* str)
 void StringFinder::it_start()
 {
 	THE_POS = THE_MAP.begin();
+
+	if (THE_POS == THE_MAP.end())
+	{
+		num = 0;
+		str = nullptr;
+		return;
+	}
+
 	num = (int)THE_POS->second;
 	str = THE_POS->first.c_str();
 }

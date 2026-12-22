@@ -1,0 +1,127 @@
+# Sakura — Rework & Learning TODO
+
+Living roadmap for continuing/understanding/reworking Sakura.
+Status legend: `[ ]` todo, `[~]` investigate, `[x]` done.
+Effort: **S** = <1h, **M** = half day, **L** = multi-day/risky.
+Priority: **P0** = blocks build/run or causes crashes; **P1** = correctness/safety; **P2** = architecture/maintainability; **P3** = polish/features.
+
+Latest analysis baseline: commit `7824c59` (2023-07-14), 163 source files, ~24.5k lines (excluding submodules).
+
+---
+
+## 0. How to read this codebase (learning path)
+
+Suggested order when opening the project:
+
+1. `sakura/source/main.cpp` — DllMain -> `Load()` init thread -> `Unload()`. Shows every subsystem that exists.
+2. `sakura/source/client.cpp` + `client.h` — the big switchboard: `CL_CreateMove`, `HUD_Frame`, `V_CalcRefdef`, `HUD_AddEntity`, `CL_Move`, speed/packet helpers.
+3. `sakura/source/offsets/offset.cpp` — pattern scanner `AutoOffset`; explains how game addresses are found.
+4. `sakura/source/gui/gui.cpp` + `guiwindow.cpp` — ImGui bootstrap on `wglSwapBuffers`, overlay draw order, W2S.
+5. `sakura/source/config/cvar.cpp` + `cvar.hpp` — the `cvar` god-struct, registration and INI save/load.
+6. One vertical slice: `features/aimbot.cpp` -> `features/rage/raim.cpp` -> `features/rage/nospread.cpp`.
+7. Lua: `features/lua/luabind.cpp` (`Reload`, `Init`, `RegisterCallBack`) and one dispatch site in `client.cpp` / `gui.cpp`.
+8. Loader: `sakura/loader/main.cpp` -> `menu.cpp` -> `injector.cpp`.
+
+Trace of one frame (useful mental model):
+`HUD_Frame` clears per-frame deques/sets skins -> `CL_CreateMove` runs gameplay features + `On Create Move` Lua -> render hooks gather entities/sounds -> `wglSwapBuffers` draws ImGui overlay/menu -> `HUD_Redraw` sets `HudRedraw` heartbeat.
+
+---
+
+## P0 — Build & baseline (do first)
+
+- [x] **Fix loader link dependency (S).** Done: `loader.vcxproj` now links `d3d11.lib` from the Windows SDK (Release + Debug). `sakura/loader/loader.vcxproj` links `$(DXSDK_DIR)Lib\x86\d3d11.lib`, failing with `LNK1181: cannot open Lib\x86\d3d11.lib` when the legacy DirectX SDK (June 2010) is absent. `d3d11.lib` is in the modern Windows SDK; drop `$(DXSDK_DIR)` and link `d3d11.lib` normally (update README "How To Use" accordingly).
+- [x] **Confirm cheat DLL builds.** `MSBuild sakura.sln /t:sakura /p:Configuration=Release /p:Platform=x86` succeeds with VS2022 v143 (~57s), output `sakura\sakura\sakura.dll`.
+- [x] **Make project files buildable without the .sln (S).** Done: include paths now use `$(ProjectDir)`; both `.vcxproj` files build standalone (verified Release/Win32). Building `sakura.vcxproj` directly fails on `#include "imgui.h"` because `AdditionalIncludeDirectories` uses `$(SolutionDir)`. Use `$(ProjectDir)..\..\imgui` etc. (or a `Directory.Build.props`) and verify both projects build standalone.
+- [x] **Fix misleading platform mapping (S).** Done: removed `Debug|x64` / `Release|x64` from `sakura.sln`. Solution has `Debug|x64` / `Release|x64` entries pointing at Win32 configs; remove them or make it fail loudly so nobody thinks there is an x64 build.
+- [x] **Add BUILDING.md (S).** Done: prerequisites, MSBuild commands, output layout, smoke checklist. Prereqs (VS2022 "Desktop development with C++", x86 toolchain, git recursion), exact build commands, output layout `sakura\sakura\{sakura.dll,sakura.exe,assets,configs,scripts}`, runtime requirements (Steam CS 1.6, OpenGL renderer, injected by loader).
+- [x] **Throwaway smoke checklist (S).** Done: "Running / manual smoke test" section in `BUILDING.md`. Document how to verify a build on a real game install: inject -> `sakura.log` has init lines -> menu opens with `gui_key` -> unload cleanly returns to vanilla game.
+- [~] **Audit runtime asset expectations (M).** Repo ignores `sakura/assets`, `configs`, `scripts` and ships none. `File::Init()` only creates empty dirs; default config and any expected files are missing. Document required files, ship a `resources/` template (default config, sample Lua script, route example), and make missing optional files non-fatal.
+- [x] **Remove unused `xorgen-2023` submodule (S).** Done: `git rm` from `.gitmodules` and working tree; remaining `XorStr` comes from `libs/xor/xorstr.h`. No source/vcxproj references found after the "removed xor strings" commits (remaining `XorStr` comes from `libs/xor/xorstr.h`). Verify then drop from `.gitmodules`.
+- [x] **Check redundant `libs/lua54.lib` (S).** Done: removing it from the linker inputs still links successfully (Lua is compiled from the submodule), so the prebuilt lib was deleted. The project compiles `lua/*.c` from the submodule *and* links prebuilt `lua/libs/lua54.lib`. Confirm whether the lib is needed; prefer one source of truth (submodule or lib) to avoid version mismatch.
+
+---
+
+## P1 — Safety, correctness & bugs
+
+### Crash / memory-safety hardening
+- [x] **Replace unsafe string code (M).** Done for `helpers/log.cpp` (bounded `vsnprintf`, `std::string` path, fixed overlapping buffer). Follow-up: remaining `sprintf` calls in `skins.cpp`/menu code. `helpers/log.cpp`: `vsprintf` into fixed `char[256]`, `strcat`/unsafe `strcpy` into `char[600]`, and `sprintf(buf, "%s%s", buf, "\n")` (overlapping src/dst). Use `std::string` + `vsnprintf`/format helpers.
+- [x] **Fix format-string bug in `Sakura::Lua::Error` (S).** Done: logs via `Log::File("%s", buf)`, console via `Console("%s", buf)`. `log.cpp:48` builds a message in `buf` then calls `Sakura::Log::File(buf)`, treating the message as the format string (Lua error text with `%` can crash/corrupt). Call `Log::File("%s", buf)`.
+- [x] **Bound user-message buffer copies (S).** Done in `usermsg.cpp` (`snprintf` server name, `strncpy_s` map name) and `skins.cpp` (`CurrentMap`/`CurrentServerName`). `usermsg.cpp`: `ResetHUD` does `strcpy(currentMap, g_Engine.pfnGetLevelName())` into `char[100]`; `ServerName` uses `sprintf` into `sServerName[256]`. Use `strncpy_s`/bounded `snprintf`.
+- [x] **Fix user-message lookup bugs (S).** Done: `ByName` walks the full list and returns `nullptr`; `HookMsg` validates before swapping and returns a value on error. `Sakura::Message::User::ByName`: loop `while (Ptr->next)` never inspects the last node, and on failure zeroes the last node's `pfn`. `HookMsg` has no return on error path. Rewrite as a clean lookup returning `nullptr` + check in `Hook()`.
+- [ ] **Immediate `Error()` exit is hostile (M).** `AutoOffset::Error()` shows a MessageBox and `ExitProcess(0)` for any missing pattern. Introduce structured diagnostics (which offset/pattern failed, module hashes/version, build id) and consider failing gracefully (disable affected features / refuse load with log) instead of killing the game during injection.
+- [ ] **Verify `HUD_ProcessPlayerState` (S).** `client.cpp` writes `mins/maxs` through `const entity_state_s* src` on every player state; confirm if this is deliberate (hull modification?) and document/rename so it does not look like an accidental const-cast bug.
+- [ ] **Fix dead fallback logic in `GetRendererInfo` (S).** `switch (HwSize)` with cases `RENDERTYPE_HARDWARE` etc. is wrong/dead; replace with real fallback sizes or delete.
+- [ ] **Make `Unload()` complete & symmetric (M).** Verify every hook/patch is reversible, including permanent byte patches from `PatchInterpolation()` (currently not restored) and any studio/interface writes. Track patches in one place so unload cannot leave the game modified.
+
+### Known bugs from README (fix or close)
+- [ ] **Perfect Silent FOV doesn't work** (S/M) — inspect `features/legit/laim.cpp` / trigger perfect-silent path.
+- [ ] **`CreateBeamPoint` broken from Lua** (M) — `features/lua/luabind.cpp` wrapper/ImColor conversion; compare with engine `R_BeamPoints` signature in `halflife/common/R_EFX.H`.
+- [ ] **Anti-screenshot takes the first snapshot twice** (M) — trace `features/misc/snapshot.cpp` (`Run`, `Snapshot`, `Screenshot`, `SkippedFrames`/`Type`) and `SCR_UpdateScreen` hook; add deterministic state machine + logging.
+- [ ] **Implement Lua Save/Load settings** (M) — `luabind.cpp:464-550` and binding block `747-755` are fully commented out while `luabind.h` declares them (README To-do). Design per-script namespaced settings persisted in configs or `scripts/settings`.
+- [ ] **Bhop scroll emulation TODO** (S) — `features/hns/bhop.cpp`.
+
+### Config robustness
+- [x] **Bounds-check `Config::SelectedConfig` (S).** Done in `Config::GetCurrent()` (clamps to `default.ini` and logs). `GetCurrent()` does `List[SelectedConfig]` unchecked; stale `assets/config.sakura` index can go out of range. Clamp/validate on load.
+- [x] **Fix `Config::GetAll` counting bug (S).** Done: resets list/count, skips non-INI entries before counting. `ConfigCount++` runs for every entry before checking `.ini` extension; also recursive iterator assumes directory exists. Count/list only real config files and handle errors.
+- [x] **Sanitize config names (S).** Done: `GetSakuraDir` rejects null/empty, `..`, path separators and invalid filename chars, logs and returns empty path. `GetSakuraDir` returns a junk string for names containing `..`; validate file names explicitly and log failures.
+- [ ] **Config versioning + migration (M).** Add a version header to saved configs and handle renamed/removed cvars instead of silently loading zero/defaults.
+
+---
+
+## P2 — Architecture & maintainability rework
+
+### Split the monolith
+- [ ] **Break up `client.h` (L).** Single header includes ~80 feature headers + all engine headers; every source depends on everything. Split into topic headers (`engine_types.h`, `hooks.h`, `features.h`, `sdk/*`) and use per-module includes or a PCH for build speed. Measure full/incremental build times before/after.
+- [ ] **Introduce explicit feature modules/lifecycle (L).** Replace ad-hoc calls in `CL_CreateMove`/`HUD_Frame`/`HUD_Redraw` with `IFeature { Init, OnCreateMove, OnFrame, OnRender, Shutdown }` (or simple registration arrays) so order is explicit and features are self-contained. Start with one low-risk feature (e.g. `AntiAfk` or `BulletTrace`) as a pilot.
+- [ ] **Centralize hook management (M).** One registry owning Detours attach/detach, inline patches, original pointers, and restore-on-unload; removes copy/paste between `main.cpp` Load and Unload and prevents leaks on partial init.
+- [ ] **Deduplicate Lua callback dispatch (M).** The same `for (scripts) { HasCallback; try { callback(...) } catch ... RemoveAllCallbacks(); }` block is repeated in `client.cpp`, `usermsg.cpp`, `gui.cpp`, `guiwindow.cpp`, `menu.cpp`, `sound.cpp`, `soundesp.cpp`. Replace with `Lua::Dispatch(type, ...)` helper and a single error policy (log + toast, no script wipe unless desired).
+- [ ] **Encapsulate per-frame ESP/hitbox accumulators (M).** Global deques (`PlayerAim`, `PlayerEsp`, `WorldEsp`, `PlayerHitbox`...) are cleared manually in `HUD_Frame`; move into a frame context object or clearly owned collector class.
+- [ ] **Refactor `Lua::LuaScripts` lifetime (M).** Raw `lua_State*` stored in a vector by value without RAII; add move-only wrapper with destructor / explicit close, avoid copying callback maps with `LuaRef` tied to a state.
+
+### Configuration system rework
+- [ ] **Typed cvar registry (L).** Today every setting is a raw `float` (`cvar.hpp`, ~700 fields; colors are `float[4]`; menu widgets and Lua bind directly to fields). Introduce a registry with name, type (bool/int/float/color/keybind/enum/string), default, min/max, description, and serialization hooks. Keep legacy field access via references/aliases to limit churn.
+- [ ] **Remove `XorStr` from cvars/Lua/offsets/UI (L).** Encoded string literals make grep/debug/tests impossible and already produced fake matches (`speedhack`, `jump_bug`). Follow through on the "removed xor strings" direction; keep an optional single obfuscation utility if still desired, but not inline per-literal blobs. Massive diff (`cvar.cpp` alone is ~142KB) — do in scripted passes with config round-trip checks.
+- [ ] **Single source of truth for defaults & UI metadata (M).** Defaults live in `cvar.cpp` `init()`, labels/menu layout in `menu_*_tab.cpp`, config keys generated from obfuscated names. Derive labels/tooltips from registry where practical to reduce drift.
+
+### Offsets & game-version support
+- [ ] **Named offset/pattern table + diagnostics (M).** Give every signature an ID/description, log success/failure with module + range, and allow a per-build profile table (old patch / new patch / Steam). Stop scattering `if (FarProc) Error("...") // 2` variants.
+- [ ] **Remove hidden hardcoded offsets (M).** e.g. `main.cpp`: `client_state = (client_state_t*)*(unsigned int*)((unsigned int)g_Engine.GetEntityByIndex + 0x19)` while `Offset::FindClientState()` exists; also raw opcode-offset arithmetic in `ClientFuncs/EngineFuncs/StudioFuncs`. Route through the resolver and document which game build each profile targets.
+- [ ] **Signature/offset unit tests or fixtures (M).** Since patterns are byte strings, add a small test harness that validates scan helpers (`FindPattern`, `Absolute`, `FindReference`) against synthetic buffers and that every configured pattern compiles/has matching mask length.
+- [x] **Document supported builds & renderer constraints (S).** Done: section in `BUILDING.md` (CS 1.6 32-bit, OpenGL only, offset scanner targets Steam/legacy; exact build numbers still to be recorded from testing). `OpenGL` only (`OpenGL::Hook` errors otherwise), Steam CS 1.6 `hl.exe` + legacy builds; write exact tested version/build numbers.
+
+### Modernization
+- [ ] **Dependency policy (S/M).** Pinned: Detours, ImGui `1.89.5 WIP`, Lua `5.4.5`, LuaBridge 0.2.2b-era. Add `.gitmodules` notes / `DEPENDENCIES.md`, decide upgrade cadence; test ImGui upgrade separately since menu_widgets.cpp is a fork of ImGui internals (`menu_widgets.cpp` contains copied ImGui widget code marked FIXME-OPT).
+- [ ] **Static analysis baseline (S).** Enable MSVC `/W4` (many warnings are disabled in `client.h`), run `/analyze` once, save findings as issues. Remove blanket warning disables gradually.
+- [ ] **Lightweight CI (M).** A GitHub Actions Windows runner can build `sakura.dll` (x86 Release; Win SDK has everything except legacy DXSDK). Loader will build after the DXSDK fix. Runtime tests need the game and stay manual.
+- [ ] **Tests for pure logic (M).** Vector/QAngle math, config INI round-trip, SteamID/CRC helpers, Lua wrapper helpers; no game process needed.
+- [ ] **Define thread model (S).** Document current single-threaded assumptions (game thread runs hooks + ImGui; `Load()` init thread only), then annotate shared state or add guards if adding async work (config save, Lua reload, logging).
+
+---
+
+## P3 — Code quality & docs
+
+- [ ] **Naming/typo sweep (M).** Inconsistent Hungarian notation and typos: `InistalizeImgui`, `popoup`, `changewindowfocus`, `HookStudiModelRendererFunctions`, `Sakura::Colors` vs `Color`, `screenfade_t` etc. Mechanical, low risk, do per-directory.
+- [ ] **Add ARCHITECTURE.md (M).** Module map, hook inventory table (original, replacement, why), draw/tick data flow, config format, Lua callback/API overview. This TODO's section 0 is the seed.
+- [ ] **Add LUA_API.md + example scripts (M).** Document each namespace/function and global constants (`SAKURA_*`); note `CreateBeamPoint` bug and Settings status; ship 2–3 examples (menu window, W2S ESP box, keybind handler).
+- [ ] **Clean up README (S).** Separate player-facing "How to use" from developer docs; fix known-bugs/to-do once items close; document loader/cheat runtime folder layout.
+- [ ] **Housekeeping (S).** Add `.gitattributes` (CRLF/LF consistency), `.editorconfig`, issue/PR templates, and a CHANGELOG noting rework milestones.
+- [ ] **Feature backlog (post-rework, unprioritized):** improve UI customization colors/layout, per-weapon settings presets, route editor UX, Lua API coverage (entities, trace, prediction), script hot-reload trigger, FPS/perf profiling of ESP/chams/skins, better logging levels and crash dumps.
+
+---
+
+## Risk notes (read before refactoring)
+
+- **Version coupling / no live test harness:** pattern offsets and engine struct layouts are hardcoded for specific CS 1.6 builds. Refactors must preserve binary layouts passed to the game (`halflife/*`, `StudioModelRenderer_t`, `CBasePlayerWeapon` field offsets in `helpers/weapons.cpp`); never reorder those structs casually.
+- **Assembly/naked hooks:** `features/visuals/chams/studiomodelrender.cpp` uses MSVC x86 inline asm/naked functions and manual vtable/pointer gates. Keep 32-bit only; test studio rendering after changes.
+- **Config compatibility:** users' existing INI files are raw `name=float`; any registry change needs a migration reader before changing the writer.
+- **Injected environment:** crashes happen inside a live game process; prefer small commits, log to `sakura.log`, and always verify load + unload symmetry.
+
+---
+
+## Suggested first 5 tasks (small, safe, high learning value)
+
+1. Loader `d3d11.lib` fix + verify both exes build and land in `sakura\sakura\`.
+2. Fix project include paths so building `sakura.vcxproj` standalone works; write BUILDING.md.
+3. Fix `ByName`/`HookMsg` + log/format-string/unsafe string issues (P1 small bugs).
+4. Add the centralized `Lua::Dispatch` helper and convert one dispatch site (e.g. `usermsg.cpp` ResetHUD) — learns the Lua/event plumbing.
+5. Implement Lua `Settings` Save/Load end-to-end (registry storage + bindings + test script) — closes a README to-do and teaches config/Lua integration.

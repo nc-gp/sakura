@@ -34,9 +34,9 @@
 
 ## How To Use
 
-To run this cheat, you'll need [Git](https://git-scm.com) or downloaded source code and installed [Visual Studio](https://visualstudio.microsoft.com/) on your computer and basic knowledge how to compile it. Also for the loader you'll need DirectX SDK from [here](https://www.microsoft.com/en-us/download/details.aspx?id=6812).
+To run this cheat, you'll need [Git](https://git-scm.com) or downloaded source code and installed [Visual Studio 2022](https://visualstudio.microsoft.com/) with the Desktop development with C++ workload. The legacy DirectX SDK is no longer required (the loader links d3d11.lib from the Windows SDK).
 
-It's compilable in Visual Studio 2022 and 2019.
+See [BUILDING.md](BUILDING.md) for detailed build and smoke-test instructions.
 
 ```bash
 $ git clone --recurse-submodules https://github.com/rbl-dot/sakura.git

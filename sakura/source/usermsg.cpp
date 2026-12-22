@@ -44,7 +44,7 @@ int ServerName(const char* pszName, int iSize, void* pbuf)
 {
 	BEGIN_READ(pbuf, iSize);
 	char* m_szServerName = READ_STRING();
-	sprintf(sServerName, /*%s\0*/XorStr<0x29, 4, 0x248C859F>("\x0C\x59\x2B" + 0x248C859F).s, m_szServerName);
+	snprintf(sServerName, sizeof(sServerName), "%s", m_szServerName ? m_szServerName : "");
 	return Sakura::Message::User::pServerName(pszName, iSize, pbuf);
 }
 
@@ -67,11 +67,13 @@ int ResetHUD(const char *pszName, int iSize, void *pbuf)
 
 	currentMap[sizeof(currentMap) - 1] = '\0';
 
-	if (strcmp(currentMap, g_Engine.pfnGetLevelName())) 
+	const char* levelName = g_Engine.pfnGetLevelName();
+
+	if (levelName && strcmp(currentMap, levelName))
 	{
-		strcpy(currentMap, g_Engine.pfnGetLevelName());
+		strncpy_s(currentMap, levelName, _TRUNCATE);
 		currentMap[sizeof(currentMap) - 1] = '\0';
-		LoadOverview((char*)Sakura::Strings::getfilename(g_Engine.pfnGetLevelName()).c_str());
+		LoadOverview((char*)Sakura::Strings::getfilename(levelName).c_str());
 	}
 
 	Sakura::Player::Local::RunCommands();
@@ -227,38 +229,28 @@ int Damage(const char* pszName, int iSize, void* pbuf)
 
 PUserMsg Sakura::Message::User::ByName(char* messageName)
 {
-	PUserMsg Ptr = NULL;
-
-	Ptr = Base;
-
-	while (Ptr->next)
+	for (PUserMsg Ptr = Base; Ptr; Ptr = Ptr->next)
 	{
 		if (!strcmp(Ptr->name, messageName))
 			return Ptr;
-
-		Ptr = Ptr->next;
 	}
 
-	Ptr->pfn = 0;
-
-	return Ptr;
+	return nullptr;
 }
 
 pfnUserMsgHook Sakura::Message::User::HookMsg(char* messageName, pfnUserMsgHook pfn)
 {
-	PUserMsg Ptr = NULL;
-	pfnUserMsgHook Original = NULL;
+	PUserMsg Ptr = ByName(messageName);
 
-	Ptr = ByName(messageName);
-
-	if (Ptr->pfn != 0)
+	if (!Ptr || Ptr->pfn == 0)
 	{
-		Original = Ptr->pfn;
-		Ptr->pfn = pfn;
-		return Original;
+		c_Offset.Error("Couldn't find '%s' message.", messageName);
+		return nullptr;
 	}
-	
-	c_Offset.Error("Couldn't find '%s' message.", messageName);
+
+	pfnUserMsgHook Original = Ptr->pfn;
+	Ptr->pfn = pfn;
+	return Original;
 }
 
 void Sakura::Message::User::Hook()

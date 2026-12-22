@@ -541,14 +541,15 @@ void SetSkins()
 	if (strcmp(CurrentServerName, sServerName))
 	{
 		iBackWeapons = -1;
-		strcpy(CurrentServerName, sServerName);
+		strncpy_s(CurrentServerName, sServerName, _TRUNCATE);
 	}
 
 	static char CurrentMap[256];
-	if (strcmp(CurrentMap, g_Engine.pfnGetLevelName()))
+	const char* levelName = g_Engine.pfnGetLevelName();
+	if (levelName && strcmp(CurrentMap, levelName))
 	{
 		iChicken = -1;
-		strcpy(CurrentMap, g_Engine.pfnGetLevelName());
+		strncpy_s(CurrentMap, levelName, _TRUNCATE);
 	}
 
 	if (loadtexturemodel)
