@@ -1,0 +1,150 @@
+--[[
+    Sakura Lua example script
+    ------------------------------------------------------------------
+    Copy this file into:  <sakura dir>\scripts\example.lua
+    (the scripts folder next to sakura.dll / sakura.exe)
+
+    It demonstrates:
+      * a settings window in the menu's Scripts tab (SAKURA_MENU_RENDER)
+      * a player ESP drawn on the background overlay (SAKURA_BACKGROUND_RENDER)
+      * a simple bunnyhop in CreateMove (SAKURA_CLIENT_MOVE)
+      * reacting to death / new round / damage / sound init messages
+    ------------------------------------------------------------------
+]]
+
+-- in_buttons.h: IN_ATTACK = 1, IN_JUMP = 2, IN_DUCK = 4, ...
+local IN_JUMP = 2
+
+-- Script settings. There is no Settings API yet (see TODO.md), so keep them
+-- in Lua. Every script runs in its own lua_State, so these are per-script.
+local cfg =
+{
+    esp =
+    {
+        enabled = true,
+        names = true,
+        max_distance = 3000, -- units (Player.GetActualDistance returns units)
+        color = ImColor(255, 105, 180, 255),
+    },
+    bhop =
+    {
+        enabled = false,
+    },
+}
+
+local killSound = nil
+local roundDamage = 0
+
+-- ==================================================================
+-- Menu tab: rendered inside Scripts -> example.lua in the menu.
+-- ==================================================================
+local function on_menu_render()
+    ImGui.Window("Example script", 0, function()
+        ImGui.Text("Example script settings")
+
+        cfg.esp.enabled = ImGui.Checkbox("Player ESP", cfg.esp.enabled)
+
+        if cfg.esp.enabled then
+            ImGui.SameLine()
+            cfg.esp.names = ImGui.Checkbox("Names", cfg.esp.names)
+
+            cfg.esp.max_distance = ImGui.Slider("Max distance", cfg.esp.max_distance, 0, 8000)
+            cfg.esp.color = ImGui.Color("Box color", cfg.esp.color)
+        end
+
+        cfg.bhop.enabled = ImGui.Checkbox("Bunnyhop", cfg.bhop.enabled)
+    end)
+end
+
+-- ==================================================================
+-- Background overlay: runs every frame while visuals are drawn.
+-- ==================================================================
+local function on_background_render()
+    if not cfg.esp.enabled or not LocalPlayer.IsInGame() then
+        return
+    end
+
+    local localIndex = LocalPlayer.GetIndex()
+    local color = cfg.esp.color
+    local white = ImColor(255, 255, 255, 255)
+
+    -- indexes are 1-based; the API is valid for 1..31
+    for i = 1, 31 do
+        if i ~= localIndex and Player.IsAlive(i) then
+            local distance = Player.GetActualDistance(i)
+
+            if distance > 0 and distance <= cfg.esp.max_distance then
+                local origin = Player.GetOrigin(i)
+
+                -- WorldToScreen writes the result into an internal vector,
+                -- retrieve it with GameGetLastConvertedToScreenVector.
+                if Game.WorldToScreen(origin) then
+                    local screen = Game.GameGetLastConvertedToScreenVector()
+                    local x, y = screen.x, screen.y
+
+                    -- origin is at the feet: draw a small marker above it
+                    Render.AddRect(ImVec2(x - 10, y - 40), ImVec2(x + 10, y), color, 0, 0, 1)
+                    Render.AddRectFilled(ImVec2(x - 1, y - 1), ImVec2(x + 1, y + 1), color, 0, 0)
+
+                    if cfg.esp.names then
+                        Render.AddText(ImVec2(x + 14, y - 40), white, Player.GetName(i))
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- ==================================================================
+-- CreateMove: runs before the command is sent to the server.
+-- ==================================================================
+local function on_client_move(frametime, cmd, active)
+    if not cfg.bhop.enabled or not LocalPlayer.IsAlive() then
+        return
+    end
+
+    -- while the jump key is held, keep jumping whenever we are on ground
+    if LocalPlayer.CheckButton(cmd, IN_JUMP) and LocalPlayer.CheckFlag(FL_ONGROUND) then
+        LocalPlayer.PressButton(cmd, IN_JUMP)
+    end
+end
+
+-- ==================================================================
+-- Game messages
+-- ==================================================================
+local function on_death_message(killer, victim, headshot)
+    if killer == LocalPlayer.GetIndex() and victim > 0 then
+        Notify.Create("You killed " .. Player.GetName(victim), 3)
+
+        if killSound then
+            Game.PlaySound(killSound, 1.0)
+        end
+    end
+end
+
+local function on_new_round()
+    roundDamage = 0
+end
+
+local function on_damage(damage)
+    roundDamage = roundDamage + damage
+end
+
+local function on_init_sound()
+    -- Optional: load a custom sound once BASS is initialized.
+    -- The file is relative to the sakura directory and must exist.
+    -- killSound = Game.LoadSound("assets/example_kill.wav")
+end
+
+-- ==================================================================
+-- Register the callbacks
+-- ==================================================================
+Hooks.Register(SAKURA_MENU_RENDER, on_menu_render)
+Hooks.Register(SAKURA_BACKGROUND_RENDER, on_background_render)
+Hooks.Register(SAKURA_CLIENT_MOVE, on_client_move)
+Hooks.Register(SAKURA_DEATH_MESSAGE, on_death_message)
+Hooks.Register(SAKURA_NEWROUND_MESSAGE, on_new_round)
+Hooks.Register(SAKURA_SELFDAMAGE_MESSAGE, on_damage)
+Hooks.Register(SAKURA_SOUND_INIT, on_init_sound)
+
+Log.Console("Example script loaded")
