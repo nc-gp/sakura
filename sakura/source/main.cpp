@@ -30,30 +30,10 @@ void Sakura::Unload()
 		c_Offset.RestorePageProtection((DWORD)g_pStudioModelRenderer, sizeof(StudioModelRenderer_t));
 	}
 
-	if (c_Offset.HLType != RENDERTYPE_UNDEFINED)
-	{
-		g_pfnSteam_GSInitiateGameConnection = (decltype(g_pfnSteam_GSInitiateGameConnection))GetDestination(c_Offset.Steam_GSInitiateGameConnection());
-		SetDestination(c_Offset.Steam_GSInitiateGameConnection(), (uintptr_t)g_pfnSteam_GSInitiateGameConnection);
-	}
-
-	DetourTransactionBegin();
-	DetourUpdateThread(GetCurrentThread());
-
-	DetourDetach(&(PVOID&)g_pSCR_UpdateScreen, SCR_UpdateScreen);
-	DetourDetach(&(PVOID&)PreS_DynamicSound_s, Sakura::Esp::DynamicSound);
-	DetourDetach(&(PVOID&)CL_Move_s, CL_Move);
-	DetourDetach(&(PVOID&)Netchan_TransmitBits_s, Netchan_TransmitBits);
-	DetourDetach(&(PVOID&)Snapshot_s, Sakura::ScreenShot::Snapshot);
-	DetourDetach(&(PVOID&)Screenshot_s, Sakura::ScreenShot::Screenshot);
-
-	DetourTransactionCommit();
-
-	Sakura::Message::User::UnHook();
+	Sakura::Hooks::RestoreAll();
 
 	Sakura::Sound::Free();
 	Sakura::Lua::Close();
-
-	Sakura::OpenGL::UnHook();
 
 	if (!bOldOpenGL)
 		ImGui_ImplOpenGL3_Shutdown();
@@ -93,17 +73,12 @@ DWORD WINAPI Load()
 	Snapshot_s = (decltype(Snapshot_s))c_Offset.FindSnapshot();
 	Screenshot_s = (decltype(Screenshot_s))c_Offset.FindScreenshot();
 
-	DetourTransactionBegin();
-	DetourUpdateThread(GetCurrentThread());
-
-	DetourAttach(&(PVOID&)g_pSCR_UpdateScreen, SCR_UpdateScreen);
-	DetourAttach(&(PVOID&)PreS_DynamicSound_s, Sakura::Esp::DynamicSound);
-	DetourAttach(&(PVOID&)CL_Move_s, CL_Move);
-	DetourAttach(&(PVOID&)Netchan_TransmitBits_s, Netchan_TransmitBits);
-	DetourAttach(&(PVOID&)Snapshot_s, Sakura::ScreenShot::Snapshot);
-	DetourAttach(&(PVOID&)Screenshot_s, Sakura::ScreenShot::Screenshot);
-
-	DetourTransactionCommit();
+	Sakura::Hooks::Attach(&(PVOID&)g_pSCR_UpdateScreen, SCR_UpdateScreen, "SCR_UpdateScreen");
+	Sakura::Hooks::Attach(&(PVOID&)PreS_DynamicSound_s, Sakura::Esp::DynamicSound, "PreS_DynamicSound");
+	Sakura::Hooks::Attach(&(PVOID&)CL_Move_s, CL_Move, "CL_Move");
+	Sakura::Hooks::Attach(&(PVOID&)Netchan_TransmitBits_s, Netchan_TransmitBits, "Netchan_TransmitBits");
+	Sakura::Hooks::Attach(&(PVOID&)Snapshot_s, Sakura::ScreenShot::Snapshot, "Snapshot");
+	Sakura::Hooks::Attach(&(PVOID&)Screenshot_s, Sakura::ScreenShot::Screenshot, "Screenshot");
 
 	c_Offset.GlobalTime();
 
@@ -142,8 +117,14 @@ DWORD WINAPI Load()
 
 	if (c_Offset.HLType != RENDERTYPE_UNDEFINED)
 	{
-		g_pfnSteam_GSInitiateGameConnection = (decltype(g_pfnSteam_GSInitiateGameConnection))GetDestination(c_Offset.Steam_GSInitiateGameConnection());
-		SetDestination(c_Offset.Steam_GSInitiateGameConnection(), (uintptr_t)&Steam_GSInitiateGameConnection_Hooked);
+		const uintptr_t callPtr = c_Offset.Steam_GSInitiateGameConnection();
+
+		g_pfnSteam_GSInitiateGameConnection = (decltype(g_pfnSteam_GSInitiateGameConnection))GetDestination(callPtr);
+
+		// patch the relative call displacement at callPtr + 1
+		intptr_t relative = (intptr_t)&Steam_GSInitiateGameConnection_Hooked - (intptr_t)(callPtr + 5);
+
+		Sakura::Hooks::Patch((void*)(callPtr + 1), &relative, sizeof(relative), "Steam_GSInitiateGameConnection");
 	}
 
 	HookClientFunctions();

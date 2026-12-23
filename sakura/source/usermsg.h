@@ -29,7 +29,6 @@ namespace Sakura
 
 			PUserMsg ByName(char* messageName);
 			pfnUserMsgHook HookMsg(char* messageName, pfnUserMsgHook pfn);
-			void UnHook();
 			void Hook();
 		};
 	};

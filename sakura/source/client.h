@@ -96,6 +96,7 @@ namespace Sakura
 #include "helpers/trace.h"
 #include "helpers/textures.h"
 #include "helpers/log.h"
+#include "helpers/hooks.h"
 #include "helpers/anim.h"
 #include "other/smth/keydefs.h"
 #include "../libs/xor/xorstr.h"

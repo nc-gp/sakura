@@ -13,7 +13,6 @@ namespace Sakura
 	namespace OpenGL
 	{
 		void Hook();
-		void UnHook();
 	};
 };
 

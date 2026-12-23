@@ -159,14 +159,6 @@ bool AutoOffset::RestorePageProtection(DWORD addr, DWORD size)
 	return ret;
 }
 
-void native_memwrite(uintptr_t adr, uintptr_t ptr, int size)
-{
-	DWORD dwOldProtect;
-	VirtualProtect(LPVOID(adr), size, PAGE_EXECUTE_READWRITE, &dwOldProtect);
-	memcpy(LPVOID(adr), LPVOID(ptr), size);
-	VirtualProtect(LPVOID(adr), size, dwOldProtect, &dwOldProtect);
-}
-
 DWORD FindPattern(PCHAR pattern, PCHAR mask, DWORD start, DWORD end, DWORD offset)
 {
 	int patternLength = lstrlenA(pattern);
@@ -470,22 +462,24 @@ void AutoOffset::PatchInterpolation()
 	if (patched)
 		return;
 
+	const BYTE jump = 0xEB;
+
 	DWORD Address = FindPush(HwBase, HwEnd, "cl_updaterate minimum is %f") - 0x18;
 
-	native_memwrite(Address, (uintptr_t)"\xEB", 1);
+	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "cl_updaterate minimum");
 
 	Address = FindPush(HwBase, HwEnd, "cl_updaterate maximum is %f") - 0x18;
 
-	native_memwrite(Address, (uintptr_t)"\xEB", 1);
+	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "cl_updaterate maximum");
 
 	Address = FindPush(HwBase, HwEnd, "ex_interp forced up to %i msec\n");
 	Address = FindPattern("\x7D", Address - 0x9, Address, 0);
 
-	native_memwrite(Address, (uintptr_t)"\xEB", 1);
+	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "ex_interp forced up");
 
 	Address = FindPush(HwBase, HwEnd, "ex_interp forced down to %i msec\n") - 0x5;
 
-	native_memwrite(Address, (uintptr_t)"\xEB", 1);
+	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "ex_interp forced down");
 
 	patched = true;
 }

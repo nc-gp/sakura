@@ -180,7 +180,9 @@ pfnUserMsgHook Sakura::Message::User::HookMsg(char* messageName, pfnUserMsgHook 
 	}
 
 	pfnUserMsgHook Original = Ptr->pfn;
-	Ptr->pfn = pfn;
+
+	Sakura::Hooks::Patch(&Ptr->pfn, &pfn, sizeof(pfn), messageName);
+
 	return Original;
 }
 
@@ -194,16 +196,4 @@ void Sakura::Message::User::Hook()
 	pSetFOV = HookMsg("SetFOV", SetFOV);
 	pMOTD = HookMsg("MOTD", MOTD);
 	pDamage = HookMsg("Damage", Damage);
-}
-
-void Sakura::Message::User::UnHook()
-{
-	pResetHUD = HookMsg("ResetHUD", pResetHUD);
-	pTeamInfo = HookMsg("TeamInfo", pTeamInfo);
-	pDeathMsg = HookMsg("DeathMsg", pDeathMsg);
-	pScoreAttrib = HookMsg("ScoreAttrib", pScoreAttrib);
-	pServerName = HookMsg("ServerName", pServerName);
-	pSetFOV = HookMsg("SetFOV", pSetFOV);
-	pMOTD = HookMsg("MOTD", pMOTD);
-	pDamage = HookMsg("Damage", pDamage);
 }

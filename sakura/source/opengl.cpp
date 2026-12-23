@@ -115,31 +115,13 @@ void Sakura::OpenGL::Hook()
 
 	const char* szOpenGLModuleName = "opengl32.dll";
 
-	DetourTransactionBegin();
-	DetourUpdateThread(GetCurrentThread());
-
 	pwglSwapBuffers = (decltype(pwglSwapBuffers))DetourFindFunction(szOpenGLModuleName, "wglSwapBuffers");
 	pglClear = (decltype(pglClear))DetourFindFunction(szOpenGLModuleName, "glClear");
 	pglColor4f = (decltype(pglColor4f))DetourFindFunction(szOpenGLModuleName, "glColor4f");
 	pglVertex3fv = (decltype(pglVertex3fv))DetourFindFunction(szOpenGLModuleName, "glVertex3fv");
 
-	DetourAttach(&(PVOID&)pwglSwapBuffers, Hooked_wglSwapBuffers);
-	DetourAttach(&(PVOID&)pglClear, Hooked_glClear);
-	DetourAttach(&(PVOID&)pglColor4f, Hooked_glColor4f);
-	DetourAttach(&(PVOID&)pglVertex3fv, Hooked_glVertex3fv);
-
-	DetourTransactionCommit();
-}
-
-void Sakura::OpenGL::UnHook()
-{
-	DetourTransactionBegin();
-	DetourUpdateThread(GetCurrentThread());
-
-	DetourDetach(&(PVOID&)pwglSwapBuffers, Hooked_wglSwapBuffers);
-	DetourDetach(&(PVOID&)pglClear, Hooked_glClear);
-	DetourDetach(&(PVOID&)pglColor4f, Hooked_glColor4f);
-	DetourDetach(&(PVOID&)pglVertex3fv, Hooked_glVertex3fv);
-
-	DetourTransactionCommit();
+	Sakura::Hooks::Attach(&(PVOID&)pwglSwapBuffers, Hooked_wglSwapBuffers, "wglSwapBuffers");
+	Sakura::Hooks::Attach(&(PVOID&)pglClear, Hooked_glClear, "glClear");
+	Sakura::Hooks::Attach(&(PVOID&)pglColor4f, Hooked_glColor4f, "glColor4f");
+	Sakura::Hooks::Attach(&(PVOID&)pglVertex3fv, Hooked_glVertex3fv, "glVertex3fv");
 }
