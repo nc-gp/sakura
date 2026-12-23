@@ -9,6 +9,14 @@ HINSTANCE Sakura::Module;
 void Sakura::Unload()
 {
 	bShowMenu = false;
+
+	// the menu deactivates the game mouse while it is open; hand it back
+	if (ImGui::GetCurrentContext())
+		ImGui::GetIO().MouseDrawCursor = false;
+
+	if (g_Client.IN_ActivateMouse)
+		g_Client.IN_ActivateMouse();
+
 	Sakura::Log::File("Sakura has been unloaded");
 
 	if (g_pStudio)
