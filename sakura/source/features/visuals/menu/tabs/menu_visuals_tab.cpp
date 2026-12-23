@@ -29,22 +29,34 @@ void Sakura::Menu::Tabs::Visuals::Player()
 	switch (static_cast<int>(playerSplit))
 	{
 	case 0:
+		Sakura::Menu::Widgets::BeginCard("Esp");
 		Sakura::Menu::Tabs::Visuals::PlayerEsp();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 1:
+		Sakura::Menu::Widgets::BeginCard("Sound Esp");
 		Sakura::Menu::Tabs::Visuals::PlayerSoundEsp();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 2:
+		Sakura::Menu::Widgets::BeginCard("Chams");
 		Sakura::Menu::Tabs::Visuals::PlayerChams();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 3:
+		Sakura::Menu::Widgets::BeginCard("Glow");
 		Sakura::Menu::Tabs::Visuals::PlayerGlow();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 4:
+		Sakura::Menu::Widgets::BeginCard("Dynamic Light");
 		Sakura::Menu::Tabs::Visuals::PlayerDynamicLight();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 5:
+		Sakura::Menu::Widgets::BeginCard("Death Marks");
 		Sakura::Menu::Tabs::Visuals::DeathMarks();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	}
 }
@@ -179,25 +191,39 @@ void Sakura::Menu::Tabs::Visuals::Local()
 	switch (static_cast<int>(localPlayerSplit))
 	{
 	case 0:
+		Sakura::Menu::Widgets::BeginCard("Character");
 		Sakura::Menu::Tabs::Visuals::LocalCharacter();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 1:
+		Sakura::Menu::Widgets::BeginCard("Real Position");
 		Sakura::Menu::Tabs::Visuals::LocalRealPosition();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 2:
+		Sakura::Menu::Widgets::BeginCard("Weapon");
 		Sakura::Menu::Tabs::Visuals::LocalWeapon();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 3:
+		Sakura::Menu::Widgets::BeginCard("Bullet Trace");
 		Sakura::Menu::Tabs::Visuals::LocalBulletTrace();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 4:
+		Sakura::Menu::Widgets::BeginCard("Grenade Trajectory");
 		Sakura::Menu::Tabs::Visuals::LocalGrenadeTrajectory();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 5:
+		Sakura::Menu::Widgets::BeginCard("Anti Screenshot");
 		Sakura::Menu::Tabs::Visuals::LocalAntiScreenshot();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 6:
+		Sakura::Menu::Widgets::BeginCard("Additions");
 		Sakura::Menu::Tabs::Visuals::LocalAdditions();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	}
 }
@@ -403,16 +429,24 @@ void Sakura::Menu::Tabs::Visuals::World()
 	switch (static_cast<int>(worldSplit))
 	{
 	case 0:
+		Sakura::Menu::Widgets::BeginCard("Esp");
 		Sakura::Menu::Tabs::Visuals::WorldEsp();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 1:
+		Sakura::Menu::Widgets::BeginCard("Light");
 		Sakura::Menu::Tabs::Visuals::WorldLight();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 2:
+		Sakura::Menu::Widgets::BeginCard("Chams");
 		Sakura::Menu::Tabs::Visuals::WorldChams();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	case 3:
+		Sakura::Menu::Widgets::BeginCard("Map");
 		Sakura::Menu::Tabs::Visuals::WorldMap();
+		Sakura::Menu::Widgets::EndCard();
 		break;
 	}
 }

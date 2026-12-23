@@ -23,6 +23,7 @@ char chatspam[128];
 
 char Sakura::Menu::menuSearch[64];
 char Sakura::Menu::selectedCategoryName[64];
+float Sakura::Menu::currentRowWidth = 0.0f;
 
 static char LowerChar(const char ch)
 {
@@ -549,16 +550,24 @@ void DrawTab()
 		switch (ragebottab)
 		{
 		case 0:
+			Sakura::Menu::Widgets::BeginCard("Aimbot");
 			Sakura::Menu::Tabs::Rage::Aimbot();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 1:
+			Sakura::Menu::Widgets::BeginCard("Anti Aim");
 			Sakura::Menu::Tabs::Rage::AntiAim();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 2:
+			Sakura::Menu::Widgets::BeginCard("Fake Lag");
 			Sakura::Menu::Tabs::Rage::FakeLag();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 3:
+			Sakura::Menu::Widgets::BeginCard("Speedhack");
 			Sakura::Menu::Tabs::Rage::Speedhack();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		}
 
@@ -676,19 +685,29 @@ void DrawTab()
 		switch (legitbottab)
 		{
 		case 0:
+			Sakura::Menu::Widgets::BeginCard("Aimbot");
 			Sakura::Menu::Tabs::Legit::Aimbot();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 1:
+			Sakura::Menu::Widgets::BeginCard("Triggerbot");
 			Sakura::Menu::Tabs::Legit::Triggerbot();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 2:
+			Sakura::Menu::Widgets::BeginCard("Perfect Silent");
 			Sakura::Menu::Tabs::Legit::PerfectSilent();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 3:
+			Sakura::Menu::Widgets::BeginCard("Recoil");
 			Sakura::Menu::Tabs::Legit::Recoil();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 4:
+			Sakura::Menu::Widgets::BeginCard("Knifebot");
 			Sakura::Menu::Tabs::Legit::Knifebot();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		}
 		break;
@@ -725,40 +744,64 @@ void DrawTab()
 		switch (misctab)
 		{
 		case 0:
+			Sakura::Menu::Widgets::BeginCard("Kreedz");
 			Sakura::Menu::Tabs::Misc::Kreedz();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 1:
+			Sakura::Menu::Widgets::BeginCard("Keybindings");
 			Sakura::Menu::Tabs::Misc::Keybindings();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 2:
+			Sakura::Menu::Widgets::BeginCard("List");
 			Sakura::Menu::Tabs::Misc::PlayerList();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 3:
+			Sakura::Menu::Widgets::BeginCard("Backtrack");
 			Sakura::Menu::Tabs::Misc::Backtrack();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 4:
+			Sakura::Menu::Widgets::BeginCard("Anti AFK");
 			Sakura::Menu::Tabs::Misc::AntiAFK();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 5:
+			Sakura::Menu::Widgets::BeginCard("Sid Changer");
 			Sakura::Menu::Tabs::Misc::SidChanger();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 6:
+			Sakura::Menu::Widgets::BeginCard("Route");
 			Sakura::Menu::Tabs::Misc::Route();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 7:
+			Sakura::Menu::Widgets::BeginCard("Notify");
 			Sakura::Menu::Tabs::Misc::Notify();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 8:
+			Sakura::Menu::Widgets::BeginCard("Name Stealer");
 			Sakura::Menu::Tabs::Misc::NameStealer();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 9:
+			Sakura::Menu::Widgets::BeginCard("Chat Spammer");
 			Sakura::Menu::Tabs::Misc::ChatSpammer();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 10:
+			Sakura::Menu::Widgets::BeginCard("Config");
 			Sakura::Menu::Tabs::Misc::Config();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 11:
+			Sakura::Menu::Widgets::BeginCard("Information");
 			Sakura::Menu::Tabs::Misc::Information();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		}
 		break;
@@ -766,22 +809,34 @@ void DrawTab()
 		switch (colorstab)
 		{
 		case 0:
+			Sakura::Menu::Widgets::BeginCard("Player");
 			Sakura::Menu::Tabs::Colors::Player();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 1:
+			Sakura::Menu::Widgets::BeginCard("Local");
 			Sakura::Menu::Tabs::Colors::Local();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 2:
+			Sakura::Menu::Widgets::BeginCard("World");
 			Sakura::Menu::Tabs::Colors::World();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 3:
+			Sakura::Menu::Widgets::BeginCard("Route");
 			Sakura::Menu::Tabs::Colors::Route();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 4:
+			Sakura::Menu::Widgets::BeginCard("Notification");
 			Sakura::Menu::Tabs::Colors::Notification();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		case 5:
+			Sakura::Menu::Widgets::BeginCard("Menu");
 			Sakura::Menu::Tabs::Colors::Menu();
+			Sakura::Menu::Widgets::EndCard();
 			break;
 		}
 		break;

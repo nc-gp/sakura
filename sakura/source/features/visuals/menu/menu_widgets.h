@@ -22,6 +22,9 @@ namespace Sakura
 
 			bool ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags = 0);
 
+			void BeginCard(const char* title);
+			void EndCard();
+
 			bool Tab(const char* icon, const char* label, const ImVec2& size_arg, const bool selected);
 			bool SubTab(const char* label, const ImVec2& size_arg, const bool selected);
 			bool SubSubTab(const char* icon, const char* label, const ImVec2& size_arg, const bool selected, ImFont* customFont = nullptr);

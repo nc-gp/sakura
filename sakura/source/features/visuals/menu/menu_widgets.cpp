@@ -266,7 +266,7 @@ bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 
 	const float row_width = compact
 		? switch_width + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f)
-		: ImGui::GetContentRegionAvail().x;
+		: (Sakura::Menu::currentRowWidth > 0.0f ? Sakura::Menu::currentRowWidth : ImGui::GetContentRegionAvail().x);
 	const float row_height = compact ? label_size.y + style.FramePadding.y * 2.0f : 28.0f;
 
 	const ImRect total_bb(pos, ImVec2(pos.x + row_width, pos.y + row_height));
@@ -689,6 +689,60 @@ bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const 
 	}
 	bool value_changed = Combo(label, current_item, Sakura::Menu::Widgets::Helpers::Items_SingleStringGetter, (void*)items_separated_by_zeros, items_count, height_in_items);
 	return value_changed;
+}
+
+void Sakura::Menu::Widgets::BeginCard(const char* title)
+{
+	ImDrawList* draw = ImGui::GetWindowDrawList();
+
+	draw->ChannelsSplit(2);
+	draw->ChannelsSetCurrent(1);
+
+	ImGui::BeginGroup();
+
+	ImGui::Dummy(ImVec2(0, 4));
+
+	ImGui::Indent(12);
+
+	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
+	ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)GetMenuColor(1.f));
+	ImGui::TextUnformatted(title);
+	ImGui::PopStyleColor();
+	ImGui::PopFont();
+
+	const ImVec2 linePos = ImGui::GetCursorScreenPos();
+	draw->AddLine(ImVec2(linePos.x, linePos.y + 2), ImVec2(linePos.x + ImGui::GetContentRegionAvail().x - 12, linePos.y + 2),
+		ImGui::GetColorU32(ImVec4(1, 1, 1, 0.08f)));
+
+	ImGui::Dummy(ImVec2(0, 6));
+
+	Sakura::Menu::currentRowWidth = ImGui::GetContentRegionAvail().x - 12;
+
+	ImGui::PushItemWidth(Sakura::Menu::currentRowWidth);
+}
+
+void Sakura::Menu::Widgets::EndCard()
+{
+	ImGui::PopItemWidth();
+
+	ImGui::Dummy(ImVec2(0, 4));
+
+	ImGui::Unindent(12);
+
+	ImGui::EndGroup();
+
+	const ImVec2 min = ImGui::GetItemRectMin();
+	const ImVec2 max = ImGui::GetItemRectMax();
+
+	ImDrawList* draw = ImGui::GetWindowDrawList();
+
+	draw->ChannelsSetCurrent(0);
+	draw->AddRectFilled(min, max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.05f)), Sakura::Theme::PanelRounding);
+	draw->ChannelsMerge();
+
+	Sakura::Menu::currentRowWidth = 0.0f;
+
+	ImGui::Dummy(ImVec2(0, 6));
 }
 
 bool Sakura::Menu::Widgets::ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags)

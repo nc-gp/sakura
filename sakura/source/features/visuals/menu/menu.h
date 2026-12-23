@@ -20,6 +20,8 @@ namespace Sakura
 		extern char menuSearch[64];
 		extern char selectedCategoryName[64];
 
+		extern float currentRowWidth;
+
 		bool FilterMatch(const char* label);
 
 		ImColor GetMenuColor(float alpha = 1.f);
