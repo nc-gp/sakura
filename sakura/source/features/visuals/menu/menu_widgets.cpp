@@ -118,12 +118,12 @@ bool Sakura::Menu::Widgets::Tab(const char* icon, const char* label, const ImVec
 	}
 
 	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 35, bb.Min.y + 19),
+	window->DrawList->AddText(ImVec2(bb.Min.x + 35, bb.Min.y + (size.y - label_size.y) * 0.5f),
 		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.55f), ImVec4(1, 1, 1, 1), animation)), label);
 	ImGui::PopFont();
 
 	ImGui::PushFont(Sakura::Menu::Fonts::icons);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 5, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(icon).y / 2),
+	window->DrawList->AddText(ImVec2(bb.Min.x + 8, bb.Min.y + size.y / 2 - ImGui::CalcTextSize(icon).y / 2),
 		GetMenuColor(alpha * (0.45f + 0.55f * animation)), icon);
 	ImGui::PopFont();
 
