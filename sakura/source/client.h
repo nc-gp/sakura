@@ -57,6 +57,7 @@ namespace Sakura
 #include "../../imgui/backends/imgui_impl_opengl2.h"
 #include "../../imgui/backends/imgui_impl_opengl3.h"
 #include "../../imgui/imgui_internal.h"
+#include "sakura_theme.h"
 #include "../libs/image/soil.h"
 #include "../libs/opengl/gl.h"
 #include "../libs/opengl/glu.h"

@@ -1,5 +1,6 @@
 #include "../../imgui/imgui.h"
 #include "../source/fonts/font.h"
+#include "../source/sakura_theme.h"
 
 #include "menu.h"
 #include "injector.h"
@@ -13,17 +14,19 @@
 
 namespace
 {
-	const ImVec4 kBackgroundTop = ImVec4(0.09f, 0.05f, 0.08f, 1.0f);
-	const ImVec4 kBackgroundBottom = ImVec4(0.05f, 0.02f, 0.04f, 1.0f);
-	const ImVec4 kAccent = ImVec4(0.97f, 0.19f, 0.98f, 1.0f);
-	const ImVec4 kAccentDark = ImVec4(0.45f, 0.10f, 0.39f, 1.0f);
-	const ImVec4 kText = ImVec4(0.94f, 0.92f, 0.94f, 1.0f);
-	const ImVec4 kTextDim = ImVec4(0.55f, 0.47f, 0.53f, 1.0f);
-	const ImVec4 kPanel = ImVec4(1.0f, 1.0f, 1.0f, 0.04f);
-	const ImVec4 kSwitchOff = ImVec4(0.22f, 0.16f, 0.20f, 1.0f);
-	const ImVec4 kSuccess = ImVec4(0.44f, 0.86f, 0.53f, 1.0f);
-	const ImVec4 kWarning = ImVec4(0.98f, 0.66f, 0.28f, 1.0f);
-	const ImVec4 kError = ImVec4(0.96f, 0.33f, 0.38f, 1.0f);
+	namespace Theme = Sakura::Theme;
+
+	const ImVec4 kBackgroundTop = Theme::BackgroundTop;
+	const ImVec4 kBackgroundBottom = Theme::BackgroundBottom;
+	const ImVec4 kAccent = Theme::Accent;
+	const ImVec4 kAccentDark = Theme::AccentDark;
+	const ImVec4 kText = Theme::Text;
+	const ImVec4 kTextDim = Theme::TextDim;
+	const ImVec4 kPanel = Theme::Panel;
+	const ImVec4 kSwitchOff = Theme::SwitchOff;
+	const ImVec4 kSuccess = Theme::Success;
+	const ImVec4 kWarning = Theme::Warning;
+	const ImVec4 kError = Theme::Error;
 
 	ImFont* titleFont = nullptr;
 	ImFont* uiFont = nullptr;
