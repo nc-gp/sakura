@@ -2,6 +2,29 @@
 
 bool WorldToScreen(float* pflOrigin, float* pflVecScreen)
 {
+	if (!pmove)
+		return false;
+
+	const Vector vOrigin(pflOrigin[0], pflOrigin[1], pflOrigin[2]);
+	const Vector vEye = pmove->origin + pmove->view_ofs;
+	Vector vForward = g_Local.vPostForward;
+
+	if (vForward.IsZero())
+	{
+		if (!client_state)
+			return false;
+
+		float forward[3] = {}, right[3] = {}, up[3] = {};
+
+		g_Engine.pfnAngleVectors((float*)client_state->viewangles, forward, right, up);
+
+		vForward = Vector(forward[0], forward[1], forward[2]);
+	}
+
+	// points behind the view would be projected mirrored onto the screen
+	if (DotProduct(vOrigin - vEye, vForward) <= 0.0f)
+		return false;
+
 	int iResult = g_Engine.pTriAPI->WorldToScreen(pflOrigin, pflVecScreen);
 	if (pflVecScreen[0] < 1.5f && pflVecScreen[1] < 1.5f && pflVecScreen[0] > -1.5f && pflVecScreen[1] > -1.5f && !iResult)
 	{

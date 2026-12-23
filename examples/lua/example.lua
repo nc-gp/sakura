@@ -92,18 +92,29 @@ local function on_background_render()
             if distance > 0 and distance <= cfg.esp.max_distance then
                 local origin = Player.GetOrigin(i)
 
-                -- WorldToScreen writes the result into an internal vector,
-                -- retrieve it with GameGetLastConvertedToScreenVector.
+                -- project feet and head (a standing player is ~72 units tall)
+                local head = Vector(origin.x, origin.y, origin.z + 72)
+
                 if Game.WorldToScreen(origin) then
-                    local screen = Game.GameGetLastConvertedToScreenVector()
-                    local x, y = screen.x, screen.y
+                    local feetScreen = Game.GameGetLastConvertedToScreenVector()
 
-                    -- origin is at the feet: draw a small marker above it
-                    Render.AddRect(ImVec2(x - 10, y - 40), ImVec2(x + 10, y), color, 0, 0, 1)
-                    Render.AddRectFilled(ImVec2(x - 1, y - 1), ImVec2(x + 1, y + 1), color, 0, 0)
+                    if Game.WorldToScreen(head) then
+                        local headScreen = Game.GameGetLastConvertedToScreenVector()
 
-                    if cfg.esp.names then
-                        Render.AddText(ImVec2(x + 14, y - 40), white, Player.GetName(i))
+                        local height = math.abs(feetScreen.y - headScreen.y)
+
+                        if height >= 2 then
+                            local width = height * 0.45
+                            local centerX = (feetScreen.x + headScreen.x) / 2
+
+                            Render.AddRect(ImVec2(centerX - width / 2, headScreen.y),
+                                ImVec2(centerX + width / 2, feetScreen.y), color, 0, 0, 1)
+
+                            if cfg.esp.names then
+                                Render.AddText(ImVec2(centerX + width / 2 + 4, headScreen.y),
+                                    white, Player.GetName(i))
+                            end
+                        end
                     end
                 end
             end
