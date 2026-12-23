@@ -199,6 +199,10 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 
 	ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.f, label_size.y + style.FramePadding.y * 2.f);
 
+	// keep icon rows compact enough to fit the content column
+	if (size.x > 56.0f)
+		size.x = 56.0f;
+
 	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
 	ImGui::ItemSize(size, style.FramePadding.y);
 	if (!ImGui::ItemAdd(bb, id))
@@ -209,15 +213,15 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 
 	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
 	const ImVec2 icon_size = ImGui::CalcTextSize(icon);
-	const ImVec2 icon_pos(bb.Min.x + size_arg.x / 2 - icon_size.x / 2, bb.Min.y + size_arg.y / 2 - icon_size.y / 2);
+	const ImVec2 icon_pos(bb.Min.x + size.x / 2 - icon_size.x / 2, bb.Min.y + size.y / 2 - icon_size.y / 2);
 
 	if (hovered)
 		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.06f * alpha)), Sakura::Theme::PanelRounding);
 
 	if (selected)
 		window->DrawList->AddRectFilled(
-			ImVec2(bb.Min.x + size_arg.x / 2 - 6.f, bb.Max.y - 2.f),
-			ImVec2(bb.Min.x + size_arg.x / 2 + 6.f, bb.Max.y),
+			ImVec2(bb.Min.x + size.x / 2 - 6.f, bb.Max.y - 2.f),
+			ImVec2(bb.Min.x + size.x / 2 + 6.f, bb.Max.y),
 			GetMenuColor(alpha), 1.f);
 
 	ImGui::PushFont(customFont ? customFont : Sakura::Menu::Fonts::icons);

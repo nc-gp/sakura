@@ -755,6 +755,107 @@ void DrawTab()
 	}
 }
 
+const char* GetLocalPlayerName()
+{
+	if (!pmove)
+		return "Player";
+
+	player_info_s* info = g_Studio.PlayerInfo(pmove->player_index);
+
+	return (info && info->name[0]) ? info->name : "Player";
+}
+
+std::string GetLocalWeaponName()
+{
+	if (!pmove)
+		return "Weapon";
+
+	cl_entity_s* ent = g_Engine.GetEntityByIndex(pmove->player_index + 1);
+
+	if (!ent || !ent->curstate.weaponmodel)
+		return "Knife";
+
+	model_s* mdl = g_Studio.GetModelByIndex(ent->curstate.weaponmodel);
+
+	if (!mdl)
+		return "Weapon";
+
+	std::string name = Sakura::Strings::getfilename(mdl->name);
+
+	const size_t dot = name.find_last_of('.');
+
+	if (dot != std::string::npos)
+		name = name.substr(0, dot);
+
+	if (name.size() > 2 && name[0] == 'w' && name[1] == '_')
+		name = name.substr(2);
+
+	for (auto& ch : name)
+	{
+		if (ch >= 'a' && ch <= 'z')
+			ch = ch - 'a' + 'A';
+	}
+
+	return name;
+}
+
+void DrawPreviewPanel(const float alpha)
+{
+	ImDrawList* draw = ImGui::GetWindowDrawList();
+	const ImVec2 pos = ImGui::GetWindowPos();
+	const ImVec2 size = ImGui::GetWindowSize();
+
+	draw->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y),
+		ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55),
+		Sakura::Theme::PanelRounding);
+
+	const ImU32 textColor = ImGui::GetColorU32(ImVec4(1, 1, 1, alpha));
+	const ImU32 dimColor = ImGui::GetColorU32(ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, alpha));
+	const ImU32 silhouette = ImGui::GetColorU32(ImVec4(0.30f, 0.25f, 0.33f, alpha));
+	const ImU32 accent = ImGui::GetColorU32(ImVec4(Sakura::Theme::Accent.x, Sakura::Theme::Accent.y, Sakura::Theme::Accent.z, alpha));
+	const ImU32 health = ImGui::GetColorU32(ImVec4(Sakura::Theme::Success.x, Sakura::Theme::Success.y, Sakura::Theme::Success.z, alpha));
+
+	draw->AddText(ImVec2(pos.x + 14, pos.y + 12), textColor, "Preview");
+
+	const char* enemy = "Enemy";
+	const ImVec2 enemySize = ImGui::CalcTextSize(enemy);
+	draw->AddText(ImVec2(pos.x + size.x - 14 - enemySize.x, pos.y + 12), dimColor, enemy);
+
+	const float centerX = pos.x + size.x * 0.5f;
+	const float top = pos.y + 56.0f;
+	const float bottom = pos.y + size.y - 56.0f;
+
+	const float boxHalf = 30.0f;
+
+	if (cvar.visual_box)
+		draw->AddRect(ImVec2(centerX - boxHalf, top), ImVec2(centerX + boxHalf, bottom), accent, 2.0f, 0, 1.5f);
+
+	if (cvar.visual_health)
+		draw->AddRectFilled(ImVec2(centerX - boxHalf - 8.0f, bottom - 60.0f), ImVec2(centerX - boxHalf - 4.0f, bottom), health, 2.0f);
+
+	if (cvar.visual_name)
+	{
+		const char* name = GetLocalPlayerName();
+		const ImVec2 nameSize = ImGui::CalcTextSize(name);
+		draw->AddText(ImVec2(centerX - nameSize.x * 0.5f, top - 18.0f), textColor, name);
+	}
+
+	// silhouette
+	draw->AddCircleFilled(ImVec2(centerX, top + 16.0f), 12.0f, silhouette);
+	draw->AddRectFilled(ImVec2(centerX - 18.0f, top + 32.0f), ImVec2(centerX + 18.0f, top + 82.0f), silhouette, 8.0f);
+	draw->AddRectFilled(ImVec2(centerX - 28.0f, top + 36.0f), ImVec2(centerX - 18.0f, top + 84.0f), silhouette, 4.0f);
+	draw->AddRectFilled(ImVec2(centerX + 18.0f, top + 36.0f), ImVec2(centerX + 28.0f, top + 84.0f), silhouette, 4.0f);
+	draw->AddRectFilled(ImVec2(centerX - 15.0f, top + 82.0f), ImVec2(centerX - 2.0f, bottom), silhouette, 4.0f);
+	draw->AddRectFilled(ImVec2(centerX + 2.0f, top + 82.0f), ImVec2(centerX + 15.0f, bottom), silhouette, 4.0f);
+
+	if (cvar.visual_weapon)
+	{
+		const std::string weapon = GetLocalWeaponName();
+		const ImVec2 weaponSize = ImGui::CalcTextSize(weapon.c_str());
+		draw->AddText(ImVec2(centerX - weaponSize.x * 0.5f, bottom + 12.0f), textColor, weapon.c_str());
+	}
+}
+
 void DrawMenuWindow()
 {
 	static float alpha = 0.f;
@@ -1058,6 +1159,7 @@ void DrawMenuWindow()
 		// category row above the content
 		ImGui::SetCursorPos({ contentX, contentY });
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2, ImGui::GetStyle().ItemSpacing.y));
 		ImGui::BeginChild("##categories", ImVec2(contentWidth, categoryHeight), false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_HorizontalScrollbar);
 		{
 			ImGuiWindow* categoryWindow = ImGui::GetCurrentWindow();
@@ -1066,16 +1168,21 @@ void DrawMenuWindow()
 			categoryWindow->DC.LayoutType = ImGuiLayoutType_Vertical;
 		}
 		ImGui::EndChild();
+		ImGui::PopStyleVar();
 		ImGui::PopStyleColor();
 
 		// content
 		const float contentListY = contentY + categoryHeight + 6.0f;
 		const float contentListHeight = contentHeight - categoryHeight - 6.0f;
 
+		const bool showPreview = (tab == 2);
+		const float previewWidth = 150.0f;
+		const float listWidth = contentWidth - (showPreview ? previewWidth + 8.0f : 0.0f);
+
 		ImGui::SetCursorPos({ contentX, contentListY });
-		ImGui::BeginChild("##items", ImVec2(contentWidth, contentListHeight));
+		ImGui::BeginChild("##items", ImVec2(listWidth, contentListHeight));
 		{
-			draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + contentWidth, ImGui::GetWindowPos().y + contentListHeight }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
+			draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + listWidth, ImGui::GetWindowPos().y + contentListHeight }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
 
 			ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
 			ImGui::SetCursorPos({ 10, 10 });
@@ -1089,6 +1196,14 @@ void DrawMenuWindow()
 			ImGui::PopFont();
 		}
 		ImGui::EndChild();
+
+		if (showPreview)
+		{
+			ImGui::SetCursorPos({ contentX + listWidth + 8.0f, contentListY });
+			ImGui::BeginChild("##preview", ImVec2(previewWidth, contentListHeight), false, ImGuiWindowFlags_NoBackground);
+			DrawPreviewPanel(alpha);
+			ImGui::EndChild();
+		}
 
 		draw->AddRect({ pos.x, pos.y }, { pos.x + menuWidth, pos.y + menuHeight }, Sakura::Menu::GetMenuColor(alpha), rounding, 0, 1.5f);
 	}
