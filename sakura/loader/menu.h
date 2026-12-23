@@ -2,15 +2,15 @@
 
 namespace Sakura
 {
+	constexpr int InjectorWidth = 360;
+	constexpr int InjectorHeight = 264;
+
 	void Init();
 	void InitStyles();
 	void Inject();
 
 	namespace Menu
 	{
-		extern bool Active;
-		extern ImGuiWindowFlags WindowFlags;
-
 		void Draw();
 	};
 };

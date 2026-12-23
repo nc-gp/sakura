@@ -3,6 +3,7 @@
 #include "../../imgui/backends/imgui_impl_dx11.h"
 #include <d3d11.h>
 #include <tchar.h>
+#include <windowsx.h>
 
 #include "menu.h"
 #include "resource.h"
@@ -26,20 +27,26 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     Sakura::Init();
 
     // Create application window
-    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"Sakura injector", nullptr };
+    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, GetModuleHandle(nullptr), LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_ICON1)), nullptr, nullptr, nullptr, L"Sakura injector", nullptr };
     ::RegisterClassExW(&wc);
-    HWND hwnd = ::CreateWindowW(wc.lpszClassName, L"Sakura injector", WS_OVERLAPPEDWINDOW, 100, 100, 200, 200, nullptr, nullptr, wc.hInstance, nullptr);
 
-    SetWindowLong(hwnd, GWL_STYLE,
-        GetWindowLong(hwnd, GWL_STYLE) & ~WS_MINIMIZEBOX);
+    const int windowWidth = Sakura::InjectorWidth;
+    const int windowHeight = Sakura::InjectorHeight;
 
-    SetWindowLong(hwnd, GWL_STYLE,
-        GetWindowLong(hwnd, GWL_STYLE) & ~WS_MAXIMIZEBOX);
+    HWND hwnd = ::CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, L"Sakura injector", WS_POPUP,
+        0, 0, windowWidth, windowHeight, nullptr, nullptr, wc.hInstance, nullptr);
 
-    SetWindowLong(hwnd, GWL_STYLE,
-        GetWindowLong(hwnd, GWL_STYLE) & ~WS_SIZEBOX);
+    // center on the primary monitor
+    RECT workArea = {};
+    ::SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
 
-    wc.hIcon = LoadIcon(wc.hInstance, MAKEINTRESOURCE(IDI_ICON1));
+    const int windowX = workArea.left + ((workArea.right - workArea.left) - windowWidth) / 2;
+    const int windowY = workArea.top + ((workArea.bottom - workArea.top) - windowHeight) / 2;
+
+    ::SetWindowPos(hwnd, nullptr, windowX, windowY, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+
+    // rounded corners
+    ::SetWindowRgn(hwnd, ::CreateRoundRectRgn(0, 0, windowWidth + 1, windowHeight + 1, 18, 18), TRUE);
 
     // Initialize Direct3D
     if (!CreateDeviceD3D(hwnd))
@@ -64,13 +71,14 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     // Setup Dear ImGui style
     ImGui::StyleColorsDark();
+    Sakura::InitStyles();
 
     // Setup Platform/Renderer backends
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
 
     // Our state
-    ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+    ImVec4 clear_color = ImVec4(0.05f, 0.02f, 0.04f, 1.00f);
 
     // Main loop
     bool done = false;
@@ -190,6 +198,17 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     switch (msg)
     {
+    case WM_NCHITTEST:
+    {
+        POINT cursor = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+        ::ScreenToClient(hWnd, &cursor);
+
+        // drag the window by the header (but not over the close button)
+        if (cursor.y < 58 && cursor.x < Sakura::InjectorWidth - 48)
+            return HTCAPTION;
+
+        break;
+    }
     case WM_SIZE:
         if (g_pd3dDevice != nullptr && wParam != SIZE_MINIMIZED)
         {
