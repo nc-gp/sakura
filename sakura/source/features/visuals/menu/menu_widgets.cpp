@@ -154,28 +154,17 @@ bool Sakura::Menu::Widgets::SubTab(const char* label, const ImVec2& size_arg, co
 
 	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
 
+	if (selected)
+		strncpy_s(Sakura::Menu::selectedCategoryName, label, _TRUNCATE);
+
 	const ImU32 bg_col = ImGui::GetColorU32(ImLerp(
-		ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], hovered ? 0.5f * alpha : 0.f),
+		ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], hovered ? 0.35f * alpha : 0.f),
 		ImVec4(cvar.visual_menu_color_subtab_selected[0], cvar.visual_menu_color_subtab_selected[1], cvar.visual_menu_color_subtab_selected[2], alpha), animation));
 
 	window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col, Sakura::Theme::PanelRounding);
 
-	if (animation > 0.01f)
-	{
-		if (horizontal)
-			window->DrawList->AddRectFilled(
-				ImVec2(bb.Min.x + 8.f, bb.Max.y - 2.f),
-				ImVec2(bb.Max.x - 8.f, bb.Max.y),
-				GetMenuColor(alpha * animation), 1.f);
-		else
-			window->DrawList->AddRectFilled(
-				ImVec2(bb.Max.x - 3.f, bb.Min.y + 6.f),
-				ImVec2(bb.Max.x - 1.f, bb.Max.y - 6.f),
-				GetMenuColor(alpha * animation), 1.f);
-	}
-
 	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 10, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(label).y / 2),
+	window->DrawList->AddText(ImVec2(bb.Min.x + 10, bb.Min.y + size.y / 2 - ImGui::CalcTextSize(label).y / 2),
 		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.55f), ImVec4(1, 1, 1, 1), animation)), label);
 	ImGui::PopFont();
 
@@ -186,6 +175,9 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 {
 	ImGuiWindow* window = ImGui::GetCurrentWindow();
 	if (window->SkipItems)
+		return false;
+
+	if (!Sakura::Menu::FilterMatch(label))
 		return false;
 
 	static float sizeplus = 0.f;
@@ -199,8 +191,11 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 
 	ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.f, label_size.y + style.FramePadding.y * 2.f);
 
-	// keep icon rows compact enough to fit the content column
-	if (size.x > 56.0f)
+	const bool textMode = (customFont == nullptr);
+
+	if (textMode)
+		size.x = ImMax(size.x, label_size.x + 10.0f);
+	else if (size.x > 56.0f)
 		size.x = 56.0f;
 
 	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
@@ -212,21 +207,30 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
 
 	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
-	const ImVec2 icon_size = ImGui::CalcTextSize(icon);
-	const ImVec2 icon_pos(bb.Min.x + size.x / 2 - icon_size.x / 2, bb.Min.y + size.y / 2 - icon_size.y / 2);
-
-	if (hovered)
-		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.06f * alpha)), Sakura::Theme::PanelRounding);
 
 	if (selected)
-		window->DrawList->AddRectFilled(
-			ImVec2(bb.Min.x + size.x / 2 - 6.f, bb.Max.y - 2.f),
-			ImVec2(bb.Min.x + size.x / 2 + 6.f, bb.Max.y),
-			GetMenuColor(alpha), 1.f);
+		window->DrawList->AddRectFilled(bb.Min, bb.Max,
+			ImGui::GetColorU32(ImVec4(cvar.visual_menu_color_subtab_selected[0], cvar.visual_menu_color_subtab_selected[1], cvar.visual_menu_color_subtab_selected[2], alpha)), Sakura::Theme::PanelRounding);
+	else if (hovered)
+		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.05f * alpha)), Sakura::Theme::PanelRounding);
 
-	ImGui::PushFont(customFont ? customFont : Sakura::Menu::Fonts::icons);
-	window->DrawList->AddText(icon_pos, ImGui::GetColorU32(selected ? ImVec4(1, 1, 1, 1) : ImVec4(1, 1, 1, 0.55f)), icon);
-	ImGui::PopFont();
+	if (textMode)
+	{
+		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);
+		const ImVec2 textSize = ImGui::CalcTextSize(label);
+		window->DrawList->AddText(ImVec2(bb.Min.x + (size.x - textSize.x) * 0.5f, bb.Min.y + (size.y - textSize.y) * 0.5f),
+			ImGui::GetColorU32(selected ? ImVec4(1, 1, 1, 1) : ImVec4(1, 1, 1, 0.55f)), label);
+		ImGui::PopFont();
+	}
+	else
+	{
+		const ImVec2 icon_size = ImGui::CalcTextSize(icon);
+		const ImVec2 icon_pos(bb.Min.x + size.x / 2 - icon_size.x / 2, bb.Min.y + size.y / 2 - icon_size.y / 2);
+
+		ImGui::PushFont(customFont);
+		window->DrawList->AddText(icon_pos, ImGui::GetColorU32(selected ? ImVec4(1, 1, 1, 1) : ImVec4(1, 1, 1, 0.55f)), icon);
+		ImGui::PopFont();
+	}
 
 	if (hovered)
 	{
@@ -240,6 +244,9 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 
 bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 {
+	if (!Sakura::Menu::FilterMatch(label))
+		return false;
+
 	ImGuiWindow* window = ImGui::GetCurrentWindow();
 	if (window->SkipItems)
 		return false;
@@ -321,6 +328,9 @@ bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 
 bool Sakura::Menu::Widgets::SliderScalar(const char* label, ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format)
 {
+	if (!Sakura::Menu::FilterMatch(label))
+		return false;
+
 	ImGuiWindow* window = ImGui::GetCurrentWindow();
 	if (window->SkipItems)
 		return false;
@@ -432,6 +442,9 @@ bool Sakura::Menu::Widgets::SliderInt(const char* label, int* v, int v_min, int 
 
 bool Sakura::Menu::Widgets::Button(const char* label, const ImVec2& size_arg, ImGuiButtonFlags flags)
 {
+	if (!Sakura::Menu::FilterMatch(label))
+		return false;
+
 	ImGuiWindow* window = ImGui::GetCurrentWindow();
 	if (window->SkipItems)
 		return false;
@@ -610,6 +623,9 @@ void Sakura::Menu::Widgets::EndCombo()
 // Old API, prefer using BeginCombo() nowadays if you can.
 bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, bool (*items_getter)(void*, int, const char**), void* data, int items_count, int popup_max_height_in_items)
 {
+	if (!Sakura::Menu::FilterMatch(label))
+		return false;
+
 	ImGuiContext& g = *GImGui;
 
 	// Call the getter to obtain the preview string which is a parameter to BeginCombo()
@@ -677,6 +693,9 @@ bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const 
 
 bool Sakura::Menu::Widgets::ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags)
 {
+	if (!Sakura::Menu::FilterMatch(label))
+		return false;
+
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
 	ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
 	ImGui::PushStyleColor(ImGuiCol_FrameBgActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));

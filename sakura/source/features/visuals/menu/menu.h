@@ -17,6 +17,11 @@ namespace Sakura
 		extern int itemWidth;
 		extern int currentAlphaFade;
 
+		extern char menuSearch[64];
+		extern char selectedCategoryName[64];
+
+		bool FilterMatch(const char* label);
+
 		ImColor GetMenuColor(float alpha = 1.f);
 		int CheckWeapon(float global, float sub);
 		void HudKeyBind(float& key, const char* keyname, ImVec2 size = {}, bool old = false);

@@ -14,3 +14,6 @@
 /sakura/debug
 /sakura/sakura/uds2
 /sakura/sakura
+
+# local archives
+*.zip

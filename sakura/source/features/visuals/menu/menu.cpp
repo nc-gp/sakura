@@ -21,6 +21,39 @@ ImFont* Sakura::Menu::Fonts::weaponsFont = nullptr;
 char nickname[32];
 char chatspam[128];
 
+char Sakura::Menu::menuSearch[64];
+char Sakura::Menu::selectedCategoryName[64];
+
+static char LowerChar(const char ch)
+{
+	return (ch >= 'A' && ch <= 'Z') ? (char)(ch - 'A' + 'a') : ch;
+}
+
+bool Sakura::Menu::FilterMatch(const char* label)
+{
+	if (!menuSearch[0] || !label)
+		return true;
+
+	std::string visible = label;
+	const size_t hidden = visible.find("##");
+
+	if (hidden != std::string::npos)
+		visible = visible.substr(0, hidden);
+
+	if (visible.empty())
+		return false;
+
+	for (auto& ch : visible)
+		ch = LowerChar(ch);
+
+	std::string needle;
+
+	for (const char* it = menuSearch; *it; ++it)
+		needle += LowerChar(*it);
+
+	return visible.find(needle) != std::string::npos;
+}
+
 constexpr int MAX_RANDOM_TEXTS = 15;
 int perviousTextIndex = -1;
 char text[64];
@@ -1125,17 +1158,44 @@ void DrawMenuWindow()
 		ImGui::SameLine();
 
 		ImGui::PushFont(Sakura::Menu::Fonts::titleCheatFont);
-		ImGui::SetCursorPos({ 50, headerHeight / 2 - ImGui::CalcTextSize("Sakura").y / 2 });
+		const ImVec2 titleSize = ImGui::CalcTextSize("Sakura");
+		ImGui::SetCursorPos({ 50, headerHeight / 2 - titleSize.y / 2 });
 		ImGui::Text("Sakura");
 		ImGui::PopFont();
 
-		// header subtitle on the right
+		// breadcrumb
 		{
-			const char* subtitle = "counter-strike 1.6";
-			const ImVec2 subtitleSize = ImGui::CalcTextSize(subtitle);
+			static const char* tabNames[] = { "Rage", "Legit", "Visuals", "Misc", "Colors" };
+			char breadcrumb[96];
+			snprintf(breadcrumb, sizeof(breadcrumb), "%s, %s", tabNames[tab], Sakura::Menu::selectedCategoryName[0] ? Sakura::Menu::selectedCategoryName : "...");
 
-			draw->AddText({ pos.x + menuWidth - 20 - subtitleSize.x, pos.y + headerHeight / 2 - subtitleSize.y / 2 },
-				ImGui::GetColorU32(ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, alpha * 0.8f)), subtitle);
+			const ImVec2 breadcrumbSize = ImGui::CalcTextSize(breadcrumb);
+			draw->AddText({ pos.x + 50 + titleSize.x + 14, pos.y + headerHeight / 2 - breadcrumbSize.y / 2 },
+				ImGui::GetColorU32(ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, alpha * 0.9f)), breadcrumb);
+		}
+
+		// search
+		{
+			const float searchWidth = 230.0f;
+			const float searchHeight = 30.0f;
+
+			ImGui::SetCursorPos({ menuWidth - 20.0f - searchWidth, (headerHeight - searchHeight) * 0.5f });
+
+			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, Sakura::Theme::ButtonRounding);
+			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 6));
+			ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], 0.75f));
+			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
+			ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, 1.f));
+			ImGui::PushItemWidth(searchWidth);
+
+			if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F))
+				ImGui::SetKeyboardFocusHere();
+
+			ImGui::InputTextWithHint("##menusearch", "Search all settings", Sakura::Menu::menuSearch, sizeof(Sakura::Menu::menuSearch));
+
+			ImGui::PopItemWidth();
+			ImGui::PopStyleColor(3);
+			ImGui::PopStyleVar(2);
 		}
 
 		// left navigation rail (main modules only)
@@ -1145,37 +1205,32 @@ void DrawMenuWindow()
 		const float contentY = headerHeight + 8.0f;
 		const float contentHeight = menuHeight - headerHeight - footerHeight - 16.0f;
 		const float contentWidth = menuWidth - contentX - 14.0f;
-		const float categoryHeight = 44.0f;
 
 		ImGui::SetCursorPos({ railX, contentY });
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
 		ImGui::BeginChild("##nav", ImVec2(railWidth, contentHeight), false, ImGuiWindowFlags_NoBackground);
 		{
 			DrawButtons();
-		}
-		ImGui::EndChild();
-		ImGui::PopStyleColor();
 
-		// category row above the content
-		ImGui::SetCursorPos({ contentX, contentY });
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2, ImGui::GetStyle().ItemSpacing.y));
-		ImGui::BeginChild("##categories", ImVec2(contentWidth, categoryHeight), false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_HorizontalScrollbar);
-		{
-			ImGuiWindow* categoryWindow = ImGui::GetCurrentWindow();
-			categoryWindow->DC.LayoutType = ImGuiLayoutType_Horizontal;
+			ImGui::Dummy(ImVec2(0, 2));
+			ImGui::GetWindowDrawList()->AddLine(
+				ImVec2(ImGui::GetWindowPos().x + 8, ImGui::GetCursorScreenPos().y),
+				ImVec2(ImGui::GetWindowPos().x + railWidth - 8, ImGui::GetCursorScreenPos().y),
+				Sakura::Menu::GetMenuColor(alpha * 0.35f));
+			ImGui::Dummy(ImVec2(0, 4));
+
+			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 2));
 			DrawCategoryButtons();
-			categoryWindow->DC.LayoutType = ImGuiLayoutType_Vertical;
+			ImGui::PopStyleVar();
 		}
 		ImGui::EndChild();
-		ImGui::PopStyleVar();
 		ImGui::PopStyleColor();
 
 		// content
-		const float contentListY = contentY + categoryHeight + 6.0f;
-		const float contentListHeight = contentHeight - categoryHeight - 6.0f;
+		const float contentListY = contentY;
+		const float contentListHeight = contentHeight;
 
-		const bool showPreview = (tab == 2);
+		const bool showPreview = (tab == 2 && visualstab == 0);
 		const float previewWidth = 150.0f;
 		const float listWidth = contentWidth - (showPreview ? previewWidth + 8.0f : 0.0f);
 
