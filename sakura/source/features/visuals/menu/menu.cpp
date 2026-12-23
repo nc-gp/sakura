@@ -959,6 +959,11 @@ void DrawMenuWindow()
 		ImGui::PopStyleVar();
 	}
 
+	constexpr float menuWidth = 720.0f;
+	constexpr float menuHeight = 490.0f;
+	constexpr float headerHeight = 64.0f;
+	constexpr float footerHeight = 24.0f;
+
 	const char* text = getRandomText();
 	const ImVec2 textCalculated = ImGui::CalcTextSize(text);
 	const ImVec2 versionCalculated = ImGui::CalcTextSize("v1.103 @ 2023");
@@ -968,71 +973,81 @@ void DrawMenuWindow()
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 0, 0 });
 	ImGui::SetNextWindowPos(ImVec2(40, 40), ImGuiCond_Once);
-	ImGui::SetNextWindowSize({ 720, 490 });
-	ImGui::Begin(/*##menu*/XorStr<0x9A, 7, 0x2A9A8C6C>("\xB9\xB8\xF1\xF8\xF0\xEA" + 0x2A9A8C6C).s, nullptr, flags);
+	ImGui::SetNextWindowSize({ menuWidth, menuHeight });
+	ImGui::Begin("##menu", nullptr, flags);
 	{
 		ImDrawList* draw = ImGui::GetWindowDrawList();
-		ImVec2 pos = ImGui::GetWindowPos();
-
-		const float menuRounding = Sakura::Theme::MenuRounding;
+		const ImVec2 pos = ImGui::GetWindowPos();
+		const float rounding = Sakura::Theme::MenuRounding;
 
 		// soft drop shadow behind the window
-		draw->AddRectFilled({ pos.x + 5, pos.y + 7 }, { pos.x + 725, pos.y + 497 }, IM_COL32(0, 0, 0, 35), menuRounding + 2);
-		draw->AddRectFilled({ pos.x + 2, pos.y + 3 }, { pos.x + 722, pos.y + 493 }, IM_COL32(0, 0, 0, 45), menuRounding + 1);
+		draw->AddRectFilled({ pos.x + 5, pos.y + 7 }, { pos.x + menuWidth + 5, pos.y + menuHeight + 7 }, IM_COL32(0, 0, 0, 35), rounding + 2);
+		draw->AddRectFilled({ pos.x + 2, pos.y + 3 }, { pos.x + menuWidth + 2, pos.y + menuHeight + 3 }, IM_COL32(0, 0, 0, 45), rounding + 1);
 
-		draw->AddRectFilled({ pos.x, pos.y }, { pos.x + 720, pos.y + 50 }, ImColor((int)(cvar.visual_menu_color_header[0] * 255), (int)(cvar.visual_menu_color_header[1] * 255), (int)(cvar.visual_menu_color_header[2] * 255), Sakura::Menu::currentAlphaFade), menuRounding, ImDrawCornerFlags_Top);
-		draw->AddRectFilled({ pos.x, pos.y + 50 }, { pos.x + 720, pos.y + 490 }, ImColor((int)(cvar.visual_menu_color_items[0] * 255), (int)(cvar.visual_menu_color_items[1] * 255), (int)(cvar.visual_menu_color_items[2] * 255), Sakura::Menu::currentAlphaFade), 0.f, 0);
-		draw->AddRectFilled({ pos.x, pos.y + 470 }, { pos.x + 720, pos.y + 490 }, ImColor((int)(cvar.visual_menu_color_footer[0] * 255), (int)(cvar.visual_menu_color_footer[1] * 255), (int)(cvar.visual_menu_color_footer[2] * 255), Sakura::Menu::currentAlphaFade), menuRounding, ImDrawCornerFlags_Bot);
+		// header / body / footer
+		draw->AddRectFilled({ pos.x, pos.y }, { pos.x + menuWidth, pos.y + headerHeight }, ImColor((int)(cvar.visual_menu_color_header[0] * 255), (int)(cvar.visual_menu_color_header[1] * 255), (int)(cvar.visual_menu_color_header[2] * 255), Sakura::Menu::currentAlphaFade), rounding, ImDrawCornerFlags_Top);
+		draw->AddRectFilled({ pos.x, pos.y + headerHeight }, { pos.x + menuWidth, pos.y + menuHeight - footerHeight }, ImColor((int)(cvar.visual_menu_color_items[0] * 255), (int)(cvar.visual_menu_color_items[1] * 255), (int)(cvar.visual_menu_color_items[2] * 255), Sakura::Menu::currentAlphaFade), 0.f, 0);
+		draw->AddRectFilled({ pos.x, pos.y + menuHeight - footerHeight }, { pos.x + menuWidth, pos.y + menuHeight }, ImColor((int)(cvar.visual_menu_color_footer[0] * 255), (int)(cvar.visual_menu_color_footer[1] * 255), (int)(cvar.visual_menu_color_footer[2] * 255), Sakura::Menu::currentAlphaFade), rounding, ImDrawCornerFlags_Bot);
 
 		// soft vertical shade over the content area
-		draw->AddRectFilledMultiColor({ pos.x, pos.y + 50 }, { pos.x + 720, pos.y + 470 },
+		draw->AddRectFilledMultiColor({ pos.x, pos.y + headerHeight }, { pos.x + menuWidth, pos.y + menuHeight - footerHeight },
 			IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 45), IM_COL32(0, 0, 0, 45));
 
-		// accent line on top + separator under the header
-		draw->AddRectFilled({ pos.x + menuRounding, pos.y }, { pos.x + 720 - menuRounding, pos.y + 2 }, Sakura::Menu::GetMenuColor(alpha));
-		draw->AddRectFilled({ pos.x, pos.y + 50 }, { pos.x + 720, pos.y + 51 }, Sakura::Menu::GetMenuColor(alpha * 0.35f));
+		// accent line on top + separators
+		draw->AddRectFilled({ pos.x + rounding, pos.y }, { pos.x + menuWidth - rounding, pos.y + 2 }, Sakura::Menu::GetMenuColor(alpha));
+		draw->AddRectFilled({ pos.x, pos.y + headerHeight }, { pos.x + menuWidth, pos.y + headerHeight + 1 }, Sakura::Menu::GetMenuColor(alpha * 0.35f));
+		draw->AddRectFilled({ pos.x, pos.y + menuHeight - footerHeight }, { pos.x + menuWidth, pos.y + menuHeight - footerHeight + 1 }, Sakura::Menu::GetMenuColor(alpha * 0.35f));
 
-		draw->AddText({ pos.x + 10, pos.y + 470 + 10 - textCalculated.y / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), text);
-		draw->AddText({ pos.x + 710 - versionCalculated.x, pos.y + 470 + 10 - versionCalculated.y / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), "v1.103 @ 2023");
+		// sidebar panel
+		draw->AddRectFilled({ pos.x + 10, pos.y + headerHeight + 8 }, { pos.x + 162, pos.y + menuHeight - footerHeight - 8 }, IM_COL32(255, 255, 255, 8), rounding);
 
+		// footer text
+		draw->AddText({ pos.x + 12, pos.y + menuHeight - footerHeight + (footerHeight - textCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), text);
+		draw->AddText({ pos.x + menuWidth - 12 - versionCalculated.x, pos.y + menuHeight - footerHeight + (footerHeight - versionCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), "v1.103 @ 2023");
+
+		// logo + title
 		ImGui::PushFont(Sakura::Menu::Fonts::icons);
-		ImGui::SetCursorPos({ 20,25 - ImGui::CalcTextSize(/*P*/XorStr<0x6A, 2, 0x100FA605>("\x3A" + 0x100FA605).s).y / 2 });
+		ImGui::SetCursorPos({ 20, headerHeight / 2 - ImGui::CalcTextSize("P").y / 2 });
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(cvar.visual_menu_color_logo[0], cvar.visual_menu_color_logo[1], cvar.visual_menu_color_logo[2], 1.f));
-		ImGui::Text(/*P*/XorStr<0x6A, 2, 0x100FA605>("\x3A" + 0x100FA605).s);
+		ImGui::Text("P");
 		ImGui::PopStyleColor();
 		ImGui::PopFont();
 
 		ImGui::SameLine();
 
 		ImGui::PushFont(Sakura::Menu::Fonts::titleCheatFont);
-		ImGui::SetCursorPos({ 50,25 - ImGui::CalcTextSize(/*Sakura*/XorStr<0xA4,7,0x0D9D1D33>("\xF7\xC4\xCD\xD2\xDA\xC8" + 0x0D9D1D33).s).y / 2 });
-		ImGui::Text(/*Sakura*/XorStr<0xA4, 7, 0x0D9D1D33>("\xF7\xC4\xCD\xD2\xDA\xC8" + 0x0D9D1D33).s);
+		ImGui::SetCursorPos({ 50, headerHeight / 2 - ImGui::CalcTextSize("Sakura").y / 2 });
+		ImGui::Text("Sakura");
 		ImGui::PopFont();
 
-		ImGui::SetCursorPos({ 200,0 });
+		// top tabs
+		ImGui::SetCursorPos({ 200, (headerHeight - 50) / 2 });
 		ImGui::BeginGroup();
 		{
 			DrawButtons();
 		}
 		ImGui::EndGroup();
 
-		ImGui::SetCursorPos({ 10,60 });
+		// category sidebar
+		ImGui::SetCursorPos({ 14, headerHeight + 12 });
 		ImGui::BeginGroup();
 		{
 			DrawCategoryButtons();
 		}
 		ImGui::EndGroup();
 
-		ImGui::SetCursorPos({ 170,60 });
+		// content
+		const ImVec2 contentSize(menuWidth - 176 - 14, menuHeight - headerHeight - footerHeight - 16);
+
+		ImGui::SetCursorPos({ 176, headerHeight + 8 });
 		ImGui::BeginGroup();
 		{
-			ImGui::BeginChild(/*##items*/XorStr<0x05, 8, 0x42ADB240>("\x26\x25\x6E\x7C\x6C\x67\x78" + 0x42ADB240).s, { 530, 400 });
+			ImGui::BeginChild("##items", contentSize);
 			{
-				// 30, 35, 40
-				draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + 530,ImGui::GetWindowPos().y + 400 }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
+				draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + contentSize.x, ImGui::GetWindowPos().y + contentSize.y }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
 
 				ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-				ImGui::SetCursorPos({ 10,10 });
+				ImGui::SetCursorPos({ 10, 10 });
 				ImGui::BeginGroup();
 				{
 					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 3, 3 });
@@ -1046,7 +1061,7 @@ void DrawMenuWindow()
 		}
 		ImGui::EndGroup();
 
-		draw->AddRect({ pos.x, pos.y }, { pos.x + 720, pos.y + 490 }, Sakura::Menu::GetMenuColor(alpha), menuRounding, 0, 1.5f);
+		draw->AddRect({ pos.x, pos.y }, { pos.x + menuWidth, pos.y + menuHeight }, Sakura::Menu::GetMenuColor(alpha), rounding, 0, 1.5f);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(2);
