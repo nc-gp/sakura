@@ -55,10 +55,18 @@ namespace Sakura
 			std::string GetName() {
 				return name_;
 			}
+
+			std::map<std::string, float>& GetSettings() {
+				return settings_;
+			}
+
+			void LoadSettings();
+			void SaveSettings();
 		private:
 			lua_State* state_;
 			std::string name_;
 			std::unordered_map<UINT, std::vector<luabridge::LuaRef>> callbacks_;
+			std::map<std::string, float> settings_;
 		};
 
 		extern int ScriptsCount;
@@ -73,6 +81,17 @@ namespace Sakura
 		{
 			if (!script.HasCallback(type))
 				return;
+
+			// let Settings.* know which script the callback belongs to
+			const int previousScriptIndex = currentScriptIndex;
+			for (size_t i = 0; i < scripts.size(); ++i)
+			{
+				if (&scripts[i] == &script)
+				{
+					currentScriptIndex = (int)i;
+					break;
+				}
+			}
 
 			auto& callbacks = script.GetCallbacks(type);
 
@@ -94,6 +113,8 @@ namespace Sakura
 					break;
 				}
 			}
+
+			currentScriptIndex = previousScriptIndex;
 		}
 
 		template <typename... Args>
@@ -222,13 +243,13 @@ namespace Sakura
 
 		namespace Settings
 		{
-			void SaveInt(const std::string name, int value);
-			void SaveFloat(const std::string name, float value);
-			void SaveBool(const std::string name, bool value);
+			void SaveInt(const char* name, int value);
+			void SaveFloat(const char* name, float value);
+			void SaveBool(const char* name, bool value);
 
-			int LoadInt(const std::string name, const int value);
-			float LoadFloat(const std::string name, const float value);
-			bool LoadBool(const std::string name, const bool value);
+			int LoadInt(const char* name, const int value);
+			float LoadFloat(const char* name, const float value);
+			bool LoadBool(const char* name, const bool value);
 		};
 
 		namespace DynamicSound

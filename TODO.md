@@ -57,7 +57,7 @@ Trace of one frame (useful mental model):
 - [ ] **Perfect Silent FOV doesn't work** (S/M) — inspect `features/legit/laim.cpp` / trigger perfect-silent path.
 - [ ] **`CreateBeamPoint` broken from Lua** (M) — `features/lua/luabind.cpp` wrapper/ImColor conversion; compare with engine `R_BeamPoints` signature in `halflife/common/R_EFX.H`.
 - [ ] **Anti-screenshot takes the first snapshot twice** (M) — trace `features/misc/snapshot.cpp` (`Run`, `Snapshot`, `Screenshot`, `SkippedFrames`/`Type`) and `SCR_UpdateScreen` hook; add deterministic state machine + logging.
-- [ ] **Implement Lua Save/Load settings** (M) — `luabind.cpp:464-550` and binding block `747-755` are fully commented out while `luabind.h` declares them (README To-do). Design per-script namespaced settings persisted in configs or `scripts/settings`.
+- [x] **Implement Lua Save/Load settings** (M) - Done: per-script settings persisted to `scripts\settings\<script>.ini`, `Settings.Save/Load Int/Float/Bool` bound, values loaded before the script runs, `currentScriptIndex` tracked during callback dispatch, and the example script persists bhop/ESP distance. Values are stored as floats.
 - [ ] **Bhop scroll emulation TODO** (S) — `features/hns/bhop.cpp`.
 
 ### Config robustness

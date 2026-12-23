@@ -497,90 +497,102 @@ void Sakura::Lua::Log::Console(const char* text)
 {
 	::Sakura::Log::Console(text);
 }
-//s
-//void Sakura::Lua::Settings::SaveInt(const std::string name, int value)
-//{
-//	LogToFile("Saving int from lua: %i", value);
-//	std::string luacvar = "lua_" + name;
-//	AddCvarFloat(luacvar.c_str(), &value);
-//}
-//
-//void Sakura::Lua::Settings::SaveFloat(const std::string name, float value)
-//{
-//	LogToFile("Saving float from lua: %.1f", value);
-//	std::string luacvar = "lua_" + name;
-//	AddCvarFloat(luacvar.c_str(), &value);
-//}
-//
-//void Sakura::Lua::Settings::SaveBool(const std::string name, bool value)
-//{
-//	LogToFile("Saving bool from lua: %.0f", &value);
-//	std::string luacvar = "lua_" + name;
-//	AddCvarFloat(luacvar.c_str(), &value);
-//}
-//
-//int Sakura::Lua::Settings::LoadInt(const std::string name, const int value)
-//{
-//	std::string luacvar = "lua_" + name;
-//
-//	for (names.it_start(); names.it_running(); names.it_next())
-//	{
-//		if (strcmp(names.str, luacvar.c_str()) != 0)
-//			continue;
-//
-//		int index = names.num;
-//
-//		if (entries[index].data == nullptr)
-//			break;
-//
-//		int* floatPtr = static_cast<int*>(entries[index].data);
-//		return *floatPtr;
-//	}
-//
-//	return value; // return the default value
-//}
-//
-//float Sakura::Lua::Settings::LoadFloat(const std::string name, const float value)
-//{
-//	std::string luacvar = "lua_" + name;
-//
-//	for (names.it_start(); names.it_running(); names.it_next())
-//	{
-//		if (strcmp(names.str, luacvar.c_str()) != 0)
-//			continue;
-//
-//		int index = names.num;
-//
-//		if (entries[index].data == nullptr)
-//			break;
-//
-//		float* floatPtr = static_cast<float*>(entries[index].data);
-//		return *floatPtr;
-//	}
-//
-//	return value; // return the default value
-//}
-//
-//bool Sakura::Lua::Settings::LoadBool(const std::string name, const bool value)
-//{
-//	std::string luacvar = "lua_" + name;
-//
-//	for (names.it_start(); names.it_running(); names.it_next())
-//	{
-//		if (strcmp(names.str, luacvar.c_str()) != 0)
-//			continue;
-//
-//		int index = names.num;
-//
-//		if (entries[index].data == nullptr)
-//			break;
-//
-//		bool* floatPtr = static_cast<bool*>(entries[index].data);
-//		return *floatPtr;
-//	}
-//
-//	return value; // return the default value
-//}
+static std::string LuaSettingsPath(const std::string& scriptName)
+{
+	return std::string(Sakura::CheatDir) + "\\scripts\\settings\\" + scriptName + ".ini";
+}
+
+void Sakura::Lua::LuaScripts::LoadSettings()
+{
+	settings_.clear();
+
+	std::ifstream file(LuaSettingsPath(name_));
+
+	if (!file.is_open())
+		return;
+
+	std::string line;
+	while (std::getline(file, line))
+	{
+		if (line.empty() || line[0] == '#' || line[0] == ';')
+			continue;
+
+		const size_t separator = line.find('=');
+
+		if (separator == std::string::npos)
+			continue;
+
+		settings_[line.substr(0, separator)] = (float)atof(line.substr(separator + 1).c_str());
+	}
+}
+
+void Sakura::Lua::LuaScripts::SaveSettings()
+{
+	const std::string dir = std::string(Sakura::CheatDir) + "\\scripts\\settings";
+
+	std::error_code ec;
+	std::filesystem::create_directories(dir, ec);
+
+	std::ofstream file(LuaSettingsPath(name_));
+
+	if (!file.is_open())
+	{
+		Sakura::Log::File("Failed to save settings for Lua script '%s'", name_.c_str());
+		return;
+	}
+
+	for (const auto& [key, value] : settings_)
+		file << key << '=' << value << '\n';
+}
+
+static std::map<std::string, float>& CurrentScriptSettings()
+{
+	static std::map<std::string, float> fallback;
+
+	if (Sakura::Lua::currentScriptIndex < 0 || Sakura::Lua::currentScriptIndex >= (int)Sakura::Lua::scripts.size())
+		return fallback;
+
+	return Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].GetSettings();
+}
+
+void Sakura::Lua::Settings::SaveInt(const char* name, int value)
+{
+	CurrentScriptSettings()[name] = (float)value;
+	Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].SaveSettings();
+}
+
+void Sakura::Lua::Settings::SaveFloat(const char* name, float value)
+{
+	CurrentScriptSettings()[name] = value;
+	Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].SaveSettings();
+}
+
+void Sakura::Lua::Settings::SaveBool(const char* name, bool value)
+{
+	CurrentScriptSettings()[name] = value ? 1.0f : 0.0f;
+	Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].SaveSettings();
+}
+
+int Sakura::Lua::Settings::LoadInt(const char* name, const int value)
+{
+	auto& settings = CurrentScriptSettings();
+	auto it = settings.find(name);
+	return it == settings.end() ? value : (int)it->second;
+}
+
+float Sakura::Lua::Settings::LoadFloat(const char* name, const float value)
+{
+	auto& settings = CurrentScriptSettings();
+	auto it = settings.find(name);
+	return it == settings.end() ? value : it->second;
+}
+
+bool Sakura::Lua::Settings::LoadBool(const char* name, const bool value)
+{
+	auto& settings = CurrentScriptSettings();
+	auto it = settings.find(name);
+	return it == settings.end() ? value : it->second != 0.0f;
+}
 
 void Sakura::Lua::DynamicSound::ChangeNextSoundVolume(float volume)
 {
@@ -781,7 +793,7 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction(/*IsAlive*/XorStr<0xC1, 8, 0x2A9C1877>("\x88\xB1\x82\xA8\xAC\xB0\xA2" + 0x2A9C1877).s, &Sakura::Lua::Player::IsAlive)
 		.endNamespace()
 
-		/*.beginNamespace("Settings")
+				.beginNamespace("Settings")
 			.addFunction("SaveInt", &Sakura::Lua::Settings::SaveInt)
 			.addFunction("SaveFloat", &Sakura::Lua::Settings::SaveFloat)
 			.addFunction("SaveBool", &Sakura::Lua::Settings::SaveBool)
@@ -789,7 +801,7 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction("LoadInt", &Sakura::Lua::Settings::LoadInt)
 			.addFunction("LoadFloat", &Sakura::Lua::Settings::LoadFloat)
 			.addFunction("LoadBool", &Sakura::Lua::Settings::LoadBool)
-		.endNamespace()*/
+		.endNamespace()
 
 		.beginNamespace(/*Log*/XorStr<0xF5, 4, 0x10379B6D>("\xB9\x99\x90" + 0x10379B6D).s)
 			.addFunction(/*File*/XorStr<0x8D, 5, 0xA2D32196>("\xCB\xE7\xE3\xF5" + 0xA2D32196).s, &Sakura::Lua::Log::File)
@@ -1079,6 +1091,7 @@ void Sakura::Lua::Reload()
 
 		LuaScripts script(L, p.path().filename().string());
 		scripts.push_back(script);
+		script.LoadSettings();
 
 		if (lua_pcall(L, 0, 0, 0) != LUA_OK)
 		{

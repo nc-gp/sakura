@@ -9,6 +9,7 @@
       * a player ESP drawn on the background overlay (SAKURA_BACKGROUND_RENDER)
       * a simple bunnyhop in CreateMove (SAKURA_CLIENT_MOVE)
       * reacting to death / new round / damage / sound init messages
+      * persisting settings with the Settings namespace
     ------------------------------------------------------------------
 ]]
 
@@ -32,6 +33,10 @@ local cfg =
     },
 }
 
+-- Persisted settings live in <sakura dir>\scripts\settings\<script>.ini
+cfg.bhop.enabled = Settings.LoadBool("bhop_enabled", cfg.bhop.enabled)
+cfg.esp.max_distance = Settings.LoadInt("esp_max_distance", cfg.esp.max_distance)
+
 local killSound = nil
 local roundDamage = 0
 
@@ -48,11 +53,22 @@ local function on_menu_render()
             ImGui.SameLine()
             cfg.esp.names = ImGui.Checkbox("Names", cfg.esp.names)
 
+            local previousMaxDistance = cfg.esp.max_distance
             cfg.esp.max_distance = ImGui.Slider("Max distance", cfg.esp.max_distance, 0, 8000)
+
+            if cfg.esp.max_distance ~= previousMaxDistance then
+                Settings.SaveInt("esp_max_distance", cfg.esp.max_distance)
+            end
+
             cfg.esp.color = ImGui.Color("Box color", cfg.esp.color)
         end
 
+        local previousBhop = cfg.bhop.enabled
         cfg.bhop.enabled = ImGui.Checkbox("Bunnyhop", cfg.bhop.enabled)
+
+        if cfg.bhop.enabled ~= previousBhop then
+            Settings.SaveBool("bhop_enabled", cfg.bhop.enabled)
+        end
     end)
 end
 
