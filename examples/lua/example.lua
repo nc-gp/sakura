@@ -44,32 +44,32 @@ local roundDamage = 0
 -- Menu tab: rendered inside Scripts -> example.lua in the menu.
 -- ==================================================================
 local function on_menu_render()
-    ImGui.Window("Example script", 0, function()
-        ImGui.Text("Example script settings")
+    -- this callback is rendered inside the Scripts tab, so draw inline
+    -- (ImGui.Window would create a second floating window)
+    ImGui.Text("Example script settings")
 
-        cfg.esp.enabled = ImGui.Checkbox("Player ESP", cfg.esp.enabled)
+    cfg.esp.enabled = ImGui.Checkbox("Player ESP", cfg.esp.enabled)
 
-        if cfg.esp.enabled then
-            ImGui.SameLine()
-            cfg.esp.names = ImGui.Checkbox("Names", cfg.esp.names)
+    if cfg.esp.enabled then
+        ImGui.SameLine()
+        cfg.esp.names = ImGui.Checkbox("Names", cfg.esp.names)
 
-            local previousMaxDistance = cfg.esp.max_distance
-            cfg.esp.max_distance = ImGui.Slider("Max distance", cfg.esp.max_distance, 0, 8000)
+        local previousMaxDistance = cfg.esp.max_distance
+        cfg.esp.max_distance = ImGui.Slider("Max distance", cfg.esp.max_distance, 0, 8000)
 
-            if cfg.esp.max_distance ~= previousMaxDistance then
-                Settings.SaveInt("esp_max_distance", cfg.esp.max_distance)
-            end
-
-            cfg.esp.color = ImGui.Color("Box color", cfg.esp.color)
+        if cfg.esp.max_distance ~= previousMaxDistance then
+            Settings.SaveInt("esp_max_distance", cfg.esp.max_distance)
         end
 
-        local previousBhop = cfg.bhop.enabled
-        cfg.bhop.enabled = ImGui.Checkbox("Bunnyhop", cfg.bhop.enabled)
+        cfg.esp.color = ImGui.Color("Box color", cfg.esp.color)
+    end
 
-        if cfg.bhop.enabled ~= previousBhop then
-            Settings.SaveBool("bhop_enabled", cfg.bhop.enabled)
-        end
-    end)
+    local previousBhop = cfg.bhop.enabled
+    cfg.bhop.enabled = ImGui.Checkbox("Bunnyhop", cfg.bhop.enabled)
+
+    if cfg.bhop.enabled ~= previousBhop then
+        Settings.SaveBool("bhop_enabled", cfg.bhop.enabled)
+    end
 end
 
 -- ==================================================================
@@ -92,10 +92,11 @@ local function on_background_render()
             if distance > 0 and distance <= cfg.esp.max_distance then
                 local origin = Player.GetOrigin(i)
 
-                -- project feet and head (a standing player is ~72 units tall)
-                local head = Vector(origin.x, origin.y, origin.z + 72)
+                -- player origin is the center of the hull (36 units to each end)
+                local feet = Vector(origin.x, origin.y, origin.z - 36)
+                local head = Vector(origin.x, origin.y, origin.z + 36)
 
-                if Game.WorldToScreen(origin) then
+                if Game.WorldToScreen(feet) then
                     local feetScreen = Game.GameGetLastConvertedToScreenVector()
 
                     if Game.WorldToScreen(head) then
