@@ -496,15 +496,15 @@ void DrawCategoryButtons()
 
 void DrawButtons()
 {
-	if (Sakura::Menu::Widgets::Tab("a", "Ragebot", ImVec2(156, 38), tab == 0))
+	if (Sakura::Menu::Widgets::Tab("a", "Rage", ImVec2(156, 44), tab == 0))
 		tab = 0;
-	if (Sakura::Menu::Widgets::Tab("b", "Legitbot", ImVec2(156, 38), tab == 1))
+	if (Sakura::Menu::Widgets::Tab("b", "Legit", ImVec2(156, 44), tab == 1))
 		tab = 1;
-	if (Sakura::Menu::Widgets::Tab("c", "Visuals", ImVec2(156, 38), tab == 2))
+	if (Sakura::Menu::Widgets::Tab("c", "Visuals", ImVec2(156, 44), tab == 2))
 		tab = 2;
-	if (Sakura::Menu::Widgets::Tab("d", "Miscellaneous", ImVec2(156, 38), tab == 3))
+	if (Sakura::Menu::Widgets::Tab("d", "Misc", ImVec2(156, 44), tab == 3))
 		tab = 3;
-	if (Sakura::Menu::Widgets::Tab("f", "Colors", ImVec2(156, 38), tab == 4))
+	if (Sakura::Menu::Widgets::Tab("f", "Colors", ImVec2(156, 44), tab == 4))
 		tab = 4;
 }
 
@@ -955,14 +955,15 @@ void DrawMenuWindow()
 		ImGui::PopStyleVar();
 	}
 
-	constexpr float menuWidth = 720.0f;
-	constexpr float menuHeight = 490.0f;
+	constexpr float menuWidth = 760.0f;
+	constexpr float menuHeight = 540.0f;
 	constexpr float headerHeight = 64.0f;
 	constexpr float footerHeight = 24.0f;
 
-	const char* text = getRandomText();
+	const char* text = "Insert to hide menu";
+	const char* version = "v1.103, Counter-Strike 1.6";
 	const ImVec2 textCalculated = ImGui::CalcTextSize(text);
-	const ImVec2 versionCalculated = ImGui::CalcTextSize("v1.103 @ 2023");
+	const ImVec2 versionCalculated = ImGui::CalcTextSize(version);
 
 	auto flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
 	
@@ -999,7 +1000,7 @@ void DrawMenuWindow()
 
 		// footer text
 		draw->AddText({ pos.x + 12, pos.y + menuHeight - footerHeight + (footerHeight - textCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), text);
-		draw->AddText({ pos.x + menuWidth - 12 - versionCalculated.x, pos.y + menuHeight - footerHeight + (footerHeight - versionCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), "v1.103 @ 2023");
+		draw->AddText({ pos.x + menuWidth - 12 - versionCalculated.x, pos.y + menuHeight - footerHeight + (footerHeight - versionCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), version);
 
 		// logo + title
 		ImGui::PushFont(Sakura::Menu::Fonts::icons);
@@ -1025,39 +1026,45 @@ void DrawMenuWindow()
 				ImGui::GetColorU32(ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, alpha * 0.8f)), subtitle);
 		}
 
-		// navigation rail: main tabs + categories, scrollable
+		// left navigation rail (main modules only)
 		const float railX = 10.0f;
 		const float railWidth = 168.0f;
 		const float contentX = railX + railWidth + 8.0f;
 		const float contentY = headerHeight + 8.0f;
 		const float contentHeight = menuHeight - headerHeight - footerHeight - 16.0f;
 		const float contentWidth = menuWidth - contentX - 14.0f;
+		const float categoryHeight = 44.0f;
 
 		ImGui::SetCursorPos({ railX, contentY });
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
 		ImGui::BeginChild("##nav", ImVec2(railWidth, contentHeight), false, ImGuiWindowFlags_NoBackground);
 		{
 			DrawButtons();
+		}
+		ImGui::EndChild();
+		ImGui::PopStyleColor();
 
-			ImGui::Dummy(ImVec2(0, 2));
-			ImGui::GetWindowDrawList()->AddLine(
-				{ ImGui::GetWindowPos().x + 8, ImGui::GetCursorScreenPos().y },
-				{ ImGui::GetWindowPos().x + railWidth - 8, ImGui::GetCursorScreenPos().y },
-				Sakura::Menu::GetMenuColor(alpha * 0.35f));
-			ImGui::Dummy(ImVec2(0, 6));
-
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 2));
+		// category row above the content
+		ImGui::SetCursorPos({ contentX, contentY });
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+		ImGui::BeginChild("##categories", ImVec2(contentWidth, categoryHeight), false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_HorizontalScrollbar);
+		{
+			ImGuiWindow* categoryWindow = ImGui::GetCurrentWindow();
+			categoryWindow->DC.LayoutType = ImGuiLayoutType_Horizontal;
 			DrawCategoryButtons();
-			ImGui::PopStyleVar();
+			categoryWindow->DC.LayoutType = ImGuiLayoutType_Vertical;
 		}
 		ImGui::EndChild();
 		ImGui::PopStyleColor();
 
 		// content
-		ImGui::SetCursorPos({ contentX, contentY });
-		ImGui::BeginChild("##items", ImVec2(contentWidth, contentHeight));
+		const float contentListY = contentY + categoryHeight + 6.0f;
+		const float contentListHeight = contentHeight - categoryHeight - 6.0f;
+
+		ImGui::SetCursorPos({ contentX, contentListY });
+		ImGui::BeginChild("##items", ImVec2(contentWidth, contentListHeight));
 		{
-			draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + contentWidth, ImGui::GetWindowPos().y + contentHeight }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
+			draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + contentWidth, ImGui::GetWindowPos().y + contentListHeight }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
 
 			ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
 			ImGui::SetCursorPos({ 10, 10 });

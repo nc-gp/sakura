@@ -102,29 +102,17 @@ bool Sakura::Menu::Widgets::Tab(const char* icon, const char* label, const ImVec
 	animation += ((selected ? 1.f : 0.f) - animation) * step;
 
 	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
+	const ImVec4 accent = (ImVec4)GetMenuColor(1.f);
 
-	const ImU32 bg_col = ImGui::GetColorU32(ImLerp(
-		ImVec4(cvar.visual_menu_color_items[0], cvar.visual_menu_color_items[1], cvar.visual_menu_color_items[2], hovered ? 0.35f * alpha : 0.f),
-		ImVec4(cvar.visual_menu_color_tab_selected[0], cvar.visual_menu_color_tab_selected[1], cvar.visual_menu_color_tab_selected[2], alpha), animation));
+	if (hovered && animation < 0.99f)
+		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.05f * alpha)), Sakura::Theme::PanelRounding);
 
-	window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col, Sakura::Theme::PanelRounding);
-
-	if (animation > 0.01f)
-	{
-		window->DrawList->AddRectFilled(
-			ImVec2(bb.Min.x + 10.f, bb.Max.y - 3.f),
-			ImVec2(bb.Max.x - 10.f, bb.Max.y - 1.f),
-			GetMenuColor(alpha * animation), 1.f);
-	}
+	window->DrawList->AddRectFilled(bb.Min, bb.Max,
+		ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, alpha * animation)), Sakura::Theme::PanelRounding);
 
 	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 35, bb.Min.y + (size.y - label_size.y) * 0.5f),
-		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.55f), ImVec4(1, 1, 1, 1), animation)), label);
-	ImGui::PopFont();
-
-	ImGui::PushFont(Sakura::Menu::Fonts::icons);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 8, bb.Min.y + size.y / 2 - ImGui::CalcTextSize(icon).y / 2),
-		GetMenuColor(alpha * (0.45f + 0.55f * animation)), icon);
+	window->DrawList->AddText(ImVec2(bb.Min.x + 16, bb.Min.y + (size.y - label_size.y) * 0.5f),
+		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.65f), ImVec4(0.10f, 0.07f, 0.10f, 1.f), animation)), label);
 	ImGui::PopFont();
 
 	return pressed;
@@ -141,9 +129,13 @@ bool Sakura::Menu::Widgets::SubTab(const char* label, const ImVec2& size_arg, co
 	const ImGuiID id = window->GetID(label);
 	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
 
+	const bool horizontal = (window->DC.LayoutType == ImGuiLayoutType_Horizontal);
+
 	const ImVec2 pos = window->DC.CursorPos;
 
-	const ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
+	const ImVec2 size = horizontal
+		? ImVec2(label_size.x + 20.0f, 26.0f)
+		: ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
 
 	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
 	ImGui::ItemSize(size, style.FramePadding.y);
@@ -170,10 +162,16 @@ bool Sakura::Menu::Widgets::SubTab(const char* label, const ImVec2& size_arg, co
 
 	if (animation > 0.01f)
 	{
-		window->DrawList->AddRectFilled(
-			ImVec2(bb.Max.x - 3.f, bb.Min.y + 6.f),
-			ImVec2(bb.Max.x - 1.f, bb.Max.y - 6.f),
-			GetMenuColor(alpha * animation), 1.f);
+		if (horizontal)
+			window->DrawList->AddRectFilled(
+				ImVec2(bb.Min.x + 8.f, bb.Max.y - 2.f),
+				ImVec2(bb.Max.x - 8.f, bb.Max.y),
+				GetMenuColor(alpha * animation), 1.f);
+		else
+			window->DrawList->AddRectFilled(
+				ImVec2(bb.Max.x - 3.f, bb.Min.y + 6.f),
+				ImVec2(bb.Max.x - 1.f, bb.Max.y - 6.f),
+				GetMenuColor(alpha * animation), 1.f);
 	}
 
 	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);

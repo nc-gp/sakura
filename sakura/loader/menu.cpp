@@ -6,6 +6,7 @@
 #include "injector.h"
 
 #include <windows.h>
+#include <tlhelp32.h>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -15,18 +16,6 @@
 namespace
 {
 	namespace Theme = Sakura::Theme;
-
-	const ImVec4 kBackgroundTop = Theme::BackgroundTop;
-	const ImVec4 kBackgroundBottom = Theme::BackgroundBottom;
-	const ImVec4 kAccent = Theme::Accent;
-	const ImVec4 kAccentDark = Theme::AccentDark;
-	const ImVec4 kText = Theme::Text;
-	const ImVec4 kTextDim = Theme::TextDim;
-	const ImVec4 kPanel = Theme::Panel;
-	const ImVec4 kSwitchOff = Theme::SwitchOff;
-	const ImVec4 kSuccess = Theme::Success;
-	const ImVec4 kWarning = Theme::Warning;
-	const ImVec4 kError = Theme::Error;
 
 	ImFont* titleFont = nullptr;
 	ImFont* uiFont = nullptr;
@@ -38,12 +27,9 @@ namespace
 	char modulePath[MAX_PATH];
 	char moduleName[32];
 	char statusText[64];
-	ImVec4 statusColor = kTextDim;
+	ImVec4 statusColor = Theme::TextDim;
 
 	PROCESS_INFORMATION processInfo;
-
-	// global fade-in alpha, applied by the drawing helpers
-	float uiAlpha = 1.0f;
 
 	ImVec4 Alpha(const ImVec4& color, const float alpha)
 	{
@@ -59,17 +45,6 @@ namespace
 			from.w + (to.w - from.w) * amount);
 	}
 
-	float Lerp(const float from, const float to, const float amount)
-	{
-		return from + (to - from) * amount;
-	}
-
-	float EaseOut(const float value)
-	{
-		const float inverted = 1.0f - value;
-		return 1.0f - inverted * inverted * inverted;
-	}
-
 	float Animate(const float current, const float target, const float speed)
 	{
 		float step = ImGui::GetIO().DeltaTime * speed;
@@ -80,9 +55,17 @@ namespace
 		return current + (target - current) * step;
 	}
 
+	ImVec2 TextSize(ImFont* font, const char* text)
+	{
+		if (font)
+			return font->CalcTextSizeA(font->FontSize, FLT_MAX, 0.0f, text);
+
+		return ImGui::CalcTextSize(text);
+	}
+
 	void Text(ImDrawList* drawList, ImFont* font, const ImVec2 position, const ImVec4& color, const char* text)
 	{
-		const ImU32 col = ImGui::GetColorU32(Alpha(color, uiAlpha));
+		const ImU32 col = ImGui::GetColorU32(color);
 
 		if (font)
 			drawList->AddText(font, font->FontSize, position, col, text);
@@ -96,7 +79,45 @@ namespace
 		statusColor = color;
 	}
 
-	bool Toggle(const char* label, bool* value, const float width)
+	bool IsGameRunning()
+	{
+		static bool running = false;
+		static DWORD lastCheck = 0;
+
+		const DWORD now = GetTickCount();
+
+		if (now - lastCheck < 1000)
+			return running;
+
+		lastCheck = now;
+		running = false;
+
+		HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+
+		if (snapshot == INVALID_HANDLE_VALUE)
+			return false;
+
+		PROCESSENTRY32 entry = {};
+		entry.dwSize = sizeof(entry);
+
+		if (Process32First(snapshot, &entry))
+		{
+			do
+			{
+				if (!_stricmp(entry.szExeFile, "hl.exe"))
+				{
+					running = true;
+					break;
+				}
+			} while (Process32Next(snapshot, &entry));
+		}
+
+		CloseHandle(snapshot);
+
+		return running;
+	}
+
+	void Toggle(const char* label, bool* value, const float width)
 	{
 		ImGui::PushID(label);
 
@@ -104,11 +125,10 @@ namespace
 
 		ImGui::InvisibleButton("##row", ImVec2(width, 26.0f));
 
-		const bool pressed = ImGui::IsItemClicked();
-		const bool hovered = ImGui::IsItemHovered();
-
-		if (pressed)
+		if (ImGui::IsItemClicked())
 			*value = !*value;
+
+		const bool hovered = ImGui::IsItemHovered();
 
 		static std::unordered_map<std::string, float> animations;
 
@@ -118,32 +138,45 @@ namespace
 
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
 
-		Text(drawList, uiFont, ImVec2(position.x, position.y + 5.0f), hovered ? kText : kTextDim, label);
+		Text(drawList, uiFont, ImVec2(position.x, position.y + 5.0f), hovered ? Theme::Text : Theme::TextDim, label);
 
 		const ImVec2 trackPos(position.x + width - 40.0f, position.y + 4.0f);
 		const ImVec2 trackEnd(trackPos.x + 40.0f, trackPos.y + 18.0f);
 
 		drawList->AddRectFilled(trackPos, trackEnd,
-			ImGui::GetColorU32(Alpha(Lerp(kSwitchOff, kAccent, animation), uiAlpha)), 9.0f);
+			ImGui::GetColorU32(Lerp(Theme::SwitchOff, Theme::Accent, animation)), 9.0f);
 
-		const float knobX = Lerp(trackPos.x + 9.0f, trackEnd.x - 9.0f, animation);
+		const float knobX = trackPos.x + 9.0f + (trackEnd.x - 9.0f - (trackPos.x + 9.0f)) * animation;
 
 		drawList->AddCircleFilled(ImVec2(knobX, trackPos.y + 9.0f), 9.0f,
-			ImGui::GetColorU32(Alpha(kAccent, 0.18f * animation * uiAlpha)));
+			ImGui::GetColorU32(Alpha(Theme::Accent, 0.18f * animation)));
 
-		drawList->AddCircleFilled(ImVec2(knobX, trackPos.y + 9.0f), 6.5f,
-			ImGui::GetColorU32(Alpha(ImVec4(1, 1, 1, 1), uiAlpha)));
+		drawList->AddCircleFilled(ImVec2(knobX, trackPos.y + 9.0f), 6.5f, IM_COL32(255, 255, 255, 255));
 
 		ImGui::PopID();
+	}
 
-		return pressed;
+	void DrawFlower(ImDrawList* drawList, const ImVec2 center, const float radius, const float petalRadius)
+	{
+		const ImU32 petal = ImGui::GetColorU32(Theme::Accent);
+
+		for (int i = 0; i < 8; ++i)
+		{
+			const float angle = (float)i * (3.14159265f / 4.0f);
+
+			drawList->AddCircleFilled(
+				ImVec2(center.x + cosf(angle) * radius, center.y + sinf(angle) * radius),
+				petalRadius, petal, 24);
+		}
+
+		drawList->AddCircleFilled(center, petalRadius * 0.78f, ImGui::GetColorU32(Theme::BackgroundTop), 24);
 	}
 }
 
 void Sakura::Init()
 {
 	snprintf(moduleName, sizeof(moduleName), "sakura.dll");
-	SetStatus("Ready", kTextDim);
+	SetStatus("", Theme::TextDim);
 }
 
 void Sakura::InitStyles()
@@ -157,8 +190,8 @@ void Sakura::InitStyles()
 
 	ImGuiIO& io = ImGui::GetIO();
 
-	titleFont = io.Fonts->AddFontFromMemoryCompressedTTF(Droid_compressed_data, Droid_compressed_size, 28.0f);
-	uiFont = io.Fonts->AddFontFromMemoryCompressedTTF(Droid_compressed_data, Droid_compressed_size, 14.0f);
+	titleFont = io.Fonts->AddFontFromMemoryCompressedTTF(Droid_compressed_data, Droid_compressed_size, 34.0f);
+	uiFont = io.Fonts->AddFontFromMemoryCompressedTTF(Droid_compressed_data, Droid_compressed_size, 15.0f);
 }
 
 void Sakura::Inject()
@@ -179,19 +212,19 @@ void Sakura::Inject()
 
 	if (FindFirstFileA(modulePath, &findData) == INVALID_HANDLE_VALUE)
 	{
-		SetStatus("sakura.dll is missing!", kError);
+		SetStatus("sakura.dll is missing!", Theme::Error);
 		moduleExists = false;
 	}
 
 	if (Injector::GetProcessInfo("hl.exe", &processInfo) == false && moduleExists)
 	{
-		SetStatus("hl.exe is missing!", kWarning);
+		SetStatus("hl.exe is missing!", Theme::Warning);
 		processExists = false;
 	}
 
 	if (moduleExists && processExists && Injector::InjectModule("hl.exe", modulePath) == true)
 	{
-		SetStatus("Injected!", kSuccess);
+		SetStatus("Injected!", Theme::Success);
 
 		if (autoClose)
 			exit(0);
@@ -201,7 +234,6 @@ void Sakura::Inject()
 void Sakura::Menu::Draw()
 {
 	const float deltaTime = ImGui::GetIO().DeltaTime;
-	const float time = (float)ImGui::GetTime();
 
 	ImGui::SetNextWindowPos(ImVec2(0, 0));
 	ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
@@ -214,152 +246,127 @@ void Sakura::Menu::Draw()
 
 	const ImVec2 position = ImGui::GetWindowPos();
 	const ImVec2 size = ImGui::GetWindowSize();
+	const float centerX = position.x + size.x * 0.5f;
 
-	// startup animation: fade in and slide the content up a little
+	// startup fade-in
 	static float appear = 0.0f;
 
 	appear = Animate(appear, 1.0f, 6.0f);
 
-	const float easedAppear = EaseOut(appear);
-
-	uiAlpha = easedAppear;
-
-	const float offsetY = (1.0f - easedAppear) * 10.0f;
-	const float baseY = position.y + offsetY;
+	const float alpha = appear;
 
 	// background
 	drawList->AddRectFilledMultiColor(position, ImVec2(position.x + size.x, position.y + size.y),
-		ImGui::GetColorU32(kBackgroundTop), ImGui::GetColorU32(kBackgroundTop),
-		ImGui::GetColorU32(kBackgroundBottom), ImGui::GetColorU32(kBackgroundBottom));
-
-	// slow drifting glow behind the header
-	const ImVec2 glowCenter(
-		position.x + size.x * 0.5f + sinf(time * 0.7f) * 40.0f,
-		position.y + 30.0f + cosf(time * 0.5f) * 8.0f);
-
-	drawList->AddCircleFilled(glowCenter, 110.0f, IM_COL32(190, 50, 170, 12), 64);
-
-	// top accent line grows in from the left
-	drawList->AddRectFilled(position, ImVec2(position.x + size.x * easedAppear, position.y + 2.0f),
-		ImGui::GetColorU32(kAccent));
-
-	// header
-	Text(drawList, titleFont, ImVec2(position.x + 20.0f, baseY + 10.0f), kAccent, "SAKURA");
-	Text(drawList, uiFont, ImVec2(position.x + 21.0f, baseY + 44.0f), kTextDim, "injector");
+		ImGui::GetColorU32(Theme::BackgroundTop), ImGui::GetColorU32(Theme::BackgroundTop),
+		ImGui::GetColorU32(Theme::BackgroundBottom), ImGui::GetColorU32(Theme::BackgroundBottom));
 
 	// close button
-	ImGui::SetCursorScreenPos(ImVec2(position.x + size.x - 38.0f, baseY + 14.0f));
+	const ImVec2 closeCenter(position.x + size.x - 26.0f, position.y + 26.0f);
+
+	ImGui::SetCursorScreenPos(ImVec2(closeCenter.x - 12.0f, closeCenter.y - 12.0f));
 
 	if (ImGui::InvisibleButton("##close", ImVec2(24.0f, 24.0f)))
 		PostQuitMessage(0);
 
-	const bool closeHovered = ImGui::IsItemHovered();
+	const ImVec4 closeColor = ImGui::IsItemHovered() ? Theme::Accent : Theme::TextDim;
 
-	Text(drawList, uiFont, ImVec2(position.x + size.x - 31.0f, baseY + 16.0f),
-		closeHovered ? kAccent : kTextDim, "x");
+	drawList->AddLine(ImVec2(closeCenter.x - 6.5f, closeCenter.y - 6.5f), ImVec2(closeCenter.x + 6.5f, closeCenter.y + 6.5f), ImGui::GetColorU32(Alpha(closeColor, alpha)), 2.0f);
+	drawList->AddLine(ImVec2(closeCenter.x + 6.5f, closeCenter.y - 6.5f), ImVec2(closeCenter.x - 6.5f, closeCenter.y + 6.5f), ImGui::GetColorU32(Alpha(closeColor, alpha)), 2.0f);
 
-	// status pill
-	const ImVec2 statusMin(position.x + 20.0f, baseY + 78.0f);
-	const ImVec2 statusMax(position.x + size.x - 20.0f, statusMin.y + 36.0f);
+	// logo + title
+	DrawFlower(drawList, ImVec2(centerX, position.y + 74.0f), 20.0f, 13.0f);
 
-	drawList->AddRectFilled(statusMin, statusMax, ImGui::GetColorU32(Alpha(kPanel, uiAlpha)), 8.0f);
+	const char* title = "Sakura";
+	const ImVec2 titleSize = TextSize(titleFont, title);
 
-	// pulse the dot, and replay a short animation when the status changes
-	static char previousStatus[64] = "";
-	static float statusAnimation = 1.0f;
+	Text(drawList, titleFont, ImVec2(centerX - titleSize.x * 0.5f, position.y + 110.0f), Alpha(Theme::Text, alpha), title);
 
-	if (strcmp(previousStatus, statusText) != 0)
+	const char* subtitle = "Counter-Strike 1.6, v1.103";
+	const ImVec2 subtitleSize = TextSize(uiFont, subtitle);
+
+	Text(drawList, uiFont, ImVec2(centerX - subtitleSize.x * 0.5f, position.y + 158.0f), Alpha(Theme::TextDim, alpha), subtitle);
+
+	// status card
+	const ImVec2 cardMin(position.x + 30.0f, position.y + 200.0f);
+	const ImVec2 cardMax(position.x + size.x - 30.0f, cardMin.y + 96.0f);
+
+	drawList->AddRectFilled(cardMin, cardMax, ImGui::GetColorU32(Alpha(Theme::Panel, alpha)), 12.0f);
+
+	const bool gameRunning = IsGameRunning();
+
+	const char* cardTitle = "Game found";
+	const char* cardValue = "hl.exe running";
+	const char* cardSub = "Ready when you are.";
+	ImVec4 cardValueColor = Theme::Success;
+
+	if (strcmp(statusText, "sakura.dll is missing!") == 0)
 	{
-		snprintf(previousStatus, sizeof(previousStatus), "%s", statusText);
-		statusAnimation = 0.0f;
+		cardTitle = "Loader error";
+		cardValue = "sakura.dll missing";
+		cardValueColor = Theme::Error;
+		cardSub = "Put sakura.dll next to the injector.";
+	}
+	else if (strcmp(statusText, "Injected!") == 0)
+	{
+		cardTitle = "Injected";
+		cardValue = "sakura.dll loaded";
+		cardValueColor = Theme::Accent;
+		cardSub = "Have fun.";
+	}
+	else if (!gameRunning)
+	{
+		cardTitle = "Game not found";
+		cardValue = "hl.exe missing";
+		cardValueColor = Theme::Warning;
+		cardSub = "Start Counter-Strike 1.6 first.";
 	}
 
-	statusAnimation = Animate(statusAnimation, 1.0f, 5.0f);
+	const float cardTextY = cardMin.y + 20.0f;
 
-	const float statusEase = EaseOut(statusAnimation);
-	const float pulse = 0.65f + 0.35f * (0.5f + 0.5f * sinf(time * 4.0f));
+	Text(drawList, uiFont, ImVec2(cardMin.x + 20.0f, cardTextY), Alpha(Theme::Text, alpha), cardTitle);
 
-	drawList->AddCircleFilled(ImVec2(statusMin.x + 16.0f, statusMin.y + 18.0f),
-		4.0f + (1.0f - statusEase) * 3.0f,
-		ImGui::GetColorU32(Alpha(ImVec4(statusColor.x, statusColor.y, statusColor.z, statusColor.w * pulse), uiAlpha)));
+	const ImVec2 cardValueSize = TextSize(uiFont, cardValue);
 
-	Text(drawList, uiFont, ImVec2(statusMin.x + 28.0f + (1.0f - statusEase) * 6.0f, statusMin.y + 11.0f),
-		Alpha(statusColor, statusEase), statusText);
+	Text(drawList, uiFont, ImVec2(cardMax.x - 20.0f - cardValueSize.x, cardTextY), Alpha(cardValueColor, alpha), cardValue);
+
+	Text(drawList, uiFont, ImVec2(cardMin.x + 20.0f, cardTextY + 32.0f), Alpha(Theme::TextDim, alpha), cardSub);
 
 	// toggles
-	ImGui::SetCursorScreenPos(ImVec2(position.x + 20.0f, baseY + 126.0f));
-	Toggle("Auto inject", &autoInject, size.x - 40.0f);
+	ImGui::SetCursorScreenPos(ImVec2(position.x + 30.0f, position.y + 322.0f));
+	Toggle("Inject when the game starts", &autoInject, size.x - 60.0f);
 
-	ImGui::SetCursorScreenPos(ImVec2(position.x + 20.0f, baseY + 156.0f));
-	Toggle("Auto close on inject", &autoClose, size.x - 40.0f);
+	ImGui::SetCursorScreenPos(ImVec2(position.x + 30.0f, position.y + 362.0f));
+	Toggle("Close after injecting", &autoClose, size.x - 60.0f);
 
 	// inject button
-	const bool enabled = !autoInject;
-
-	const ImVec2 buttonMin(position.x + 20.0f, baseY + size.y - 58.0f);
-	const ImVec2 buttonMax(position.x + size.x - 20.0f, baseY + size.y - 18.0f);
+	const ImVec2 buttonMin(position.x + 30.0f, position.y + size.y - 72.0f);
+	const ImVec2 buttonMax(position.x + size.x - 30.0f, buttonMin.y + 46.0f);
 
 	ImGui::SetCursorScreenPos(buttonMin);
 	ImGui::InvisibleButton("##inject", ImVec2(buttonMax.x - buttonMin.x, buttonMax.y - buttonMin.y));
 
-	const bool buttonHovered = ImGui::IsItemHovered() && enabled;
-	const bool buttonActive = ImGui::IsItemActive() && enabled;
-	const bool buttonPressed = ImGui::IsItemClicked() && enabled;
+	const bool hovered = ImGui::IsItemHovered();
+	const bool pressed = ImGui::IsItemClicked();
 
 	static float hoverAmount = 0.0f;
-	static float pressFlash = 0.0f;
 
-	hoverAmount = Animate(hoverAmount, buttonHovered ? 1.0f : 0.0f, 12.0f);
+	hoverAmount = Animate(hoverAmount, hovered ? 1.0f : 0.0f, 12.0f);
 
-	if (buttonPressed)
-		pressFlash = 1.0f;
+	drawList->AddRectFilled(buttonMin, buttonMax,
+		ImGui::GetColorU32(Alpha(Lerp(Theme::Accent, ImVec4(1.0f, 0.68f, 0.82f, 1.0f), hoverAmount), alpha)), 10.0f);
 
-	pressFlash -= deltaTime * 2.5f;
-
-	if (pressFlash < 0.0f)
-		pressFlash = 0.0f;
-
-	ImVec2 drawMin = buttonMin;
-	ImVec2 drawMax = buttonMax;
-
-	if (buttonActive)
-	{
-		drawMin.x += 1.0f;
-		drawMin.y += 1.0f;
-		drawMax.x -= 1.0f;
-		drawMax.y -= 1.0f;
-	}
-
-	const ImVec4 buttonColor = Lerp(kAccentDark, kAccent, enabled ? hoverAmount : 0.0f);
-
-	// hover glow
-	if (hoverAmount > 0.01f)
-	{
-		drawList->AddRect(ImVec2(drawMin.x - 2.0f, drawMin.y - 2.0f), ImVec2(drawMax.x + 2.0f, drawMax.y + 2.0f),
-			ImGui::GetColorU32(Alpha(kAccent, 0.35f * hoverAmount * uiAlpha)), 10.0f, 0, 1.5f);
-	}
-
-	drawList->AddRectFilled(drawMin, drawMax, ImGui::GetColorU32(Alpha(buttonColor, uiAlpha)), 8.0f);
-
-	if (pressFlash > 0.0f)
-		drawList->AddRectFilled(drawMin, drawMax,
-			ImGui::GetColorU32(Alpha(ImVec4(1, 1, 1, 1), 0.18f * pressFlash * uiAlpha)), 8.0f);
-
-	const char* buttonText = enabled ? "INJECT" : "AUTO INJECT";
-
-	const ImVec2 textSize = uiFont
-		? uiFont->CalcTextSizeA(uiFont->FontSize, FLT_MAX, 0.0f, buttonText)
-		: ImGui::CalcTextSize(buttonText);
+	const char* buttonText = "Inject";
+	const ImVec2 buttonTextSize = TextSize(uiFont, buttonText);
 
 	Text(drawList, uiFont,
-		ImVec2(drawMin.x + (drawMax.x - drawMin.x - textSize.x) * 0.5f,
-			drawMin.y + (drawMax.y - drawMin.y - textSize.y) * 0.5f),
-		enabled ? ImVec4(1, 1, 1, 1) : kTextDim, buttonText);
+		ImVec2(buttonMin.x + (buttonMax.x - buttonMin.x - buttonTextSize.x) * 0.5f,
+			buttonMin.y + (buttonMax.y - buttonMin.y - buttonTextSize.y) * 0.5f),
+		Alpha(ImVec4(0.10f, 0.07f, 0.10f, 1.0f), alpha), buttonText);
 
-	if (buttonPressed)
+	if (pressed)
 		Sakura::Inject();
 
-	// run auto inject once per activation instead of every frame
+	// auto inject once per activation
 	if (autoInject && !autoInjectDone)
 	{
 		autoInjectDone = true;
