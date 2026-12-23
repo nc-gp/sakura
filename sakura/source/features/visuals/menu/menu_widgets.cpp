@@ -248,8 +248,17 @@ bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 	const float switch_width = 32.0f;
 	const float switch_height = 16.0f;
 
+	// hidden labels (colours tab) and horizontal groups stay compact
+	const bool compact = (label[0] == '#' && label[1] == '#') || window->DC.LayoutType == ImGuiLayoutType_Horizontal;
+
 	const ImVec2 pos = window->DC.CursorPos;
-	const ImRect total_bb(pos, ImVec2(pos.x + switch_width + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f), pos.y + label_size.y + style.FramePadding.y * 2.0f));
+
+	const float row_width = compact
+		? switch_width + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f)
+		: ImGui::GetContentRegionAvail().x;
+	const float row_height = compact ? label_size.y + style.FramePadding.y * 2.0f : 28.0f;
+
+	const ImRect total_bb(pos, ImVec2(pos.x + row_width, pos.y + row_height));
 	ImGui::ItemSize(total_bb, style.FramePadding.y);
 	if (!ImGui::ItemAdd(total_bb, id))
 		return false;
@@ -271,11 +280,19 @@ bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 
 	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
 
-	const ImVec2 switch_pos(pos.x, pos.y + (total_bb.GetHeight() - switch_height) * 0.5f);
+	if (!compact)
+	{
+		if (hovered)
+			window->DrawList->AddRectFilled(total_bb.Min, total_bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.03f * alpha)), 4.f);
+
+		window->DrawList->AddLine(ImVec2(total_bb.Min.x, total_bb.Max.y - 1.f), ImVec2(total_bb.Max.x, total_bb.Max.y - 1.f), IM_COL32(255, 255, 255, (int)(12 * alpha)));
+	}
+
+	const ImVec2 switch_pos(compact ? pos.x : total_bb.Max.x - switch_width, pos.y + (row_height - switch_height) * 0.5f);
 	const ImVec2 switch_end(switch_pos.x + switch_width, switch_pos.y + switch_height);
 
 	const ImVec4 track_color = ImLerp(
-		hovered ? ImVec4(0.30f, 0.23f, 0.28f, 1.f) : ImVec4(0.22f, 0.16f, 0.20f, 1.f),
+		hovered ? ImVec4(0.32f, 0.28f, 0.34f, 1.f) : ImVec4(0.25f, 0.21f, 0.27f, 1.f),
 		GetMenuColor(1.f), animation);
 
 	window->DrawList->AddRectFilled(switch_pos, switch_end, ImGui::GetColorU32(ImVec4(track_color.x, track_color.y, track_color.z, track_color.w * alpha)), switch_height * 0.5f);
@@ -288,7 +305,12 @@ bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 	window->DrawList->AddCircleFilled(ImVec2(knob_x, switch_pos.y + switch_height * 0.5f), switch_height * 0.5f - 2.5f, IM_COL32(255, 255, 255, (int)(255 * alpha)));
 
 	if (label_size.x > 0.0f)
-		ImGui::RenderText(ImVec2(switch_end.x + style.ItemInnerSpacing.x, switch_pos.y + switch_height * 0.5f - label_size.y * 0.5f), label);
+	{
+		if (compact)
+			ImGui::RenderText(ImVec2(switch_end.x + style.ItemInnerSpacing.x, switch_pos.y + switch_height * 0.5f - label_size.y * 0.5f), label);
+		else
+			ImGui::RenderText(ImVec2(pos.x, pos.y + (row_height - label_size.y) * 0.5f), label);
+	}
 
 	return pressed;
 }
@@ -385,6 +407,11 @@ bool Sakura::Menu::Widgets::SliderScalar(const char* label, ImGuiDataType data_t
 
 	if (label_size.x > 0.0f)
 		ImGui::RenderText(ImVec2(frame_bb.Max.x - ImGui::CalcTextSize(value_buf).x, frame_bb.Min.y + 1), value_buf);
+
+	window->DrawList->AddLine(
+		ImVec2(total_bb.Min.x, total_bb.Max.y - 1.f),
+		ImVec2(total_bb.Max.x, total_bb.Max.y - 1.f),
+		IM_COL32(255, 255, 255, (int)(12 * Sakura::Menu::currentAlphaFade / 255.f)));
 
 	return value_changed;
 }

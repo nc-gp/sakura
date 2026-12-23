@@ -5,7 +5,6 @@ int playerSelected;
 
 void Sakura::Menu::Tabs::Misc::Kreedz()
 {
-	ImGui::BeginChild("##kreedz1", ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Bunnyhop*/XorStr<0x5A, 9, 0x2FC0AE68>("\x18\x2E\x32\x33\x27\x37\x0F\x11" + 0x2FC0AE68).s, &cvar.kz_bhop);
 		Sakura::Menu::Widgets::Checkbox(/*Fast Run*/XorStr<0x77, 9, 0xB0DCDD26>("\x31\x19\x0A\x0E\x5B\x2E\x08\x10" + 0xB0DCDD26).s, &cvar.kz_fast_run);
@@ -18,11 +17,8 @@ void Sakura::Menu::Tabs::Misc::Kreedz()
 		Sakura::Menu::Widgets::Checkbox(/*Hns Info Window*/XorStr<0x8C, 16, 0xACB2F8A6>("\xC4\xE3\xFD\xAF\xD9\xFF\xF4\xFC\xB4\xC2\xFF\xF9\xFC\xF6\xED" + 0xACB2F8A6).s, &cvar.kz_show_kz);
 		Sakura::Menu::Widgets::Checkbox(/*Frame skip*/XorStr<0x23, 11, 0x6AB29E07>("\x65\x56\x44\x4B\x42\x08\x5A\x41\x42\x5C" + 0x6AB29E07).s, &cvar.misc_skipframes);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##kreedz2", ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Bhop frames on ground*/XorStr<0x18, 22, 0x376034EF>("\x5A\x71\x75\x6B\x3C\x7B\x6C\x7E\x4D\x44\x51\x03\x4B\x4B\x06\x40\x5A\x46\x5F\x45\x48" + 0x376034EF).s, &cvar.kz_bhop_frames_on_ground, 0, 5, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Bhop ideal percentage*/XorStr<0x06, 22, 0xCAAD3F07>("\x44\x6F\x67\x79\x2A\x62\x68\x68\x6F\x63\x30\x61\x77\x61\x77\x70\x78\x63\x79\x7E\x7F" + 0xCAAD3F07).s, &cvar.kz_bhop_ideal_percentage, 0, 100, "%.0f%%");
 		Sakura::Menu::Widgets::SliderFloat(/*SGS Ground origin*/XorStr<0x0B, 18, 0xE2BFA2E0>("\x58\x4B\x5E\x2E\x48\x62\x7E\x67\x7D\x70\x35\x79\x65\x71\x7E\x73\x75" + 0xE2BFA2E0).s, &cvar.kz_sgs_ground_origin, 2, 30, "%.0f");
@@ -30,12 +26,10 @@ void Sakura::Menu::Tabs::Misc::Kreedz()
 		Sakura::Menu::Widgets::SliderFloat(/*Frame skip count*/XorStr<0xE2, 17, 0x6F30B2A4>("\xA4\x91\x85\x88\x83\xC7\x9B\x82\x83\x9B\xCC\x8E\x81\x9A\x9E\x85" + 0x6F30B2A4).s, &cvar.misc_skipframes_count, 1, 10, "%.0f");
 		ImGui::PopItemWidth();
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::Keybindings()
 {
-	ImGui::BeginChild("##keybindings1", ImVec2(250, -1));
 	{
 		HudMenuBind(cvar.gui_key);
 		HudKeyBind(cvar.kz_bhop_key, /*Bhop Key*/XorStr<0x19, 9, 0xB172A456>("\x5B\x72\x74\x6C\x3D\x55\x7A\x59" + 0xB172A456).s, { ImGui::GetWindowSize().x - 6, 0 });
@@ -46,31 +40,23 @@ void Sakura::Menu::Tabs::Misc::Keybindings()
 		HudKeyBind(cvar.kz_strafe_toggle_key, /*Strafe Toggle Key*/XorStr<0x53, 18, 0xB4B15F40>("\x00\x20\x27\x37\x31\x3D\x79\x0E\x34\x3B\x3A\x32\x3A\x40\x2A\x07\x1A" + 0xB4B15F40).s, { ImGui::GetWindowSize().x - 6, 0 });
 		HudKeyBind(cvar.route_rush_key, /*Speedhack Key*/XorStr<0x61, 14, 0x05B04C95>("\x32\x12\x06\x01\x01\x0E\x06\x0B\x02\x4A\x20\x09\x14" + 0x05B04C95).s, { ImGui::GetWindowSize().x - 6, 0 });
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##keybindings2", ImVec2(250, -1));
 	{
 		HudKeyBind(cvar.misc_thirdperson_key, /*Thirdperson Key*/XorStr<0xA5, 16, 0xA4A06107>("\xF1\xCE\xCE\xDA\xCD\xDA\xCE\xDE\xDE\xC1\xC1\x90\xFA\xD7\xCA" + 0xA4A06107).s, { ImGui::GetWindowSize().x - 6, 0 });
 		HudKeyBind(cvar.legit_key, /*Legit Fire Key*/XorStr<0xE6, 15, 0xBD74EBCF>("\xAA\x82\x8F\x80\x9E\xCB\xAA\x84\x9C\x8A\xD0\xBA\x97\x8A" + 0xBD74EBCF).s, { ImGui::GetWindowSize().x - 6, 0 });
 		HudKeyBind(cvar.legit_trigger_key, /*Triggerbot Key*/XorStr<0x06, 15, 0xD8A750A4>("\x52\x75\x61\x6E\x6D\x6E\x7E\x6F\x61\x7B\x30\x5A\x77\x6A" + 0xD8A750A4).s, { ImGui::GetWindowSize().x - 6, 0 });
 		HudKeyBind(cvar.rage_auto_fire_key, /*Rage Auto Fire Key*/XorStr<0xE2, 19, 0x4452C61C>("\xB0\x82\x83\x80\xC6\xA6\x9D\x9D\x85\xCB\xAA\x84\x9C\x8A\xD0\xBA\x97\x8A" + 0x4452C61C).s, { ImGui::GetWindowSize().x - 6, 0 });
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::Backtrack()
 {
-	ImGui::BeginChild("##backtrack1", ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0x14, 7, 0x9D2621C8>("\x51\x7B\x77\x75\x74\x7C" + 0x9D2621C8).s, &cvar.misc_fakelatency);
 		Sakura::Menu::Widgets::Checkbox(/*Light*/XorStr<0xED, 6, 0x83A61004>("\xA1\x87\x88\x98\x85" + 0x83A61004).s, &cvar.misc_backtrack_light);
 		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/XorStr<0xDD, 16, 0x3A89888F>("\x9E\xB6\xBE\x8D\x92\xC2\xB4\x8D\x97\x83\x81\x9A\x88\x87\x8E" + 0x3A89888F).s, &cvar.misc_backtrack_wireframe);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##backtrack2", ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Latency*/XorStr<0xF3, 8, 0xF7594FCB>("\xBF\x95\x81\x93\x99\x9B\x80" + 0xF7594FCB).s, &cvar.misc_fakelatency_amount, 0, 500, "+%.0fms");
 		
 		if (cvar.misc_backtrack_wireframe_mode)
@@ -90,22 +76,17 @@ void Sakura::Menu::Tabs::Misc::Backtrack()
 		
 		ImGui::PopItemWidth();
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::Route()
 {
-	ImGui::BeginChild("##route1", ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0x58, 7, 0x68381F8B>("\x1D\x37\x3B\x39\x30\x38" + 0x68381F8B).s, &cvar.route_activate);
 		Sakura::Menu::Widgets::Checkbox(/*Draw Route*/XorStr<0x98, 11, 0x017EBBBC>("\xDC\xEB\xFB\xEC\xBC\xCF\xF1\xEA\xD4\xC4" + 0x017EBBBC).s, &cvar.route_draw);
 		Sakura::Menu::Widgets::Checkbox(/*Visual While Rushing*/XorStr<0x6F, 21, 0x199D6821>("\x39\x19\x02\x07\x12\x18\x55\x21\x1F\x11\x15\x1F\x5B\x2E\x08\x0D\x17\xE9\xEF\xE5" + 0x199D6821).s, &cvar.route_draw_visual);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##route2", ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Direction Steps*/XorStr<0x26, 16, 0x87C477C7>("\x62\x4E\x5A\x4C\x49\x5F\x45\x42\x40\x0F\x63\x45\x57\x43\x47" + 0x87C477C7).s, &cvar.route_direction_step, 1.f, 10.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Jump Steps*/XorStr<0x8D, 11, 0x4101FDB6>("\xC7\xFB\xE2\xE0\xB1\xC1\xE7\xF1\xE5\xE5" + 0x4101FDB6).s, &cvar.route_jump_step, 1.f, 10.f, "%.0f");
 		
@@ -159,7 +140,6 @@ void Sakura::Menu::Tabs::Misc::Route()
 			Toast::Create(3, /*Loaded*/XorStr<0xA2,7,0x67F28644>("\xEE\xCC\xC5\xC1\xC3\xC3" + 0x67F28644).s);
 		}
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::SidChanger()
@@ -219,25 +199,19 @@ void Sakura::Menu::Tabs::Misc::SidChanger()
 
 void Sakura::Menu::Tabs::Misc::AntiAFK()
 {
-	ImGui::BeginChild("##antiafk1", ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable anti afk*/XorStr<0xBA, 16, 0xEAB0697C>("\xFF\xD5\xDD\xDF\xD2\xDA\xE0\xA0\xAC\xB7\xAD\xE5\xA7\xA1\xA3" + 0xEAB0697C).s, &cvar.afk_anti);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##antiafk2", ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Time*/XorStr<0x67, 5, 0xFD0EB92C>("\x33\x01\x04\x0F" + 0xFD0EB92C).s, &cvar.afk_time, 3, 90, /*%.0fs*/XorStr<0xAE, 6, 0x0747556F>("\x8B\x81\x80\xD7\xC1" + 0x0747556F).s);
-		Sakura::Menu::Widgets::SliderFloat(/*Yaw degree*/XorStr<0xCA, 11, 0xEDA444AF>("\x93\xAA\xBB\xED\xAA\xAA\xB7\xA3\xB7\xB6" + 0xEDA444AF).s, &cvar.afk_yaw, -45, 45, u8"%.0f°");
+		Sakura::Menu::Widgets::SliderFloat(/*Yaw degree*/XorStr<0xCA, 11, 0xEDA444AF>("\x93\xAA\xBB\xED\xAA\xAA\xB7\xA3\xB7\xB6" + 0xEDA444AF).s, &cvar.afk_yaw, -45, 45, u8"%.0fï¿½");
 		ImGui::PopItemWidth();
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::PlayerList()
 {
-	ImGui::BeginChild("##playerlist1", ImVec2(250, -1));
 	{
 		ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
 		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
@@ -362,9 +336,6 @@ void Sakura::Menu::Tabs::Misc::PlayerList()
 		ImGui::ListBoxFooter();
 		ImGui::PopStyleColor(4);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##playerlist2", ImVec2(250, -1));
 	{
 		switch (static_cast<int>(cvar.aim_id_mode))
 		{
@@ -395,14 +366,12 @@ void Sakura::Menu::Tabs::Misc::PlayerList()
 
 		Sakura::Menu::Widgets::Checkbox(/*Don't draw on OFF*/XorStr<0x82, 18, 0x2047F43E>("\xC6\xEC\xEA\xA2\xF2\xA7\xEC\xFB\xEB\xFC\xAC\xE2\xE0\xAF\xDF\xD7\xD4" + 0x2047F43E).s, &cvar.visual_idhook_only);
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::Notify()
 {
 	ImVec2 windowSize = ImGui::GetIO().DisplaySize;
 
-	ImGui::BeginChild("##notify1", ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0x16, 7, 0x2FA43D44>("\x53\x79\x79\x7B\x76\x7E" + 0x2FA43D44).s, &cvar.notifications_enable);
 		Sakura::Menu::Widgets::Checkbox(/*No background*/XorStr<0xF3, 14, 0xD8625AF8>("\xBD\x9B\xD5\x94\x96\x9B\x92\x9D\x89\x93\x88\x90\x9B" + 0xD8625AF8).s, &cvar.notifications_text_only);
@@ -412,11 +381,8 @@ void Sakura::Menu::Tabs::Misc::Notify()
 
 		Sakura::Menu::Widgets::Checkbox(/*Weapon name on pickup*/XorStr<0x2A, 22, 0x836431C6>("\x7D\x4E\x4D\x5D\x41\x41\x10\x5F\x53\x5E\x51\x15\x59\x59\x18\x49\x53\x58\x57\x48\x4E" + 0x836431C6).s, &cvar.visual_weapon_local);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild("##notify2", ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Fade time*/XorStr<0x15, 10, 0xB6BC7FC0>("\x53\x77\x73\x7D\x39\x6E\x72\x71\x78" + 0xB6BC7FC0).s, &cvar.notifications_fade, 50.f, 500.f, "%.0fms");
 		Sakura::Menu::Widgets::SliderFloat(/*X Position*/XorStr<0x18, 11, 0x9EB0AA61>("\x40\x39\x4A\x74\x6F\x74\x6A\x76\x4F\x4F" + 0x9EB0AA61).s, &cvar.notifications_x, 0.f, windowSize.x, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Y Position*/XorStr<0x00, 11, 0x70F14FD2>("\x59\x21\x52\x6C\x77\x6C\x72\x6E\x67\x67" + 0x70F14FD2).s, &cvar.notifications_y, 0.f, windowSize.y, "%.0f");
@@ -429,26 +395,20 @@ void Sakura::Menu::Tabs::Misc::Notify()
 
 		ImGui::PopItemWidth();
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::NameStealer()
 {
-	ImGui::BeginChild(/*##ns1*/XorStr<0xD3, 6, 0x7793227E>("\xF0\xF7\xBB\xA5\xE6" + 0x7793227E).s, ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0x02, 7, 0x873F1E85>("\x47\x6D\x65\x67\x6A\x62" + 0x873F1E85).s, &cvar.misc_namestealer);
 		Sakura::Menu::Widgets::Checkbox(/*Ignore off players on list*/XorStr<0xB1, 27, 0x39D42FAF>("\xF8\xD5\xDD\xDB\xC7\xD3\x97\xD7\xDF\xDC\x9B\xCC\xD1\xDF\xC6\xA5\xB3\xB1\xE3\xAB\xAB\xE6\xAB\xA1\xBA\xBE" + 0x39D42FAF).s, &cvar.misc_namestealer_playerlist);
 		Sakura::Menu::Widgets::Checkbox(/*Ignore spectators*/XorStr<0x74, 18, 0xB6B1FB7D>("\x3D\x12\x18\x18\x0A\x1C\x5A\x08\x0C\x18\x1D\x0B\xE1\xF5\xED\xF1\xF7" + 0xB6B1FB7D).s, &cvar.misc_namestealer_specs);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild(/*##ns2*/XorStr<0xBC, 6, 0x011CAA0B>("\x9F\x9E\xD0\xCC\xF2" + 0x011CAA0B).s, ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Time between steal*/XorStr<0xF6, 19, 0x75DE95DE>("\xA2\x9E\x95\x9C\xDA\x99\x99\x89\x89\x9A\x65\x6F\x22\x70\x70\x60\x67\x6B" + 0x75DE95DE).s, &cvar.misc_namestealer_time, 2.f, 15.f, "%.0fs");
 		ImGui::PopItemWidth();
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::ChatSpammer()
@@ -461,7 +421,7 @@ void Sakura::Menu::Tabs::Misc::ChatSpammer()
 	ImGui::SameLine();
 	ImGui::BeginChild(/*##ns2*/XorStr<0xC3, 6, 0x2B0825BA>("\xE0\xE7\xAB\xB5\xF5" + 0x2B0825BA).s, ImVec2(250, 30));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Chat spammer time*/XorStr<0xED, 18, 0x6347BCD9>("\xAE\x86\x8E\x84\xD1\x81\x83\x95\x98\x9B\x92\x8A\xD9\x8E\x92\x91\x98" + 0x6347BCD9).s, &cvar.misc_chatspammer_time, 2.f, 25.f, "%.0fs");
 		ImGui::PopItemWidth();
 	}
@@ -476,7 +436,6 @@ void Sakura::Menu::Tabs::Misc::Config()
 {
 	static int loadedConfig = Sakura::Config::SelectedConfig;
 
-	ImGui::BeginChild(/*##mc1*/XorStr<0xD6, 6, 0xDEE8EC02>("\xF5\xF4\xB5\xBA\xEB" + 0xDEE8EC02).s, ImVec2(250, -1));
 	{
 		const char** items = new const char*[Sakura::Config::List.size()];
 		ImGuiWindow* window = ImGui::GetCurrentWindow();
@@ -536,9 +495,6 @@ void Sakura::Menu::Tabs::Misc::Config()
 		}
 		delete[] items;
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild(/*##mc2*/XorStr<0x55, 6, 0xB5FD1983>("\x76\x75\x3A\x3B\x6B" + 0xB5FD1983).s, ImVec2(250, -1));
 	{
 		ImGui::InputText("", newconfig, 256);
 		ImGui::SameLine();
@@ -598,7 +554,6 @@ void Sakura::Menu::Tabs::Misc::Config()
 
 		Sakura::Menu::Widgets::Checkbox(/*Auto config save*/XorStr<0xCD, 17, 0x6F10C702>("\x8C\xBB\xBB\xBF\xF1\xB1\xBC\xBA\xB3\xBF\xB0\xF8\xAA\xBB\xAD\xB9" + 0x6F10C702).s, &cvar.misc_auto_config_save);
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Misc::Information()

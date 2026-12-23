@@ -906,21 +906,31 @@ void DrawMenuWindow()
 	
 	if (Sakura::Lua::scripts.size() > 0)
 	{
+		const ImVec4 scriptsHeader(cvar.visual_menu_color_header[0], cvar.visual_menu_color_header[1], cvar.visual_menu_color_header[2], 0.95f);
+		const ImVec4 scriptsBody(cvar.visual_menu_color_items[0], cvar.visual_menu_color_items[1], cvar.visual_menu_color_items[2], 0.96f);
+		const ImVec4 scriptsWidgets(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], 1.0f);
+
 		ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Sakura::Theme::MenuRounding);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10, 10));
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, scriptsBody);
+		ImGui::PushStyleColor(ImGuiCol_Border, (ImVec4)Sakura::Menu::GetMenuColor(0.45f));
 		ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
 		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
 		ImGui::PushStyleColor(ImGuiCol_HeaderActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-		ImGui::PushStyleColor(ImGuiCol_TitleBg, (ImVec4)Sakura::Menu::GetMenuColor(0.79f));
-		ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, (ImVec4)Sakura::Menu::GetMenuColor(0.30f));
-		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
+		ImGui::PushStyleColor(ImGuiCol_TitleBg, scriptsHeader);
+		ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, scriptsHeader);
+		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, scriptsHeader);
 		ImGui::PushStyleColor(ImGuiCol_CheckMark, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
 		ImGui::PushStyleColor(ImGuiCol_SliderGrab, (ImVec4)Sakura::Menu::GetMenuColor(0.6f));
 		ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-		ImGui::PushStyleColor(ImGuiCol_FrameBg, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, scriptsWidgets);
 		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.5f));
 		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, (ImVec4)Sakura::Menu::GetMenuColor(0.8f));
 		ImGui::SetNextWindowPos(ImVec2(40, 20), ImGuiCond_Once);
 		ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);
 		ImGui::Begin(/*Sakura - Lua Scripts*/XorStr<0xBB, 21, 0x73438C7B>("\xE8\xDD\xD6\xCB\xCD\xA1\xE1\xEF\xE3\x88\xB0\xA7\xE7\x9B\xAA\xB8\xA2\xBC\xB9\xBD" + 0x73438C7B).s, nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 		
 		const char** items = new const char* [Sakura::Lua::scripts.size()];
@@ -951,8 +961,9 @@ void DrawMenuWindow()
 		delete[] items;
 
 		ImGui::End();
-		ImGui::PopStyleColor(12);
-		ImGui::PopStyleVar();
+		ImGui::PopFont();
+		ImGui::PopStyleColor(14);
+		ImGui::PopStyleVar(4);
 	}
 
 	constexpr float menuWidth = 760.0f;

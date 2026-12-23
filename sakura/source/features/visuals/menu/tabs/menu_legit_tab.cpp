@@ -4,7 +4,6 @@ void Sakura::Menu::Tabs::Legit::Aimbot()
 {
 	if (Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
-		ImGui::BeginChild(/*##la1*/XorStr<0xBF, 6, 0xFC6D3994>("\x9C\xE3\xAD\xA3\xF2" + 0xFC6D3994).s, ImVec2(250, -1));
 		{
 			Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0x1D, 7, 0x7FF1244B>("\x58\x70\x7E\x42\x4D\x47" + 0x7FF1244B).s, &cvar.legit[Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].active);
 			Sakura::Menu::Widgets::Checkbox(/*Aim Team*/XorStr<0x0D, 9, 0x6FE3A79B>("\x4C\x67\x62\x30\x45\x77\x72\x79" + 0x6FE3A79B).s, &cvar.legit_team);
@@ -22,11 +21,8 @@ void Sakura::Menu::Tabs::Legit::Aimbot()
 					Sakura::Menu::Widgets::Checkbox(/*Fast switch*/XorStr<0x2B, 12, 0x76A78DA1>("\x6D\x4D\x5E\x5A\x0F\x43\x46\x5B\x47\x57\x5D" + 0x76A78DA1).s, &cvar.misc_fastswitch);
 			}
 		}
-		ImGui::EndChild();
-		ImGui::SameLine();
-		ImGui::BeginChild(/*##la2*/XorStr<0x11, 6, 0x410535D9>("\x32\x31\x7F\x75\x27" + 0x410535D9).s, ImVec2(250, -1));
 		{
-			ImGui::PushItemWidth(itemWidth);
+			ImGui::PushItemWidth(-1);
 			Sakura::Menu::Widgets::SliderFloat(/*FOV*/XorStr<0xAD, 4, 0x2E936BEE>("\xEB\xE1\xF9" + 0x2E936BEE).s, &cvar.legit[Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].fov, 0.f, 45.f, "%.0f");
 			Sakura::Menu::Widgets::SliderFloat(/*Smooth*/XorStr<0x36, 7, 0x8B8FED50>("\x65\x5A\x57\x56\x4E\x53" + 0x8B8FED50).s, &cvar.legit[Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].speed_in_attack, 0.f, 250.f, "%.0f");
 			Sakura::Menu::Widgets::SliderFloat(/*Auto Aim Speed*/XorStr<0x05, 15, 0xF4BFE53F>("\x44\x73\x73\x67\x29\x4B\x62\x61\x2D\x5D\x7F\x75\x74\x76" + 0xF4BFE53F).s, &cvar.legit[Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].speed, 0.f, 100.f, "%.0f");
@@ -44,7 +40,6 @@ void Sakura::Menu::Tabs::Legit::Aimbot()
 
 			ImGui::PopItemWidth();
 		}
-		ImGui::EndChild();
 	}
 }
 
@@ -52,7 +47,6 @@ void Sakura::Menu::Tabs::Legit::Triggerbot()
 {
 	if (CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
-		ImGui::BeginChild(/*##vp1*/XorStr<0xC3, 6, 0xBAD48571>("\xE0\xE7\xB3\xB6\xF6" + 0xBAD48571).s, ImVec2(250, -1));
 		{
 			Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0xC7, 7, 0xD7F218FF>("\x82\xA6\xA8\xA8\xA7\xA9" + 0xD7F218FF).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_active);
 			Sakura::Menu::Widgets::Checkbox(/*Trigger Team*/XorStr<0xCE, 13, 0xB9BC5D2D>("\x9A\xBD\xB9\xB6\xB5\xB6\xA6\xF5\x82\xB2\xB9\xB4" + 0xB9BC5D2D).s, &cvar.legit_trigger_team);
@@ -61,11 +55,8 @@ void Sakura::Menu::Tabs::Legit::Triggerbot()
 			Sakura::Menu::Widgets::Checkbox(/*Only Zoom*/XorStr<0xB2, 10, 0xE50A9B5F>("\xFD\xDD\xD8\xCC\x96\xED\xD7\xD6\xD7" + 0xE50A9B5F).s, &cvar.legit_trigger_only_zoom);
 			Sakura::Menu::Widgets::Checkbox(/*Wall*/XorStr<0x3C, 5, 0xA5C02BD3>("\x6B\x5C\x52\x53" + 0xA5C02BD3).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_wall);
 		}
-		ImGui::EndChild();
-		ImGui::SameLine();
-		ImGui::BeginChild(/*##vp2*/XorStr<0xCB, 6, 0xC5DEE80A>("\xE8\xEF\xBB\xBE\xFD" + 0xC5DEE80A).s, ImVec2(250, -1));
 		{
-			ImGui::PushItemWidth(itemWidth);
+			ImGui::PushItemWidth(-1);
 			if (!cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_shot_type)
 			{
 				Sakura::Menu::Widgets::SliderFloat(/*Count*/XorStr<0x2E, 6, 0xE7B80AED>("\x6D\x40\x45\x5F\x46" + 0xE7B80AED).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_shot_count, 1.f, 5.f, "%.0f");
@@ -92,7 +83,6 @@ void Sakura::Menu::Tabs::Legit::Triggerbot()
 
 			ImGui::PopItemWidth();
 		}
-		ImGui::EndChild();
 	}
 }
 
@@ -100,22 +90,17 @@ void Sakura::Menu::Tabs::Legit::PerfectSilent()
 {
 	if (CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
-		ImGui::BeginChild(/*##vp1*/XorStr<0x95, 6, 0xB322490F>("\xB6\xB5\xE1\xE8\xA8" + 0xB322490F).s, ImVec2(250, -1));
 		{
 			Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0xE0, 7, 0x49B16103>("\xA5\x8F\x83\x81\x88\x80" + 0x49B16103).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].perfect_silent_enable);
 			Sakura::Menu::Widgets::Checkbox(/*Enable no spread*/XorStr<0x71, 17, 0x131F4347>("\x34\x1C\x12\x16\x19\x13\x57\x16\x16\x5A\x08\x0C\x0F\x1B\x1E\xE4" + 0x131F4347).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].perfect_silent_spread);
 			//Sakura::Menu::Widgets::Checkbox(/*Auto shoot*/XorStr<0x8D, 11, 0xC50B817C>("\xCC\xFB\xFB\xFF\xB1\xE1\xFB\xFB\xFA\xE2" + 0xC50B817C).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].perfect_silent_autoshoot);
 		}
-		ImGui::EndChild();
-		ImGui::SameLine();
-		ImGui::BeginChild(/*##vp2*/XorStr<0x96, 6, 0x58531295>("\xB5\xB4\xEE\xE9\xA8" + 0x58531295).s, ImVec2(250, -1));
 		{
-			ImGui::PushItemWidth(itemWidth);
+			ImGui::PushItemWidth(-1);
 			Sakura::Menu::Widgets::SliderFloat(/*FOV (not working yet)*/XorStr<0x28, 22, 0x4F91C980>("\x6E\x66\x7C\x0B\x04\x43\x41\x5B\x10\x46\x5D\x41\x5F\x5C\x58\x50\x18\x40\x5F\x4F\x15" + 0x4F91C980).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].perfect_silent_fov, 0.f, 3.f, "%.1f");
 			//Sakura::Menu::Widgets::SliderFloat(/*Attack speed*/XorStr<0xAE, 13, 0x02496B8E>("\xEF\xDB\xC4\xD0\xD1\xD8\x94\xC6\xC6\xD2\xDD\xDD" + 0x02496B8E).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].perfect_silent, 0.f, 100.f, "%.0f");
 			ImGui::PopItemWidth();
 		}
-		ImGui::EndChild();
 	}
 }
 
@@ -123,7 +108,6 @@ void Sakura::Menu::Tabs::Legit::Hitboxes()
 {
 	if (CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
-		ImGui::BeginChild(/*##vp1*/XorStr<0x95, 6, 0xB322490F>("\xB6\xB5\xE1\xE8\xA8" + 0xB322490F).s, ImVec2(250, -1));
 		{
 			ImGui::BeginListBox(/*Selected hitboxes*/XorStr<0x21, 18, 0xF91AEE44>("\x72\x47\x4F\x41\x46\x52\x42\x4C\x09\x42\x42\x58\x4F\x41\x57\x55\x42" + 0xF91AEE44).s, ImVec2(250, -1));
 			{
@@ -131,19 +115,14 @@ void Sakura::Menu::Tabs::Legit::Hitboxes()
 			}
 			ImGui::EndListBox();
 		}
-		ImGui::EndChild();
-		ImGui::SameLine();
-		ImGui::BeginChild(/*##vp2*/XorStr<0x96, 6, 0x58531295>("\xB5\xB4\xEE\xE9\xA8" + 0x58531295).s, ImVec2(250, -1));
 		{
 			ImGui::Text(/*The more hitboxes you will select - the more fps will be eaten during aiming process.*/XorStr<0x91, 86, 0xEFEC2987>("\xC5\xFA\xF6\xB4\xF8\xF9\xE5\xFD\xB9\xF2\xF2\xE8\xFF\xF1\xE7\xC5\xD2\x82\xDA\xCB\xD0\x86\xD0\xC1\xC5\xC6\x8B\xDF\xC8\xC2\xCA\xD3\xC5\x92\x9E\x94\xC1\xDE\xD2\x98\xD4\xD5\xC9\xD9\x9D\xD8\xCF\xB3\xE1\xB5\xAA\xA8\xA9\xE6\xA5\xAD\xE9\xAF\xAA\xB8\xA8\xA0\xEF\xB4\xA4\xA0\xBA\xBA\xB2\xF6\xB6\xB1\xB4\xB3\xB5\xBB\xFD\xAE\xAD\x8F\x82\x87\x90\x97\xCB" + 0xEFEC2987).s);
 		}
-		ImGui::EndChild();
 	}
 }
 
 void Sakura::Menu::Tabs::Legit::Knifebot()
 {
-	ImGui::BeginChild(/*##vp1*/XorStr<0x8E, 6, 0x716FAC5B>("\xAD\xAC\xE6\xE1\xA3" + 0x716FAC5B).s, ImVec2(250, -1));
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/XorStr<0x15, 7, 0x0DD3C50D>("\x50\x78\x76\x7A\x75\x7F" + 0x0DD3C50D).s, &cvar.knifebot_active);
 		Sakura::Menu::Widgets::Checkbox(/*Knife Team*/XorStr<0xC1, 11, 0x242F928B>("\x8A\xAC\xAA\xA2\xA0\xE6\x93\xAD\xA8\xA7" + 0x242F928B).s, &cvar.knifebot_team);
@@ -152,11 +131,8 @@ void Sakura::Menu::Tabs::Legit::Knifebot()
 		Sakura::Menu::Widgets::Checkbox(/*Silent*/XorStr<0xF7, 7, 0xEBF2EA7E>("\xA4\x91\x95\x9F\x95\x88" + 0xEBF2EA7E).s, &cvar.knifebot_silent);
 		Sakura::Menu::Widgets::Checkbox(/*Perfect Silent*/XorStr<0xD2, 15, 0xA38E094F>("\x82\xB6\xA6\xB3\xB3\xB4\xAC\xF9\x89\xB2\xB0\xB8\xB0\xAB" + 0xA38E094F).s, &cvar.knifebot_perfect_silent);
 	}
-	ImGui::EndChild();
-	ImGui::SameLine();
-	ImGui::BeginChild(/*##vp2*/XorStr<0x7A, 6, 0x779E857D>("\x59\x58\x0A\x0D\x4C" + 0x779E857D).s, ImVec2(250, -1));
 	{
-		ImGui::PushItemWidth(itemWidth);
+		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Field Of View*/XorStr<0xB9, 14, 0xD0CE3BAE>("\xFF\xD3\xDE\xD0\xD9\x9E\xF0\xA6\xE1\x94\xAA\xA1\xB2" + 0xD0CE3BAE).s, &cvar.knifebot_fov, 0.f, 180.f, "%.1f");
 		if (cvar.knifebot_attack == 0)
 		{
@@ -179,16 +155,14 @@ void Sakura::Menu::Tabs::Legit::Knifebot()
 		
 		ImGui::PopItemWidth();
 	}
-	ImGui::EndChild();
 }
 
 void Sakura::Menu::Tabs::Legit::Recoil()
 {
 	if (Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
-		ImGui::BeginChild(/*##la1*/XorStr<0x27, 6, 0x97754AD4>("\x04\x0B\x45\x4B\x1A" + 0x97754AD4).s, ImVec2(250, -1));
 		{
-			ImGui::PushItemWidth(itemWidth);
+			ImGui::PushItemWidth(-1);
 			Sakura::Menu::Widgets::SliderFloat(/*Pitch*/XorStr<0x48, 6, 0x4873E5B9>("\x18\x20\x3E\x28\x24" + 0x4873E5B9).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].recoil_compensation_pitch, 0.f, 100.f, "%.0f%%");
 			Sakura::Menu::Widgets::SliderFloat(/*Yaw*/XorStr<0xB5, 4, 0xBFD453D5>("\xEC\xD7\xC0" + 0xBFD453D5).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].recoil_compensation_yaw, 0.f, 100.f, "%.0f%%");
 			Sakura::Menu::Widgets::SliderFloat(/*Additional Fov Percent*/XorStr<0x2D, 23, 0x27222B62>("\x6C\x4A\x4B\x59\x45\x5B\x5C\x5A\x54\x5A\x17\x7E\x56\x4C\x1B\x6C\x58\x4C\x5C\x25\x2F\x36" + 0x27222B62).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].recoil_compensation_fov, 0.f, 150.f, "%.0f%%");
@@ -196,11 +170,8 @@ void Sakura::Menu::Tabs::Legit::Recoil()
 			Sakura::Menu::Widgets::SliderFloat(/*After Shoots*/XorStr<0xC3, 13, 0x6DF926FF>("\x82\xA2\xB1\xA3\xB5\xE8\x9A\xA2\xA4\xA3\xB9\xBD" + 0x6DF926FF).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].recoil_compensation_after_shots_fired, 0.f, 10.f, "%.0f");
 			ImGui::PopItemWidth();
 		}
-		ImGui::EndChild();
-		ImGui::SameLine();
-		ImGui::BeginChild(/*##la2*/XorStr<0x92, 6, 0x9B6AE9B1>("\xB1\xB0\xF8\xF4\xA4" + 0x9B6AE9B1).s, ImVec2(250, -1));
 		{
-			ImGui::PushItemWidth(itemWidth);
+			ImGui::PushItemWidth(-1);
 
 			Sakura::Menu::Widgets::Combo(
 				/*Accuracy Boost*/XorStr<0xED, 15, 0x6F26896C>("\xAC\x8D\x8C\x85\x83\x93\x90\x8D\xD5\xB4\x98\x97\x8A\x8E" + 0x6F26896C).s,
@@ -209,6 +180,5 @@ void Sakura::Menu::Tabs::Legit::Recoil()
 
 			ImGui::PopItemWidth();
 		}
-		ImGui::EndChild();
 	}
 }
