@@ -976,6 +976,10 @@ void DrawMenuWindow()
 
 		const float menuRounding = Sakura::Theme::MenuRounding;
 
+		// soft drop shadow behind the window
+		draw->AddRectFilled({ pos.x + 5, pos.y + 7 }, { pos.x + 725, pos.y + 497 }, IM_COL32(0, 0, 0, 35), menuRounding + 2);
+		draw->AddRectFilled({ pos.x + 2, pos.y + 3 }, { pos.x + 722, pos.y + 493 }, IM_COL32(0, 0, 0, 45), menuRounding + 1);
+
 		draw->AddRectFilled({ pos.x, pos.y }, { pos.x + 720, pos.y + 50 }, ImColor((int)(cvar.visual_menu_color_header[0] * 255), (int)(cvar.visual_menu_color_header[1] * 255), (int)(cvar.visual_menu_color_header[2] * 255), Sakura::Menu::currentAlphaFade), menuRounding, ImDrawCornerFlags_Top);
 		draw->AddRectFilled({ pos.x, pos.y + 50 }, { pos.x + 720, pos.y + 490 }, ImColor((int)(cvar.visual_menu_color_items[0] * 255), (int)(cvar.visual_menu_color_items[1] * 255), (int)(cvar.visual_menu_color_items[2] * 255), Sakura::Menu::currentAlphaFade), 0.f, 0);
 		draw->AddRectFilled({ pos.x, pos.y + 470 }, { pos.x + 720, pos.y + 490 }, ImColor((int)(cvar.visual_menu_color_footer[0] * 255), (int)(cvar.visual_menu_color_footer[1] * 255), (int)(cvar.visual_menu_color_footer[2] * 255), Sakura::Menu::currentAlphaFade), menuRounding, ImDrawCornerFlags_Bot);

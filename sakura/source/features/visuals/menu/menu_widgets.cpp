@@ -77,16 +77,14 @@ bool Sakura::Menu::Widgets::Tab(const char* icon, const char* label, const ImVec
 	if (window->SkipItems)
 		return false;
 
-	static float sizeplus = 0.f;
-
 	ImGuiContext& g = *GImGui;
 	const ImGuiStyle& style = g.Style;
 	const ImGuiID id = window->GetID(label);
 	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
 
-	ImVec2 pos = window->DC.CursorPos;
+	const ImVec2 pos = window->DC.CursorPos;
 
-	ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.f, label_size.y + style.FramePadding.y * 2.f);
+	const ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.f, label_size.y + style.FramePadding.y * 2.f);
 
 	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
 	ImGui::ItemSize(size, style.FramePadding.y);
@@ -94,28 +92,39 @@ bool Sakura::Menu::Widgets::Tab(const char* icon, const char* label, const ImVec
 		return false;
 
 	bool hovered, held;
-	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
+	const bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
 
-	float t = selected ? 1.0f : 0.0f;
+	static std::map<ImGuiID, float> animations;
+	float& animation = animations[id];
 
-	float ANIM_SPEED = (ImGui::GetIO().Framerate / 4.f) * (1.f / ImGui::GetIO().Framerate);
-	if (g.LastActiveId == g.CurrentWindow->GetID(label))// && g.LastActiveIdTimer < ANIM_SPEED)
+	float step = ImGui::GetIO().DeltaTime * 12.f;
+	if (step > 1.f) step = 1.f;
+	animation += ((selected ? 1.f : 0.f) - animation) * step;
+
+	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
+
+	const ImU32 bg_col = ImGui::GetColorU32(ImLerp(
+		ImVec4(cvar.visual_menu_color_items[0], cvar.visual_menu_color_items[1], cvar.visual_menu_color_items[2], hovered ? 0.35f * alpha : 0.f),
+		ImVec4(cvar.visual_menu_color_tab_selected[0], cvar.visual_menu_color_tab_selected[1], cvar.visual_menu_color_tab_selected[2], alpha), animation));
+
+	window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col, Sakura::Theme::PanelRounding);
+
+	if (animation > 0.01f)
 	{
-		float t_anim = ImSaturate(g.LastActiveIdTimer / ANIM_SPEED);
-		t = selected ? (t_anim) : (1.0f - t_anim);
+		window->DrawList->AddRectFilled(
+			ImVec2(bb.Min.x + 10.f, bb.Max.y - 3.f),
+			ImVec2(bb.Max.x - 10.f, bb.Max.y - 1.f),
+			GetMenuColor(alpha * animation), 1.f);
 	}
 
-	ImU32 bg_col = ImGui::GetColorU32(ImLerp(ImVec4(cvar.visual_menu_color_items[0], cvar.visual_menu_color_items[1], cvar.visual_menu_color_items[2], 0.f), ImVec4(cvar.visual_menu_color_tab_selected[0], cvar.visual_menu_color_tab_selected[1], cvar.visual_menu_color_tab_selected[2], Sakura::Menu::currentAlphaFade / 255.f), t));
-
-	if (selected)
-		window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col);
-
 	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 35, bb.Min.y + 19), ImColor(255 / 255.f, 255 / 255.f, 255 / 255.f, Sakura::Menu::currentAlphaFade / 255.f), label);
+	window->DrawList->AddText(ImVec2(bb.Min.x + 35, bb.Min.y + 19),
+		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.55f), ImVec4(1, 1, 1, 1), animation)), label);
 	ImGui::PopFont();
 
 	ImGui::PushFont(Sakura::Menu::Fonts::icons);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 5, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(icon).y / 2), GetMenuColor(Sakura::Menu::currentAlphaFade / 255.f), icon);
+	window->DrawList->AddText(ImVec2(bb.Min.x + 5, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(icon).y / 2),
+		GetMenuColor(alpha * (0.45f + 0.55f * animation)), icon);
 	ImGui::PopFont();
 
 	return pressed;
@@ -127,16 +136,14 @@ bool Sakura::Menu::Widgets::SubTab(const char* label, const ImVec2& size_arg, co
 	if (window->SkipItems)
 		return false;
 
-	static float sizeplus = 0.f;
-
 	ImGuiContext& g = *GImGui;
 	const ImGuiStyle& style = g.Style;
 	const ImGuiID id = window->GetID(label);
 	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
 
-	ImVec2 pos = window->DC.CursorPos;
+	const ImVec2 pos = window->DC.CursorPos;
 
-	ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
+	const ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
 
 	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
 	ImGui::ItemSize(size, style.FramePadding.y);
@@ -144,28 +151,34 @@ bool Sakura::Menu::Widgets::SubTab(const char* label, const ImVec2& size_arg, co
 		return false;
 
 	bool hovered, held;
-	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
+	const bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
 
-	float t = selected ? 1.0f : 0.0f;
+	static std::map<ImGuiID, float> animations;
+	float& animation = animations[id];
 
-	float ANIM_SPEED = (ImGui::GetIO().Framerate / 4.f) * (1.f / ImGui::GetIO().Framerate);
-	if (g.LastActiveId == g.CurrentWindow->GetID(label))
+	float step = ImGui::GetIO().DeltaTime * 12.f;
+	if (step > 1.f) step = 1.f;
+	animation += ((selected ? 1.f : 0.f) - animation) * step;
+
+	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
+
+	const ImU32 bg_col = ImGui::GetColorU32(ImLerp(
+		ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], hovered ? 0.5f * alpha : 0.f),
+		ImVec4(cvar.visual_menu_color_subtab_selected[0], cvar.visual_menu_color_subtab_selected[1], cvar.visual_menu_color_subtab_selected[2], alpha), animation));
+
+	window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col, Sakura::Theme::PanelRounding);
+
+	if (animation > 0.01f)
 	{
-		float t_anim = ImSaturate(g.LastActiveIdTimer / ANIM_SPEED);
-		t = selected ? (t_anim) : (1.0f - t_anim);
-	}
-
-	ImU32 bg_col = ImGui::GetColorU32(ImLerp(ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], 0.f), ImVec4(cvar.visual_menu_color_subtab_selected[0], cvar.visual_menu_color_subtab_selected[1], cvar.visual_menu_color_subtab_selected[2], Sakura::Menu::currentAlphaFade / 255.f), t));
-	ImU32 bg_col2 = ImGui::GetColorU32(ImLerp(ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], 0.f), GetMenuColor(Sakura::Menu::currentAlphaFade / 255.f), t));
-
-	if (selected)
-	{
-		window->DrawList->AddRectFilled({ bb.Min.x,bb.Min.y }, { bb.Max.x,bb.Max.y }, bg_col);
-		window->DrawList->AddRectFilled({ bb.Max.x,bb.Max.y }, { bb.Max.x - 3,bb.Min.y }, bg_col2);
+		window->DrawList->AddRectFilled(
+			ImVec2(bb.Max.x - 3.f, bb.Min.y + 6.f),
+			ImVec2(bb.Max.x - 1.f, bb.Max.y - 6.f),
+			GetMenuColor(alpha * animation), 1.f);
 	}
 
 	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 5, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(label).y / 2), ImColor(255 / 255.f, 255 / 255.f, 255 / 255.f, Sakura::Menu::currentAlphaFade / 255.f), label);
+	window->DrawList->AddText(ImVec2(bb.Min.x + 10, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(label).y / 2),
+		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.55f), ImVec4(1, 1, 1, 1), animation)), label);
 	ImGui::PopFont();
 
 	return pressed;
@@ -196,23 +209,21 @@ bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const
 	bool hovered, held;
 	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
 
-	float t = selected ? 1.0f : 0.0f;
+	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
+	const ImVec2 icon_size = ImGui::CalcTextSize(icon);
+	const ImVec2 icon_pos(bb.Min.x + size_arg.x / 2 - icon_size.x / 2, bb.Min.y + size_arg.y / 2 - icon_size.y / 2);
 
-	float ANIM_SPEED = (ImGui::GetIO().Framerate / 4.f) * (1.f / ImGui::GetIO().Framerate);
-	if (g.LastActiveId == g.CurrentWindow->GetID(label))
-	{
-		float t_anim = ImSaturate(g.LastActiveIdTimer / ANIM_SPEED);
-		t = selected ? (t_anim) : (1.0f - t_anim);
-	}
-
-	ImU32 bg_col = ImGui::GetColorU32(ImLerp(ImVec4(1.f, 1.f, 1.f, 0.f), GetMenuColor(Sakura::Menu::currentAlphaFade / 255.f), t));
-
-	ImGui::PushFont(customFont ? customFont : Sakura::Menu::Fonts::icons);
-	window->DrawList->AddText(ImVec2(bb.Min.x + size_arg.x / 2 - ImGui::CalcTextSize(icon).x / 2, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(icon).y / 2), ImColor(255 / 255.f, 255 / 255.f, 255 / 255.f, Sakura::Menu::currentAlphaFade / 255.f), icon);
+	if (hovered)
+		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.06f * alpha)), Sakura::Theme::PanelRounding);
 
 	if (selected)
-		window->DrawList->AddText(ImVec2(bb.Min.x + size_arg.x / 2 - ImGui::CalcTextSize(icon).x / 2, bb.Min.y + size_arg.y / 2 - ImGui::CalcTextSize(icon).y / 2), bg_col, icon);
-	
+		window->DrawList->AddRectFilled(
+			ImVec2(bb.Min.x + size_arg.x / 2 - 6.f, bb.Max.y - 2.f),
+			ImVec2(bb.Min.x + size_arg.x / 2 + 6.f, bb.Max.y),
+			GetMenuColor(alpha), 1.f);
+
+	ImGui::PushFont(customFont ? customFont : Sakura::Menu::Fonts::icons);
+	window->DrawList->AddText(icon_pos, ImGui::GetColorU32(selected ? ImVec4(1, 1, 1, 1) : ImVec4(1, 1, 1, 0.55f)), icon);
 	ImGui::PopFont();
 
 	if (hovered)
@@ -236,52 +247,50 @@ bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
 	const ImGuiID id = window->GetID(label);
 	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
 
-	float last_active_id_timer = g.LastActiveIdTimer;
+	const float switch_width = 32.0f;
+	const float switch_height = 16.0f;
 
-	const float square_sz = ImGui::GetFrameHeight();
 	const ImVec2 pos = window->DC.CursorPos;
-	const ImRect total_bb(pos, ImVec2(pos.x + square_sz + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f), pos.y + label_size.y + style.FramePadding.y * 2.0f));
+	const ImRect total_bb(pos, ImVec2(pos.x + switch_width + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f), pos.y + label_size.y + style.FramePadding.y * 2.0f));
 	ImGui::ItemSize(total_bb, style.FramePadding.y);
 	if (!ImGui::ItemAdd(total_bb, id))
 		return false;
 
 	bool hovered, held;
-	bool pressed = ImGui::ButtonBehavior(total_bb, id, &hovered, &held);
+	const bool pressed = ImGui::ButtonBehavior(total_bb, id, &hovered, &held);
 	if (pressed)
 	{
 		*v = !(*v);
-		g.LastActiveIdTimer = 0.0f;
 		ImGui::MarkItemEdited(id);
 	}
 
-	const ImRect check_bb(pos, ImVec2(pos.x + square_sz, pos.y + square_sz));
+	static std::map<ImGuiID, float> animations;
+	float& animation = animations[id];
 
-	if (g.LastActiveIdTimer == 0.0f && g.LastActiveId == g.CurrentWindow->GetID(label) && !pressed)
-		g.LastActiveIdTimer = last_active_id_timer;
+	float step = ImGui::GetIO().DeltaTime * 14.f;
+	if (step > 1.f) step = 1.f;
+	animation += ((*v ? 1.f : 0.f) - animation) * step;
 
-	float t = *v ? 1.0f : 0.0f;
+	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
 
-	float ANIM_SPEED = (ImGui::GetIO().Framerate / 8.f) * (1.f / ImGui::GetIO().Framerate);
-	if (g.LastActiveId == g.CurrentWindow->GetID(label))// && g.LastActiveIdTimer < ANIM_SPEED)
-	{
-		float t_anim = ImSaturate(g.LastActiveIdTimer / ANIM_SPEED);
-		t = *v ? (t_anim) : (1.0f - t_anim);
-	}
+	const ImVec2 switch_pos(pos.x, pos.y + (total_bb.GetHeight() - switch_height) * 0.5f);
+	const ImVec2 switch_end(switch_pos.x + switch_width, switch_pos.y + switch_height);
 
-	ImU32 col_bg = ImGui::GetColorU32(ImVec4(120 / 255.f, 120 / 255.f, 120 / 255.f, 120 / 255.f));
-	ImU32 col_bg2 = ImGui::GetColorU32(ImLerp(ImVec4(190 / 255.f, 190 / 255.f, 190 / 255.f, 0.f), ImVec4(GetMenuColor()), t));
-	ImU32 col_bg3 = ImGui::GetColorU32(ImLerp(ImVec4(190 / 255.f, 190 / 255.f, 190 / 255.f, 0.f), ImVec4(1.f, 1.f, 1.f, 1.f), t));
+	const ImVec4 track_color = ImLerp(
+		hovered ? ImVec4(0.30f, 0.23f, 0.28f, 1.f) : ImVec4(0.22f, 0.16f, 0.20f, 1.f),
+		GetMenuColor(1.f), animation);
 
-	window->DrawList->AddRect(check_bb.Min, check_bb.Max, col_bg, 4.f, 15, 2.f);
-	window->DrawList->AddRectFilled(check_bb.Min, check_bb.Max, col_bg2, 4.f);
+	window->DrawList->AddRectFilled(switch_pos, switch_end, ImGui::GetColorU32(ImVec4(track_color.x, track_color.y, track_color.z, track_color.w * alpha)), switch_height * 0.5f);
 
-	if (v)
-	{
-		Sakura::Menu::Widgets::Helpers::RenderCheckMar1k(ImVec2{ check_bb.Min.x + 4,check_bb.Min.y + 4 }, col_bg3, square_sz - 8);
-	}
+	const float knob_x = ImLerp(switch_pos.x + switch_height * 0.5f, switch_end.x - switch_height * 0.5f, animation);
+
+	if (animation > 0.01f)
+		window->DrawList->AddCircleFilled(ImVec2(knob_x, switch_pos.y + switch_height * 0.5f), 10.f, GetMenuColor(0.15f * animation * alpha));
+
+	window->DrawList->AddCircleFilled(ImVec2(knob_x, switch_pos.y + switch_height * 0.5f), switch_height * 0.5f - 2.5f, IM_COL32(255, 255, 255, (int)(255 * alpha)));
 
 	if (label_size.x > 0.0f)
-		ImGui::RenderText(ImVec2(check_bb.Max.x + style.ItemInnerSpacing.x, check_bb.Min.y + style.FramePadding.y), label);
+		ImGui::RenderText(ImVec2(switch_end.x + style.ItemInnerSpacing.x, switch_pos.y + switch_height * 0.5f - label_size.y * 0.5f), label);
 
 	return pressed;
 }
@@ -343,28 +352,31 @@ bool Sakura::Menu::Widgets::SliderScalar(const char* label, ImGuiDataType data_t
 	}
 
 	ImGui::RenderNavHighlight(frame_bb, id);
-	window->DrawList->AddRectFilled(ImVec2{ frame_bb.Min.x,frame_bb.Min.y + 7 + 10 }, ImVec2{ frame_bb.Max.x,frame_bb.Max.y - 3 }, ImColor((int)(cvar.visual_menu_slider_bg_color[0] * 255), (int)(cvar.visual_menu_slider_bg_color[1] * 255), (int)(cvar.visual_menu_slider_bg_color[2] * 255), Sakura::Menu::currentAlphaFade), 6.f);
 
 	ImRect grab_bb;
 	const bool value_changed = ImGui::SliderBehavior(frame_bb, id, data_type, p_data, p_min, p_max, format/*, power*/, ImGuiSliderFlags_None, &grab_bb);
 	if (value_changed)
 		ImGui::MarkItemEdited(id);
 
-	float t = hovered ? 1.0f : 0.0f;
+	const bool active = (g.ActiveId == id);
+	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
 
-	float ANIM_SPEED = (ImGui::GetIO().Framerate / 8.f) * (1.f / ImGui::GetIO().Framerate);
-	if (g.LastActiveId == g.CurrentWindow->GetID(label))
-	{
-		float t_anim = ImSaturate(g.LastActiveIdTimer / ANIM_SPEED);
-		t = hovered ? (t_anim) : (1.0f - t_anim);
-	}
+	const float track_y = frame_bb.Max.y - 8.f;
+	const ImVec2 track_min(frame_bb.Min.x, track_y - 2.f);
+	const ImVec2 track_max(frame_bb.Max.x, track_y + 2.f);
 
-	ImU32 col_bg;
+	window->DrawList->AddRectFilled(track_min, track_max,
+		ImColor((int)(cvar.visual_menu_slider_bg_color[0] * 255), (int)(cvar.visual_menu_slider_bg_color[1] * 255), (int)(cvar.visual_menu_slider_bg_color[2] * 255), Sakura::Menu::currentAlphaFade), 2.f);
 
-	col_bg = ImGui::GetColorU32(ImLerp((ImVec4)GetMenuColor(0.65f), GetMenuColor(Sakura::Menu::currentAlphaFade / 255.f), t));
+	const float grab_center = (grab_bb.Min.x + grab_bb.Max.x) * 0.5f;
 
-	// Render grab
-	window->DrawList->AddRectFilled(ImVec2{ frame_bb.Min.x,frame_bb.Min.y + 7 + 10 }, ImVec2{ grab_bb.Min.x + 12,grab_bb.Max.y - 1 }, col_bg, 6.f);
+	window->DrawList->AddRectFilled(track_min, ImVec2(grab_center, track_max.y), GetMenuColor(alpha), 2.f);
+
+	if (hovered || active)
+		window->DrawList->AddCircleFilled(ImVec2(grab_center, track_y), 9.f, GetMenuColor(0.18f * alpha));
+
+	window->DrawList->AddCircleFilled(ImVec2(grab_center, track_y), hovered || active ? 6.5f : 5.5f, GetMenuColor(alpha));
+	window->DrawList->AddCircleFilled(ImVec2(grab_center, track_y), hovered || active ? 3.5f : 2.5f, IM_COL32(255, 255, 255, 255));
 
 	// Display value using user-provided display format so user can add prefix/suffix/decorations to the value.
 	char value_buf[64];
@@ -415,15 +427,22 @@ bool Sakura::Menu::Widgets::Button(const char* label, const ImVec2& size_arg, Im
 	bool hovered, held;
 	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, flags);
 
-	ImU32 col;
-	// Render
-	if (hovered)
-		col = GetMenuColor();
-	else
-		col = ImColor(120, 120, 120, 120);
+	static std::map<ImGuiID, float> animations;
+	float& animation = animations[id];
 
-	window->DrawList->AddRectFilled(bb.Min, bb.Max, col, 4, 15);
-	if (held) window->DrawList->AddRectFilled(bb.Min, bb.Max, col, 4, 15);
+	float step = ImGui::GetIO().DeltaTime * 12.f;
+	if (step > 1.f) step = 1.f;
+	animation += (((hovered || held) ? 1.f : 0.f) - animation) * step;
+
+	const ImVec4 idle = ImVec4(120 / 255.f, 120 / 255.f, 120 / 255.f, 120 / 255.f);
+	const ImVec4 hover = (ImVec4)GetMenuColor(1.f);
+
+	window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImLerp(idle, hover, animation)), Sakura::Theme::ButtonRounding);
+
+	if (animation > 0.01f)
+		window->DrawList->AddRect(ImVec2(bb.Min.x - 1, bb.Min.y - 1), ImVec2(bb.Max.x + 1, bb.Max.y + 1),
+			ImGui::GetColorU32(ImVec4(hover.x, hover.y, hover.z, 0.35f * animation)), Sakura::Theme::ButtonRounding + 1.f, 0, 1.f);
+
 	ImGui::RenderTextClipped({ bb.Min.x + style.FramePadding.x, bb.Min.y + style.FramePadding.y }, { bb.Max.x - style.FramePadding.x,  bb.Max.y - style.FramePadding.y }, label, NULL, &label_size, style.ButtonTextAlign, &bb);
 
 	return pressed;
