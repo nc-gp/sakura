@@ -166,6 +166,8 @@ DWORD WINAPI Load()
 
 	client_state = ((client_state_t*)*(unsigned int*)((unsigned int)(g_Engine.GetEntityByIndex) + 0x19));
 
+	Sakura::Log::File("Sakura initialized successfully (scripts: %i)", Sakura::Lua::ScriptsCount);
+
 	while (true)
 	{
 		if (Sakura::Unloading)

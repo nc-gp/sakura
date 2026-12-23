@@ -72,35 +72,15 @@ void Sakura::Esp::DynamicSound(int entid, DWORD entchannel, char* szSoundFile, f
 		}
 	}
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
+	Vector origin;
+	if (fOrigin)
 	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DYNAMICSOUND))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DYNAMICSOUND);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				Vector origin;
-				origin.x = fOrigin[0];
-				origin.x = fOrigin[1];
-				origin.x = fOrigin[2];
-
-				callback(entid, std::string(szSoundFile), realDynamicSoundVolume, origin);
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"Dynamic Sound\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
+		origin.x = fOrigin[0];
+		origin.y = fOrigin[1];
+		origin.z = fOrigin[2];
 	}
+
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DYNAMICSOUND, entid, std::string(szSoundFile), realDynamicSoundVolume, origin);
 
 	PreS_DynamicSound_s(entid, entchannel, szSoundFile, fOrigin, realDynamicSoundVolume, fAttenuation, iTimeOff, iPitch);
 }

@@ -9,6 +9,25 @@ std::vector<HSAMPLE> Sakura::Lua::Sounds;
 
 Vector Sakura::Lua::Game::vLastConvertedVector(0, 0, 0);
 
+const char* Sakura::Lua::CallbackName(const SAKURA_CALLBACK_TYPE type)
+{
+	switch (type)
+	{
+	case SAKURA_CALLBACK_AT_RENDERING_MENU: return "On Menu Render";
+	case SAKURA_CALLBACK_AT_RENDERING_WINDOW: return "On Window Render";
+	case SAKURA_CALLBACK_AT_RENDERING_BACKGROUND: return "On Background Render";
+	case SAKURA_CALLBACK_AT_CLIENT_MOVE: return "On Create Move";
+	case SAKURA_CALLBACK_AT_CLIENT_BIND: return "On Key Bind";
+	case SAKURA_CALLBACK_AT_DEATH_MESSAGE: return "On Death";
+	case SAKURA_CALLBACK_AT_RESETHUD_MESSAGE: return "On New Round";
+	case SAKURA_CALLBACK_AT_DAMAGE_MESSAGE: return "On Damage";
+	case SAKURA_CALLBACK_AT_ADDENTITY: return "On Add Entity";
+	case SAKURA_CALLBACK_AT_INIT_BASS: return "On Init Sound";
+	case SAKURA_CALLBACK_AT_DYNAMICSOUND: return "Dynamic Sound";
+	default: return "Unknown";
+	}
+}
+
 void Sakura::Lua::Hooks::RegisterCallBack(UINT type, luabridge::LuaRef f)
 {
 	if (type < 0 || type >= SAKURA_CALLBACK_ALL_CALLBACKS)
@@ -279,6 +298,10 @@ Vector Sakura::Lua::Player::GetOrigin(const int index)
 		return Vector(9999, 0, 0);
 
 	cl_entity_s* player = g_Engine.GetEntityByIndex(index);
+
+	if (!player)
+		return Vector(9999, 0, 0);
+
 	return player->origin;
 }
 
@@ -296,6 +319,10 @@ std::string Sakura::Lua::Player::GetName(const int index)
 		return "Unknown";
 
 	player_info_s* player = g_Studio.PlayerInfo(index - 1);
+
+	if (!player)
+		return "Unknown";
+
 	return player->name;
 }
 
@@ -314,6 +341,9 @@ int Sakura::Lua::Player::GetDistance(const int index)
 
 	cl_entity_s* player = g_Engine.GetEntityByIndex(index);
 
+	if (!player)
+		return 0;
+
 	Vector vDifference = player->origin - Sakura::Lua::LocalPlayer::GetEyePosition();
 	int iDistance = int(vDifference.Length() / 22.0f);
 	return iDistance;
@@ -326,6 +356,9 @@ float Sakura::Lua::Player::GetActualDistance(const int index)
 
 	cl_entity_s* player = g_Engine.GetEntityByIndex(index);
 
+	if (!player)
+		return 0;
+
 	Vector vDifference = player->origin - Sakura::Lua::LocalPlayer::GetEyePosition();
 	return vDifference.Length();
 }
@@ -336,6 +369,10 @@ int Sakura::Lua::Player::GetPing(const int index)
 		return 0;
 
 	player_info_s* player = g_Studio.PlayerInfo(index - 1);
+
+	if (!player)
+		return 0;
+
 	return player->ping;
 }
 
@@ -1009,10 +1046,16 @@ void Sakura::Lua::Reload()
 	const std::string scriptExtension = /*.lua*/XorStr<0x27, 5, 0x52E70E20>("\x09\x44\x5C\x4B" + 0x52E70E20).s;
 	std::string scriptsLoaded;
 
-	for (const auto& p : std::filesystem::recursive_directory_iterator(cd + /*\\scripts\\*/XorStr<0xA3, 10, 0x25B9F64A>("\xFF\xD7\xC6\xD4\xCE\xD8\xDD\xD9\xF7" + 0x25B9F64A).s))
+	const std::string scriptDir = cd + /*\\scripts\\*/XorStr<0xA3, 10, 0x25B9F64A>("\xFF\xD7\xC6\xD4\xCE\xD8\xDD\xD9\xF7" + 0x25B9F64A).s;
+
+	try
+	{
+	for (const auto& p : std::filesystem::recursive_directory_iterator(scriptDir))
 	{
 		if (p.path().extension() != scriptExtension)
 			continue;
+
+		Sakura::Log::File("Loading script: %s", p.path().filename().string().c_str());
 
 		lua_State* L = luaL_newstate();
 
@@ -1052,6 +1095,11 @@ void Sakura::Lua::Reload()
 		scriptsLoaded += p.path().filename().string();
 		scriptsLoaded += /*\n*/XorStr<0x14, 2, 0x6E034713>("\x1E" + 0x6E034713).s;
 	}
+	}
+	catch (const std::filesystem::filesystem_error& e)
+	{
+		Sakura::Log::File("Filesystem error while loading scripts: %s", e.what());
+	}
 
-	Sakura::Log::File(/*%s (%d): \n%s*/XorStr<0x74, 13, 0xF313DFA4>("\x51\x06\x56\x5F\x5D\x1D\x53\x41\x5C\x77\x5B\x0C" + 0xF313DFA4).s, ScriptsCount > 1 ? /*Loaded scripts*/XorStr<0x4D, 15, 0x7D9CE133>("\x01\x21\x2E\x34\x34\x36\x73\x27\x36\x24\x3E\x28\x2D\x29" + 0x7D9CE133).s : /*Loaded script*/XorStr<0x27, 14, 0x7EC8B322>("\x6B\x47\x48\x4E\x4E\x48\x0D\x5D\x4C\x42\x58\x42\x47" + 0x7EC8B322).s, ScriptsCount, scriptsLoaded);
+	Sakura::Log::File(/*%s (%d): \n%s*/XorStr<0x74, 13, 0xF313DFA4>("\x51\x06\x56\x5F\x5D\x1D\x53\x41\x5C\x77\x5B\x0C" + 0xF313DFA4).s, ScriptsCount > 1 ? /*Loaded scripts*/XorStr<0x4D, 15, 0x7D9CE133>("\x01\x21\x2E\x34\x34\x36\x73\x27\x36\x24\x3E\x28\x2D\x29" + 0x7D9CE133).s : /*Loaded script*/XorStr<0x27, 14, 0x7EC8B322>("\x6B\x47\x48\x4E\x4E\x48\x0D\x5D\x4C\x42\x58\x42\x47" + 0x7EC8B322).s, ScriptsCount, scriptsLoaded.c_str());
 }

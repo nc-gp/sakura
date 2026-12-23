@@ -66,6 +66,43 @@ namespace Sakura
 		extern std::vector<HSAMPLE> Sounds;
 		extern int currentScriptIndex;
 
+		const char* CallbackName(const SAKURA_CALLBACK_TYPE type);
+
+		template <typename... Args>
+		void DispatchScript(LuaScripts& script, const SAKURA_CALLBACK_TYPE type, Args... args)
+		{
+			if (!script.HasCallback(type))
+				return;
+
+			auto& callbacks = script.GetCallbacks(type);
+
+			for (const auto& callback : callbacks)
+			{
+				try
+				{
+					callback(args...);
+				}
+				catch (const luabridge::LuaException& error)
+				{
+					if (script.GetState())
+					{
+						Error("Error has occured in the lua \"%s\" script: %s", CallbackName(type), error.what());
+						script.RemoveAllCallbacks();
+					}
+
+					// the callback list was cleared, the iterators are invalid
+					break;
+				}
+			}
+		}
+
+		template <typename... Args>
+		void Dispatch(const SAKURA_CALLBACK_TYPE type, Args... args)
+		{
+			for (auto& script : scripts)
+				DispatchScript(script, type, args...);
+		}
+
 		bool Init(lua_State* L);
 		void Close();
 		void Reload();

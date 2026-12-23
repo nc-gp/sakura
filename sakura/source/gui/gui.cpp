@@ -197,30 +197,7 @@ void HookImGui(HDC hdc)
 		DrawOverview();
 		DrawKzWindows();
 
-		for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-		{
-			auto& script = Sakura::Lua::scripts[i];
-
-			if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_WINDOW))
-				continue;
-
-			auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_WINDOW);
-			for (const auto& callback : callbacks)
-			{
-				try
-				{
-					callback();
-				}
-				catch (luabridge::LuaException const& error)
-				{
-					if (script.GetState())
-					{
-						Sakura::Lua::Error("Error has occured in the lua \"On Window Render\" script: %s", error.what());
-						script.RemoveAllCallbacks();
-					}
-				}
-			}
-		}
+		Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_WINDOW);
 
         DrawMenuWindow();
 	}

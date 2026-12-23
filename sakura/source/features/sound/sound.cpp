@@ -30,30 +30,7 @@ void Sakura::Sound::Init()
 	sprintf(filename, "%s%s", Sakura::CheatDir, /*assets/sounds/monsterkill.wav*/XorStr<0x00, 30, 0x4D1B799A>("\x61\x72\x71\x66\x70\x76\x29\x74\x67\x7C\x64\x6F\x7F\x22\x63\x60\x7E\x62\x66\x76\x66\x7E\x7F\x7B\x74\x37\x6D\x7A\x6A" + 0x4D1B799A).s);
 	Sakura::Sound::MonsterKill = BASS_StreamCreateFile(false, filename, 0, 0, 0);
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_INIT_BASS))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_INIT_BASS);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback();
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On Init Sound\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_INIT_BASS);
 
 	soundInit = true;
 }

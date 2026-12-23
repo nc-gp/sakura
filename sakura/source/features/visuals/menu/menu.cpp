@@ -932,9 +932,6 @@ void DrawMenuWindow()
 		{
 			auto& script = Sakura::Lua::scripts[i];
 
-			if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_MENU))
-				continue;
-
 			char* copy = new char[script.GetName().size() + 1];
 
 			std::strcpy(copy, script.GetName().c_str());
@@ -948,24 +945,12 @@ void DrawMenuWindow()
 		ImGui::SameLine();
 		ImGui::BeginChild(/*##sccmenu*/XorStr<0xC1, 10, 0x8A08E65C>("\xE2\xE1\xB0\xA7\xA6\xAB\xA2\xA6\xBC" + 0x8A08E65C).s, ImVec2(400, 250), true, ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_HorizontalScrollbar);
 		// Render the selected script
-		auto& selectedScript = Sakura::Lua::scripts[selectedScriptIndex];
-		auto& callbacks = selectedScript.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_MENU);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback();
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (selectedScript.GetState())
-				{
-					Sakura::Lua::Error(/*Error has occured in the lua "On Menu Render" script: %s*/XorStr<0x51, 57, 0xA94C8E45>("\x14\x20\x21\x3B\x27\x76\x3F\x39\x2A\x7A\x34\x3F\x3E\x2B\x2D\x05\x05\x42\x0A\x0A\x45\x12\x0F\x0D\x49\x06\x1E\x0D\x4D\x4C\x20\x1E\x51\x3F\x16\x1A\x00\x56\x25\x1D\x17\x1E\x1E\x0E\x5F\x5E\x0C\xE3\xF3\xEB\xF3\xF0\xBF\xA6\xA2\xFB" + 0xA94C8E45).s, error.what());
-					selectedScript.RemoveAllCallbacks();
-				}
-			}
-		}
+		if (selectedScriptIndex >= 0 && selectedScriptIndex < (int)Sakura::Lua::scripts.size())
+			Sakura::Lua::DispatchScript(Sakura::Lua::scripts[selectedScriptIndex], Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_MENU);
 		ImGui::EndChild();
+
+		for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
+			delete[] items[i];
 
 		delete[] items;
 

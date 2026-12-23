@@ -91,30 +91,7 @@ int ResetHUD(const char *pszName, int iSize, void *pbuf)
 		DM_Once[i] = false;
 	}
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RESETHUD_MESSAGE))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RESETHUD_MESSAGE);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback();
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On New Round\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RESETHUD_MESSAGE);
 
 	return Sakura::Message::User::pResetHUD(pszName, iSize, pbuf);
 }
@@ -141,30 +118,7 @@ int DeathMsg(const char *pszName, int iSize, void *pbuf)
 		Sakura::HNS::Strafe::Active = false;
 	}
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DEATH_MESSAGE))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DEATH_MESSAGE);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback(killer, victim, headshot);
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On Death\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DEATH_MESSAGE, killer, victim, headshot);
 
 	return Sakura::Message::User::pDeathMsg(pszName, iSize, pbuf);
 }
@@ -199,30 +153,7 @@ int Damage(const char* pszName, int iSize, void* pbuf)
 
 	int damage = READ_BYTE();
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DAMAGE_MESSAGE))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DAMAGE_MESSAGE);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback(damage);
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On Damage\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_DAMAGE_MESSAGE, damage);
 
 	return Sakura::Message::User::pDamage(pszName, iSize, pbuf);
 }

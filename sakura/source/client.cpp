@@ -70,30 +70,7 @@ int HUD_Key_Event(int down, int keynum, const char* pszCurrentBinding)
 	if (bShowMenu && GetTickCount() - HudRedraw <= 100)
 		return false;
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_BIND))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_BIND);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback(down, keynum);
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On Key Bind\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_BIND, down, keynum);
 
 	//check if alive
 	if (Sakura::Player::Local::IsAlive())
@@ -200,30 +177,7 @@ void CL_CreateMove(float frametime, usercmd_s* cmd, int active)
 	BulletTrace::Local(cmd);
 	Sakura::ChatSpammer::Logic();
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_MOVE))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_MOVE);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback(frametime, cmd, active);
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				if (script.GetState())
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On Create Move\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_MOVE, frametime, cmd, active);
 }
 
 void HUD_PostRunCmd(local_state_s* from, local_state_s* to, usercmd_s* cmd, int runfuncs, double time, unsigned int random_seed)
@@ -435,27 +389,7 @@ int HUD_AddEntity(int type, cl_entity_s* ent, const char* modelname)
 		BulletTrace::Enemy(ent);
 	}
 
-	for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-	{
-		auto& script = Sakura::Lua::scripts[i];
-
-		if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_ADDENTITY))
-			continue;
-
-		auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_ADDENTITY);
-		for (const auto& callback : callbacks)
-		{
-			try
-			{
-				callback(ent ? ent->index : NULL, ent ? ent->player : NULL, ent ? ent->origin : NULL, ent ? ent->angles : NULL);
-			}
-			catch (luabridge::LuaException const& error)
-			{
-				Sakura::Lua::Error("Error has occured in the lua \"On Add Entity\" script: %s", error.what());
-				script.RemoveAllCallbacks();
-			}
-		}
-	}
+	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_ADDENTITY, ent ? ent->index : NULL, ent ? ent->player : NULL, ent ? ent->origin : NULL, ent ? ent->angles : NULL);
 
 	return g_Client.HUD_AddEntity(type, ent, modelname);
 }

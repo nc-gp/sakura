@@ -40,27 +40,7 @@ void DrawFullScreenWindow()
 		DrawWeaponName();
 		Sakura::Aimbot::Draws();
 
-		for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-		{
-			auto& script = Sakura::Lua::scripts[i];
-
-			if (!script.HasCallback(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_BACKGROUND))
-				continue;
-
-			auto& callbacks = script.GetCallbacks(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_BACKGROUND);
-			for (const auto& callback : callbacks)
-			{
-				try
-				{
-					callback();
-				}
-				catch (luabridge::LuaException const& error)
-				{
-					Sakura::Lua::Error("Error has occured in the lua \"On Background Render\" script: %s", error.what());
-					script.RemoveAllCallbacks();
-				}
-			}
-		}
+		Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_BACKGROUND);
 
 		DrawCrossHair();
 		Sakura::Scope::Draw();
