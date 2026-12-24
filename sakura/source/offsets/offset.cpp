@@ -51,9 +51,9 @@ bool AutoOffset::GetRendererInfo()
 
 	HwSize = (DWORD)GetModuleSize(HwBase);
 
-	if (HwSize == NULL)
+	if (HwSize == 0)
 	{
-		switch (HwSize)
+		switch (HLType)
 		{
 		case RENDERTYPE_HARDWARE: HwSize = 0x122A000; break;
 		case RENDERTYPE_UNDEFINED: HwSize = 0x2116000; break;

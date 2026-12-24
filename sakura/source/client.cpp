@@ -228,13 +228,18 @@ void HUD_PlayerMoveInit(playermove_s* ppmove)
 
 void HUD_ProcessPlayerState(entity_state_s* dst, const entity_state_s* src)
 {
-	for (size_t i = 0; i < 3; ++i)
-		src->mins[i] = i == 2 ? -36 : -16;
+	// Deliberately normalize the player hull bounds (-16/16, -36/36) before
+	// handing the state to the original client function for prediction.
+	// Work on a local copy instead of writing through the engine's const ptr.
+	entity_state_s state = *src;
 
 	for (size_t i = 0; i < 3; ++i)
-		src->maxs[i] = i == 2 ? 36 : 16;
+		state.mins[i] = i == 2 ? -36.0f : -16.0f;
 
-	g_Client.HUD_ProcessPlayerState(dst, src);
+	for (size_t i = 0; i < 3; ++i)
+		state.maxs[i] = i == 2 ? 36.0f : 16.0f;
+
+	g_Client.HUD_ProcessPlayerState(dst, &state);
 }
 
 int HUD_GetHullBounds(int hullnum, float* mins, float* maxs)
