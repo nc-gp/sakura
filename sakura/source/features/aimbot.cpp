@@ -12,7 +12,14 @@ float Sakura::Aimbot::AngleBetween(Vector& v1, Vector& v2)
 	Vector v4 = v2.Normalized();
 	Vector v3 = v1.Normalized();
 
-	return acos(DotProduct(v3, v4)) * static_cast<float>(M_PI / 180.0);
+	float dot = DotProduct(v3, v4);
+
+	if (dot > 1.0f)
+		dot = 1.0f;
+	else if (dot < -1.0f)
+		dot = -1.0f;
+
+	return acos(dot) * static_cast<float>(180.0 / M_PI);
 }
 
 bool Sakura::Aimbot::IsBoxIntersectingRay(const Vector& boxMin, const Vector& boxMax, const Vector& origin, const Vector& delta)

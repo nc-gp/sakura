@@ -144,7 +144,8 @@ namespace Sakura
 			void SoundPlay(const DWORD sound, const float volume);
 
 			bool CreateVisibleEntity(const int entityType, const int entityIndexToCopy, Vector origin, const bool checkPlayerEntity = false);
-			void CreateBeamPoint(Vector start, Vector end, const ImColor color = ImColor(255, 255, 255, 255), const float life = 0.001f, const float width = 0.9f, const float amplitude = 0, const float speed = 2, const int startFrame = 0, const float framerate = 0);
+			void CreateBeamPoint(Vector start, Vector end, const ImColor color = ImColor(255, 255, 255, 255), const float life = 0.1f, const float width = 1.0f, const float amplitude = 0, const float speed = 2, const int startFrame = 0, const float framerate = 0);
+			int CreateBeamPointLua(lua_State* L);
 
 			DWORD GetTime();
 			float GetClientTime();

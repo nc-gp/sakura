@@ -1,761 +1,979 @@
 #include "../../../client.h"
 
-static const char* Sakura::Menu::Widgets::Helpers::PatchFormatStringFloatToInt(const char* fmt)
+#include <cstdio>
+#include <cstring>
+#include <cctype>
+#include <algorithm>
+
+extern char* KeyEventChar(int Key);
+
+namespace
 {
-	if (fmt[0] == '%' && fmt[1] == '.' && fmt[2] == '0' && fmt[3] == 'f' && fmt[4] == 0) // Fast legacy path for "%.0f" which is expected to be the most common case.
-		return "%d";
-	const char* fmt_start = ImParseFormatFindStart(fmt);    // Find % (if any, and ignore %%)
-	const char* fmt_end = ImParseFormatFindEnd(fmt_start);  // Find end of format specifier, which itself is an exercise of confidence/recklessness (because snprintf is dependent on libc or user).
-	if (fmt_end > fmt_start && fmt_end[-1] == 'f')
+	const float kRowContentH = 38.0f;
+
+	ImFont* RowFont()
 	{
-		if (fmt_start == fmt && fmt_end[0] == 0)
-			return "%d";
-		ImGuiContext& g = *GImGui;
-		ImFormatString(g.TempBuffer.Data, sizeof(g.TempBuffer), "%.*s%%d%s", (int)(fmt_start - fmt), fmt, fmt_end); // Honor leading and trailing decorations, but lose alignment/precision.
-		return g.TempBuffer.Data;
-	}
-	return fmt;
-}
-
-static float Sakura::Menu::Widgets::Helpers::CalcMaxPopupHeightFromItemCount(int items_count)
-{
-	ImGuiContext& g = *GImGui;
-	if (items_count <= 0)
-		return FLT_MAX;
-	return (g.FontSize + g.Style.ItemSpacing.y) * items_count - g.Style.ItemSpacing.y + (g.Style.WindowPadding.y * 2);
-}
-
-static bool Sakura::Menu::Widgets::Helpers::Items_ArrayGetter(void* data, int idx, const char** out_text)
-{
-	const char* const* items = (const char* const*)data;
-	if (out_text)
-		*out_text = items[idx];
-	return true;
-}
-
-static bool Sakura::Menu::Widgets::Helpers::Items_SingleStringGetter(void* data, int idx, const char** out_text)
-{
-	// FIXME-OPT: we could pre-compute the indices to fasten this. But only 1 active combo means the waste is limited.
-	const char* items_separated_by_zeros = (const char*)data;
-	int items_count = 0;
-	const char* p = items_separated_by_zeros;
-	while (*p)
-	{
-		if (idx == items_count)
-			break;
-		p += strlen(p) + 1;
-		items_count++;
-	}
-	if (!*p)
-		return false;
-	if (out_text)
-		*out_text = p;
-	return true;
-}
-
-void Sakura::Menu::Widgets::Helpers::RenderCheckMar1k(ImVec2 pos, ImU32 col, float sz)
-{
-	ImGuiContext& g = *GImGui;
-	ImGuiWindow* window = g.CurrentWindow;
-
-	float thickness = ImMax(sz / 5.0f, 1.0f);
-	sz -= thickness * 0.5f;
-	pos = ImVec2(pos.x + thickness * 0.25f, pos.y + thickness * 0.25f);
-
-	float third = sz / 3.0f;
-	float bx = pos.x + third;
-	float by = pos.y + sz - third * 0.5f;
-	window->DrawList->PathLineTo(ImVec2(bx - third, by - third));
-	window->DrawList->PathLineTo(ImVec2(bx, by));
-	window->DrawList->PathLineTo(ImVec2(bx + third * 2, by - third * 2));
-	window->DrawList->PathStroke(col, false, thickness);
-}
-
-bool Sakura::Menu::Widgets::Tab(const char* icon, const char* label, const ImVec2& size_arg, const bool selected)
-{
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	ImGuiContext& g = *GImGui;
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-
-	const ImVec2 pos = window->DC.CursorPos;
-
-	const ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.f, label_size.y + style.FramePadding.y * 2.f);
-
-	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
-	ImGui::ItemSize(size, style.FramePadding.y);
-	if (!ImGui::ItemAdd(bb, id))
-		return false;
-
-	bool hovered, held;
-	const bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
-
-	static std::map<ImGuiID, float> animations;
-	float& animation = animations[id];
-
-	float step = ImGui::GetIO().DeltaTime * 12.f;
-	if (step > 1.f) step = 1.f;
-	animation += ((selected ? 1.f : 0.f) - animation) * step;
-
-	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
-	const ImVec4 accent = (ImVec4)GetMenuColor(1.f);
-
-	if (hovered && animation < 0.99f)
-		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.05f * alpha)), Sakura::Theme::PanelRounding);
-
-	window->DrawList->AddRectFilled(bb.Min, bb.Max,
-		ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, alpha * animation)), Sakura::Theme::PanelRounding);
-
-	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 16, bb.Min.y + (size.y - label_size.y) * 0.5f),
-		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.65f), ImVec4(0.10f, 0.07f, 0.10f, 1.f), animation)), label);
-	ImGui::PopFont();
-
-	return pressed;
-}
-
-bool Sakura::Menu::Widgets::SubTab(const char* label, const ImVec2& size_arg, const bool selected)
-{
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	ImGuiContext& g = *GImGui;
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-
-	const bool horizontal = (window->DC.LayoutType == ImGuiLayoutType_Horizontal);
-
-	const ImVec2 pos = window->DC.CursorPos;
-
-	const ImVec2 size = horizontal
-		? ImVec2(label_size.x + 20.0f, 26.0f)
-		: ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
-
-	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
-	ImGui::ItemSize(size, style.FramePadding.y);
-	if (!ImGui::ItemAdd(bb, id))
-		return false;
-
-	bool hovered, held;
-	const bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
-
-	static std::map<ImGuiID, float> animations;
-	float& animation = animations[id];
-
-	float step = ImGui::GetIO().DeltaTime * 12.f;
-	if (step > 1.f) step = 1.f;
-	animation += ((selected ? 1.f : 0.f) - animation) * step;
-
-	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
-
-	if (selected)
-		strncpy_s(Sakura::Menu::selectedCategoryName, label, _TRUNCATE);
-
-	const ImU32 bg_col = ImGui::GetColorU32(ImLerp(
-		ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], hovered ? 0.35f * alpha : 0.f),
-		ImVec4(cvar.visual_menu_color_subtab_selected[0], cvar.visual_menu_color_subtab_selected[1], cvar.visual_menu_color_subtab_selected[2], alpha), animation));
-
-	window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col, Sakura::Theme::PanelRounding);
-
-	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	window->DrawList->AddText(ImVec2(bb.Min.x + 10, bb.Min.y + size.y / 2 - ImGui::CalcTextSize(label).y / 2),
-		ImGui::GetColorU32(ImLerp(ImVec4(1, 1, 1, 0.55f), ImVec4(1, 1, 1, 1), animation)), label);
-	ImGui::PopFont();
-
-	return pressed;
-}
-
-bool Sakura::Menu::Widgets::SubSubTab(const char* icon, const char* label, const ImVec2& size_arg, const bool selected, ImFont* customFont)
-{
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	if (!Sakura::Menu::FilterMatch(label))
-		return false;
-
-	static float sizeplus = 0.f;
-
-	ImGuiContext& g = *GImGui;
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-
-	ImVec2 pos = window->DC.CursorPos;
-
-	ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.f, label_size.y + style.FramePadding.y * 2.f);
-
-	const bool textMode = (customFont == nullptr);
-
-	if (textMode)
-		size.x = ImMax(size.x, label_size.x + 10.0f);
-	else if (size.x > 56.0f)
-		size.x = 56.0f;
-
-	const ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
-	ImGui::ItemSize(size, style.FramePadding.y);
-	if (!ImGui::ItemAdd(bb, id))
-		return false;
-
-	bool hovered, held;
-	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, 0);
-
-	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
-
-	if (selected)
-		window->DrawList->AddRectFilled(bb.Min, bb.Max,
-			ImGui::GetColorU32(ImVec4(cvar.visual_menu_color_subtab_selected[0], cvar.visual_menu_color_subtab_selected[1], cvar.visual_menu_color_subtab_selected[2], alpha)), Sakura::Theme::PanelRounding);
-	else if (hovered)
-		window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.05f * alpha)), Sakura::Theme::PanelRounding);
-
-	if (textMode)
-	{
-		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);
-		const ImVec2 textSize = ImGui::CalcTextSize(label);
-		window->DrawList->AddText(ImVec2(bb.Min.x + (size.x - textSize.x) * 0.5f, bb.Min.y + (size.y - textSize.y) * 0.5f),
-			ImGui::GetColorU32(selected ? ImVec4(1, 1, 1, 1) : ImVec4(1, 1, 1, 0.55f)), label);
-		ImGui::PopFont();
-	}
-	else
-	{
-		const ImVec2 icon_size = ImGui::CalcTextSize(icon);
-		const ImVec2 icon_pos(bb.Min.x + size.x / 2 - icon_size.x / 2, bb.Min.y + size.y / 2 - icon_size.y / 2);
-
-		ImGui::PushFont(customFont);
-		window->DrawList->AddText(icon_pos, ImGui::GetColorU32(selected ? ImVec4(1, 1, 1, 1) : ImVec4(1, 1, 1, 0.55f)), icon);
-		ImGui::PopFont();
+		ImFont* f = Sakura::Menu::Fonts::titleTabFont;
+		return f ? f : ImGui::GetFont();
 	}
 
-	if (hovered)
+	ImFont* SmallFont()
 	{
-		ImGui::BeginTooltip();
-		ImGui::Text(label);
-		ImGui::EndTooltip();
+		ImFont* f = Sakura::Menu::Fonts::defaultFont;
+		return f ? f : RowFont();
 	}
 
-	return pressed;
-}
-
-bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
-{
-	if (!Sakura::Menu::FilterMatch(label))
-		return false;
-
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	ImGuiContext& g = *GImGui;
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-
-	const float switch_width = 32.0f;
-	const float switch_height = 16.0f;
-
-	// hidden labels (colours tab) and horizontal groups stay compact
-	const bool compact = (label[0] == '#' && label[1] == '#') || window->DC.LayoutType == ImGuiLayoutType_Horizontal;
-
-	const ImVec2 pos = window->DC.CursorPos;
-
-	const float row_width = compact
-		? switch_width + (label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f)
-		: (Sakura::Menu::currentRowWidth > 0.0f ? Sakura::Menu::currentRowWidth : ImGui::GetContentRegionAvail().x);
-	const float row_height = compact ? label_size.y + style.FramePadding.y * 2.0f : 28.0f;
-
-	const ImRect total_bb(pos, ImVec2(pos.x + row_width, pos.y + row_height));
-	ImGui::ItemSize(total_bb, style.FramePadding.y);
-	if (!ImGui::ItemAdd(total_bb, id))
-		return false;
-
-	bool hovered, held;
-	const bool pressed = ImGui::ButtonBehavior(total_bb, id, &hovered, &held);
-	if (pressed)
+	float FontSizeOf(ImFont* f)
 	{
-		*v = !(*v);
-		ImGui::MarkItemEdited(id);
+		return f ? f->FontSize : ImGui::GetFontSize();
 	}
 
-	static std::map<ImGuiID, float> animations;
-	float& animation = animations[id];
-
-	float step = ImGui::GetIO().DeltaTime * 14.f;
-	if (step > 1.f) step = 1.f;
-	animation += ((*v ? 1.f : 0.f) - animation) * step;
-
-	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
-
-	if (!compact)
+	ImVec2 MeasureText(ImFont* font, const char* text)
 	{
-		if (hovered)
-			window->DrawList->AddRectFilled(total_bb.Min, total_bb.Max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.03f * alpha)), 4.f);
-
-		window->DrawList->AddLine(ImVec2(total_bb.Min.x, total_bb.Max.y - 1.f), ImVec2(total_bb.Max.x, total_bb.Max.y - 1.f), IM_COL32(255, 255, 255, (int)(12 * alpha)));
+		if (!font || !text)
+			return ImVec2(0, 0);
+		return font->CalcTextSizeA(font->FontSize, FLT_MAX, 0.0f, text);
 	}
 
-	const ImVec2 switch_pos(compact ? pos.x : total_bb.Max.x - switch_width, pos.y + (row_height - switch_height) * 0.5f);
-	const ImVec2 switch_end(switch_pos.x + switch_width, switch_pos.y + switch_height);
-
-	const ImVec4 track_color = ImLerp(
-		hovered ? ImVec4(0.32f, 0.28f, 0.34f, 1.f) : ImVec4(0.25f, 0.21f, 0.27f, 1.f),
-		GetMenuColor(1.f), animation);
-
-	window->DrawList->AddRectFilled(switch_pos, switch_end, ImGui::GetColorU32(ImVec4(track_color.x, track_color.y, track_color.z, track_color.w * alpha)), switch_height * 0.5f);
-
-	const float knob_x = ImLerp(switch_pos.x + switch_height * 0.5f, switch_end.x - switch_height * 0.5f, animation);
-
-	if (animation > 0.01f)
-		window->DrawList->AddCircleFilled(ImVec2(knob_x, switch_pos.y + switch_height * 0.5f), 10.f, GetMenuColor(0.15f * animation * alpha));
-
-	window->DrawList->AddCircleFilled(ImVec2(knob_x, switch_pos.y + switch_height * 0.5f), switch_height * 0.5f - 2.5f, IM_COL32(255, 255, 255, (int)(255 * alpha)));
-
-	if (label_size.x > 0.0f)
+	ImVec2 MeasureSmall(const char* text)
 	{
-		if (compact)
-			ImGui::RenderText(ImVec2(switch_end.x + style.ItemInnerSpacing.x, switch_pos.y + switch_height * 0.5f - label_size.y * 0.5f), label);
-		else
-			ImGui::RenderText(ImVec2(pos.x, pos.y + (row_height - label_size.y) * 0.5f), label);
+		return MeasureText(SmallFont(), text);
 	}
 
-	return pressed;
-}
-
-bool Sakura::Menu::Widgets::SliderScalar(const char* label, ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format)
-{
-	if (!Sakura::Menu::FilterMatch(label))
-		return false;
-
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	ImGuiContext& g = *GImGui;
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-	const float w = ImGui::CalcItemWidth();
-
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-	const ImRect frame_bb(window->DC.CursorPos, ImVec2(window->DC.CursorPos.x + w, window->DC.CursorPos.y + label_size.y + style.FramePadding.y * 2.0f + 10));
-	const ImRect total_bb(frame_bb.Min, ImVec2(frame_bb.Max.x + label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, frame_bb.Max.y + 0.0f));
-
-	ImGui::ItemSize(total_bb, style.FramePadding.y);
-	ImGui::ItemAdd(total_bb, id, &frame_bb);
-
-
-	// Default format string when passing NULL
-	if (format == NULL)
-		format = ImGui::DataTypeGetInfo(data_type)->PrintFmt;
-	else if (data_type == ImGuiDataType_S32 && strcmp(format, "%d") != 0)
-		format = Sakura::Menu::Widgets::Helpers::PatchFormatStringFloatToInt(format);
-
-	// Tabbing or CTRL-clicking on Slider turns it into an input box
-	const bool hovered = ImGui::ItemHoverable(frame_bb, id);
-	bool temp_input_is_active = ImGui::TempInputIsActive(id);
-	if (!temp_input_is_active)
+	ImU32 AlphaColor(const ImVec4& c, float alpha)
 	{
-		// Tabbing or CTRL-clicking on Slider turns it into an input box
-		const bool input_requested_by_tabbing =  (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_FocusedByTabbing) != 0;
-		const bool clicked = hovered && ImGui::IsMouseClicked(0, id);
-		const bool make_active = (input_requested_by_tabbing || clicked || g.NavActivateId == id);
-		if (make_active && clicked)
-			ImGui::SetKeyOwner(ImGuiKey_MouseLeft, id);
-		if (make_active)
-			if (input_requested_by_tabbing || (clicked && g.IO.KeyCtrl) || (g.NavActivateId == id && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput)))
-				temp_input_is_active = true;
+		return ImGui::GetColorU32(ImVec4(c.x, c.y, c.z, c.w * alpha));
+	}
 
-		if (make_active && !temp_input_is_active)
+	ImVec4 ThemedColor(const float* color, float alpha)
+	{
+		return ImVec4(color[0], color[1], color[2], alpha);
+	}
+
+	void DrawClippedText(ImDrawList* dl, ImFont* font, const ImVec2& pos, float max_w, ImU32 col, const char* text)
+	{
+		if (!text || !text[0] || max_w <= 1.0f)
+			return;
+		dl->PushClipRect(ImVec2(pos.x, pos.y - 2.0f), ImVec2(pos.x + max_w, pos.y + font->FontSize + 4.0f), true);
+		dl->AddText(font, font->FontSize, pos, col, text);
+		dl->PopClipRect();
+	}
+
+	size_t FindCaseInsensitive(const std::string& haystack, const char* needle, const size_t needle_len)
+	{
+		if (!needle || needle_len == 0 || haystack.size() < needle_len)
+			return std::string::npos;
+
+		for (size_t i = 0; i + needle_len <= haystack.size(); ++i)
 		{
-			ImGui::SetActiveID(id, window);
-			ImGui::SetFocusID(id, window);
-			ImGui::FocusWindow(window);
-			g.ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Left) | (1 << ImGuiDir_Right);
+			size_t j = 0;
+			for (; j < needle_len; ++j)
+			{
+				if (std::tolower((unsigned char)haystack[i + j]) != std::tolower((unsigned char)needle[j]))
+					break;
+			}
+			if (j == needle_len)
+				return i;
+		}
+		return std::string::npos;
+	}
+
+	void DrawLabelText(ImDrawList* dl, float x, float ly, float avail_w, ImFont* rf, float rfs, const char* label, const char* match)
+	{
+		if (!label)
+			label = "";
+		ImVec2 label_sz = rf->CalcTextSizeA(rfs, FLT_MAX, 0.0f, label);
+		ImU32 text_col = Sakura::Menu::Ui::TextColor();
+
+		if (label_sz.x > avail_w)
+		{
+			ImGui::RenderTextEllipsis(dl, ImVec2(x, ly), ImVec2(x + avail_w, ly + label_sz.y), x + avail_w, x + avail_w, label, nullptr, &label_sz);
+			return;
+		}
+
+		if (!match || !match[0])
+		{
+			dl->AddText(rf, rfs, ImVec2(x, ly), text_col, label);
+			return;
+		}
+
+		std::string label_str(label);
+		size_t match_len = strlen(match);
+		size_t pos = FindCaseInsensitive(label_str, match, match_len);
+		if (pos == std::string::npos)
+		{
+			dl->AddText(rf, rfs, ImVec2(x, ly), text_col, label);
+			return;
+		}
+
+		std::string before = label_str.substr(0, pos);
+		std::string found = label_str.substr(pos, match_len);
+		std::string after = label_str.substr(pos + found.size());
+		float cx = x;
+		if (!before.empty())
+		{
+			dl->AddText(rf, rfs, ImVec2(cx, ly), text_col, before.c_str());
+			cx += rf->CalcTextSizeA(rfs, FLT_MAX, 0.0f, before.c_str()).x;
+		}
+		if (!found.empty())
+		{
+			dl->AddText(rf, rfs, ImVec2(cx, ly), Sakura::Menu::Ui::AccentColor(), found.c_str());
+			cx += rf->CalcTextSizeA(rfs, FLT_MAX, 0.0f, found.c_str()).x;
+		}
+		if (!after.empty())
+			dl->AddText(rf, rfs, ImVec2(cx, ly), text_col, after.c_str());
+	}
+
+	void DrawLabelAndNote(ImDrawList* dl, float x, float center_y, float avail_w, const char* label, const char* note, const char* match = nullptr)
+	{
+		if (!label)
+			label = "";
+		ImFont* rf = RowFont();
+		ImFont* sf = SmallFont();
+		float rfs = FontSizeOf(rf);
+		float sfs = FontSizeOf(sf);
+		ImVec2 label_sz = rf->CalcTextSizeA(rfs, FLT_MAX, 0.0f, label);
+		ImU32 note_col = Sakura::Menu::Ui::MutedColor();
+		float ly = center_y - label_sz.y * 0.5f;
+
+		if (!note || !note[0])
+		{
+			DrawLabelText(dl, x, ly, avail_w, rf, rfs, label, match);
+			return;
+		}
+
+		ImVec2 note_sz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, note);
+		const float note_gap = 8.0f;
+		const float badge_pad_x = 6.0f;
+		const float badge_h = 18.0f;
+		float badge_w = note_sz.x + badge_pad_x * 2.0f;
+		float label_max = ImMax(20.0f, avail_w - badge_w - note_gap);
+		float label_used = ImMin(label_sz.x, label_max);
+		DrawLabelText(dl, x, ly, label_max, rf, rfs, label, match);
+
+		float nx = x + label_used + note_gap;
+		float note_avail = x + avail_w - nx;
+		if (note_avail >= badge_w - 0.5f)
+		{
+			const float badge_y = center_y - badge_h * 0.5f;
+			dl->AddRectFilled(ImVec2(nx, badge_y), ImVec2(nx + badge_w, badge_y + badge_h),
+				ImGui::GetColorU32(ThemedColor(cvar.visual_menu_color_widgets, 1.0f)), badge_h * 0.5f);
+			dl->AddText(sf, sfs, ImVec2(nx + badge_pad_x, center_y - note_sz.y * 0.5f + 0.5f), note_col, note);
 		}
 	}
 
-	if (temp_input_is_active)
+	std::string ComboValueText(const Sakura::Menu::Ui::Item& item)
 	{
-		// Only clamp CTRL+Click input when ImGuiSliderFlags_AlwaysClamp is set
-		const bool is_clamp_input = (0 & ImGuiSliderFlags_AlwaysClamp) != 0;
-		return ImGui::TempInputScalar(frame_bb, id, label, data_type, p_data, format, is_clamp_input ? p_min : NULL, is_clamp_input ? p_max : NULL);
+		int idx = (int)(*item.value + 0.5f);
+		if (idx < 0 || idx >= (int)item.options.size())
+			idx = 0;
+		return item.options.empty() ? std::string() : item.options[idx];
 	}
 
-	ImGui::RenderNavHighlight(frame_bb, id);
+	std::string KeybindValueText(const Sakura::Menu::Ui::Item& item, ImU32* color)
+	{
+		float key = *item.key;
+		if (item.menu_key)
+		{
+			if (key == -1.0f)
+			{
+				*color = Sakura::Menu::Ui::AccentColor();
+				return "Press a key";
+			}
+			*color = Sakura::Menu::Ui::MutedColor();
+			return KeyEventChar((int)key);
+		}
+		if (key == -1.0f)
+		{
+			*color = Sakura::Menu::Ui::MutedColor();
+			return "Not set";
+		}
+		if (key == -2.0f)
+		{
+			*color = Sakura::Menu::Ui::AccentColor();
+			return "Press a key";
+		}
+		*color = Sakura::Menu::Ui::MutedColor();
+		return KeyEventChar((int)key);
+	}
 
-	ImRect grab_bb;
-	const bool value_changed = ImGui::SliderBehavior(frame_bb, id, data_type, p_data, p_min, p_max, format/*, power*/, ImGuiSliderFlags_None, &grab_bb);
-	if (value_changed)
-		ImGui::MarkItemEdited(id);
+	void DrawArrow(ImDrawList* dl, float cx, float cy, float size, bool down, ImU32 col)
+	{
+		if (down)
+			dl->AddTriangleFilled(ImVec2(cx - size, cy - size * 0.45f), ImVec2(cx + size, cy - size * 0.45f), ImVec2(cx, cy + size * 0.65f), col);
+		else
+			dl->AddTriangleFilled(ImVec2(cx - size, cy + size * 0.45f), ImVec2(cx + size, cy + size * 0.45f), ImVec2(cx, cy - size * 0.65f), col);
+	}
 
-	const bool active = (g.ActiveId == id);
-	const float alpha = Sakura::Menu::currentAlphaFade / 255.f;
+	void DrawChevron(ImDrawList* dl, float cx, float cy, float size, ImU32 col, float thickness)
+	{
+		dl->AddLine(ImVec2(cx - size * 0.35f, cy - size), ImVec2(cx + size * 0.45f, cy), col, thickness);
+		dl->AddLine(ImVec2(cx + size * 0.45f, cy), ImVec2(cx - size * 0.35f, cy + size), col, thickness);
+	}
 
-	const float track_y = frame_bb.Max.y - 8.f;
-	const ImVec2 track_min(frame_bb.Min.x, track_y - 2.f);
-	const ImVec2 track_max(frame_bb.Max.x, track_y + 2.f);
+	float AnimApproach(float current, float target, float speed)
+	{
+		const float dt = ImMin(ImGui::GetIO().DeltaTime, 0.05f);
+		const float k = 1.0f - expf(-speed * dt);
+		float v = current + (target - current) * k;
+		if (fabsf(target - v) < 0.0005f)
+			v = target;
+		return v;
+	}
 
-	window->DrawList->AddRectFilled(track_min, track_max,
-		ImColor((int)(cvar.visual_menu_slider_bg_color[0] * 255), (int)(cvar.visual_menu_slider_bg_color[1] * 255), (int)(cvar.visual_menu_slider_bg_color[2] * 255), Sakura::Menu::currentAlphaFade), 2.f);
+	float EaseOutCubic(float t)
+	{
+		t = ImClamp(t, 0.0f, 1.0f);
+		const float u = 1.0f - t;
+		return 1.0f - u * u * u;
+	}
 
-	const float grab_center = (grab_bb.Min.x + grab_bb.Max.x) * 0.5f;
+	std::map<ImGuiID, float>& RowHoverMap()
+	{
+		static std::map<ImGuiID, float> m;
+		return m;
+	}
 
-	window->DrawList->AddRectFilled(track_min, ImVec2(grab_center, track_max.y), GetMenuColor(alpha), 2.f);
+	float RowHoverAnim(ImGuiID id, bool hovered)
+	{
+		float& v = RowHoverMap()[id];
+		v = AnimApproach(v, hovered ? 1.0f : 0.0f, 16.0f);
+		return v;
+	}
 
-	if (hovered || active)
-		window->DrawList->AddCircleFilled(ImVec2(grab_center, track_y), 9.f, GetMenuColor(0.18f * alpha));
+	std::map<ImGuiID, float>& ButtonPressMap()
+	{
+		static std::map<ImGuiID, float> m;
+		return m;
+	}
 
-	window->DrawList->AddCircleFilled(ImVec2(grab_center, track_y), hovered || active ? 6.5f : 5.5f, GetMenuColor(alpha));
-	window->DrawList->AddCircleFilled(ImVec2(grab_center, track_y), hovered || active ? 3.5f : 2.5f, IM_COL32(255, 255, 255, 255));
+	struct ToggleAnimState
+	{
+		float value = 0.0f;
+		float hover = 0.0f;
+	};
 
-	// Display value using user-provided display format so user can add prefix/suffix/decorations to the value.
-	char value_buf[64];
-	const char* value_buf_end = value_buf + ImGui::DataTypeFormatString(value_buf, IM_ARRAYSIZE(value_buf), data_type, p_data, format);
+	std::map<const void*, ToggleAnimState>& ToggleAnimMap()
+	{
+		static std::map<const void*, ToggleAnimState> m;
+		return m;
+	}
 
-	if (label_size.x > 0.0f)
-		ImGui::RenderText(ImVec2(frame_bb.Min.x, frame_bb.Min.y + 1), label);
+	std::map<const void*, float>& SliderAnimMap()
+	{
+		static std::map<const void*, float> m;
+		return m;
+	}
 
-	if (label_size.x > 0.0f)
-		ImGui::RenderText(ImVec2(frame_bb.Max.x - ImGui::CalcTextSize(value_buf).x, frame_bb.Min.y + 1), value_buf);
+	std::map<ImGuiID, float>& SummaryAnimMap()
+	{
+		static std::map<ImGuiID, float> m;
+		return m;
+	}
 
-	window->DrawList->AddLine(
-		ImVec2(total_bb.Min.x, total_bb.Max.y - 1.f),
-		ImVec2(total_bb.Max.x, total_bb.Max.y - 1.f),
-		IM_COL32(255, 255, 255, (int)(12 * Sakura::Menu::currentAlphaFade / 255.f)));
+	void DrawRotatedArrow(ImDrawList* dl, float cx, float cy, float size, float angle, ImU32 col)
+	{
+		const float s = sinf(angle), c = cosf(angle);
+		auto rot = [&](float x, float y) { return ImVec2(cx + x * c - y * s, cy + x * s + y * c); };
+		ImVec2 a = rot(-size, -size * 0.45f);
+		ImVec2 b = rot(size, -size * 0.45f);
+		ImVec2 d = rot(0.0f, size * 0.65f);
+		dl->AddTriangleFilled(a, b, d, col);
+	}
+}
 
-	return value_changed;
+float Sakura::Menu::Ui::CurrentAlpha()
+{
+	return ImClamp(Sakura::Menu::currentAlphaFade / 255.0f, 0.0f, 1.0f);
+}
+
+ImU32 Sakura::Menu::Ui::AccentColor(float alpha)
+{
+	ImVec4 c = (ImVec4)Sakura::Menu::GetMenuColor(alpha);
+	c.w = alpha;
+	return ImGui::GetColorU32(c);
+}
+
+ImU32 Sakura::Menu::Ui::TextColor(float alpha)
+{
+	return ImGui::GetColorU32(ImVec4(0.953f, 0.918f, 0.941f, alpha));
+}
+
+ImU32 Sakura::Menu::Ui::MutedColor(float alpha)
+{
+	return ImGui::GetColorU32(ImVec4(0.659f, 0.596f, 0.651f, alpha));
+}
+
+ImU32 Sakura::Menu::Ui::RowLineColor(float alpha)
+{
+	return ImGui::GetColorU32(ImVec4(0.169f, 0.133f, 0.192f, alpha));
+}
+
+ImU32 Sakura::Menu::Ui::BorderColor(float alpha)
+{
+	return ImGui::GetColorU32(ImVec4(0.204f, 0.165f, 0.231f, alpha));
+}
+
+float Sakura::Menu::Ui::RowHeight()
+{
+	return 39.0f;
+}
+
+float Sakura::Menu::Ui::HeadingHeight()
+{
+	return 22.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Collector
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	std::vector<Sakura::Menu::Ui::Item> g_items;
+}
+
+void Sakura::Menu::Ui::BeginPage()
+{
+	g_items.clear();
+}
+
+const std::vector<Sakura::Menu::Ui::Item>& Sakura::Menu::Ui::Items()
+{
+	return g_items;
+}
+
+namespace
+{
+	template <typename T>
+	void PushItem(T&& item)
+	{
+		g_items.push_back(std::forward<T>(item));
+	}
+}
+
+void Sakura::Menu::Ui::Checkbox(const char* label, float* v)
+{
+	Item item;
+	item.type = ItemType::Toggle;
+	item.label = label ? label : "";
+	item.value = v;
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format)
+{
+	Item item;
+	item.type = ItemType::Slider;
+	item.label = label ? label : "";
+	item.value = v;
+	item.min_value = v_min;
+	item.max_value = v_max;
+	item.format = format ? format : "%.0f";
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Combo(const char* label, float* current_item, const char* items_separated_by_zeros)
+{
+	Item item;
+	item.type = ItemType::Combo;
+	item.label = label ? label : "";
+	item.value = current_item;
+	if (items_separated_by_zeros)
+	{
+		const char* p = items_separated_by_zeros;
+		while (*p)
+		{
+			std::string option(p);
+			item.options.push_back(option);
+			p += option.size() + 1;
+		}
+	}
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Button(const char* label, std::function<void()> onClick)
+{
+	Item item;
+	item.type = ItemType::Button;
+	item.label = label ? label : "";
+	item.action = std::move(onClick);
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Keybind(const char* label, float* key, bool menu_key)
+{
+	Item item;
+	item.type = ItemType::Keybind;
+	item.label = label ? label : "";
+	item.key = key;
+	item.menu_key = menu_key;
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Color(const char* label, float* color, float* rainbow, std::function<void()> onChanged)
+{
+	Item item;
+	item.type = ItemType::Color;
+	item.label = label ? label : "";
+	item.value = color;
+	item.rainbow = rainbow;
+	item.on_changed = std::move(onChanged);
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Input(const char* label, char* buf, size_t size, const char* hint)
+{
+	Item item;
+	item.type = ItemType::Input;
+	item.label = label ? label : "";
+	item.input_buf = buf;
+	item.input_size = size;
+	item.hint = hint ? hint : "";
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Custom(std::function<void(const ImVec2& pos, float width)> draw, float height)
+{
+	Item item;
+	item.type = ItemType::Custom;
+	item.custom_draw = std::move(draw);
+	item.height = height;
+	PushItem(std::move(item));
+}
+
+void Sakura::Menu::Ui::Heading(const char* title)
+{
+	Item item;
+	item.type = ItemType::Heading;
+	item.label = title ? title : "";
+	PushItem(std::move(item));
+}
+
+// ---------------------------------------------------------------------------
+// Collector wrappers used by the tab sources
+// ---------------------------------------------------------------------------
+
+bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
+{
+	Sakura::Menu::Ui::Checkbox(label, v);
+	return false;
 }
 
 bool Sakura::Menu::Widgets::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format)
 {
-	return SliderScalar(label, ImGuiDataType_Float, v, &v_min, &v_max, format);
+	Sakura::Menu::Ui::SliderFloat(label, v, v_min, v_max, format);
+	return false;
 }
 
 bool Sakura::Menu::Widgets::SliderInt(const char* label, int* v, int v_min, int v_max, const char* format)
 {
-	return SliderScalar(label, ImGuiDataType_S32, v, &v_min, &v_max, format);
+	return false;
 }
 
-bool Sakura::Menu::Widgets::Button(const char* label, const ImVec2& size_arg, ImGuiButtonFlags flags)
+bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items)
 {
-	if (!Sakura::Menu::FilterMatch(label))
-		return false;
-
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	ImGuiContext& g = *GImGui;
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-
-	ImVec2 pos = window->DC.CursorPos;
-	if ((flags & ImGuiButtonFlags_AlignTextBaseLine) && style.FramePadding.y < window->DC.CurrLineTextBaseOffset) // Try to vertically align buttons that are smaller/have no padding so that text baseline matches (bit hacky, since it shouldn't be a flag)
-		pos.y += window->DC.CurrLineTextBaseOffset - style.FramePadding.y;
-	ImVec2 size = ImGui::CalcItemSize(size_arg, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
-
-	const ImRect bb(pos, { pos.x + size.x, pos.y + size.y });
-	ImGui::ItemSize(size, style.FramePadding.y);
-	if (!ImGui::ItemAdd(bb, id))
-		return false;
-
-	if (window->Flags & ImGuiItemFlags_ButtonRepeat)
-		flags |= ImGuiButtonFlags_Repeat;
-	bool hovered, held;
-	bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, flags);
-
-	static std::map<ImGuiID, float> animations;
-	float& animation = animations[id];
-
-	float step = ImGui::GetIO().DeltaTime * 12.f;
-	if (step > 1.f) step = 1.f;
-	animation += (((hovered || held) ? 1.f : 0.f) - animation) * step;
-
-	const ImVec4 idle = ImVec4(120 / 255.f, 120 / 255.f, 120 / 255.f, 120 / 255.f);
-	const ImVec4 hover = (ImVec4)GetMenuColor(1.f);
-
-	window->DrawList->AddRectFilled(bb.Min, bb.Max, ImGui::GetColorU32(ImLerp(idle, hover, animation)), Sakura::Theme::ButtonRounding);
-
-	if (animation > 0.01f)
-		window->DrawList->AddRect(ImVec2(bb.Min.x - 1, bb.Min.y - 1), ImVec2(bb.Max.x + 1, bb.Max.y + 1),
-			ImGui::GetColorU32(ImVec4(hover.x, hover.y, hover.z, 0.35f * animation)), Sakura::Theme::ButtonRounding + 1.f, 0, 1.f);
-
-	ImGui::RenderTextClipped({ bb.Min.x + style.FramePadding.x, bb.Min.y + style.FramePadding.y }, { bb.Max.x - style.FramePadding.x,  bb.Max.y - style.FramePadding.y }, label, NULL, &label_size, style.ButtonTextAlign, &bb);
-
-	return pressed;
-}
-
-bool Sakura::Menu::Widgets::BeginCombo(const char* label, const char* preview_value, ImGuiComboFlags flags)
-{
-	// Always consume the SetNextWindowSizeConstraint() call in our early return paths
-	ImGuiContext& g = *GImGui;
-	bool has_window_size_constraint = (g.NextWindowData.Flags & ImGuiNextWindowDataFlags_HasSizeConstraint) != 0;
-	g.NextWindowData.Flags &= ~ImGuiNextWindowDataFlags_HasSizeConstraint;
-
-	ImGuiWindow* window = ImGui::GetCurrentWindow();
-	if (window->SkipItems)
-		return false;
-
-	IM_ASSERT((flags & (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)) != (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)); // Can't use both flags together
-
-	const ImGuiStyle& style = g.Style;
-	const ImGuiID id = window->GetID(label);
-
-	const float arrow_size = (flags & ImGuiComboFlags_NoArrowButton) ? 0.0f : ImGui::GetFrameHeight();
-	const ImVec2 label_size = ImGui::CalcTextSize(label, NULL, true);
-	const float expected_w = ImGui::CalcItemWidth();
-	const float w = (flags & ImGuiComboFlags_NoPreview) ? arrow_size : expected_w;
-	const ImRect frame_bb(window->DC.CursorPos, ImVec2(window->DC.CursorPos.x + w, window->DC.CursorPos.y + label_size.y + style.FramePadding.y * 2.0f + 10));
-	const ImRect total_bb(frame_bb.Min, ImVec2(frame_bb.Max.x + label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, frame_bb.Max.y + 0.0f));
-	ImGui::ItemSize(total_bb, style.FramePadding.y);
-	ImGui::ItemAdd(total_bb, id, &frame_bb);
-
-
-	bool hovered, held;
-	bool pressed = ImGui::ButtonBehavior(frame_bb, id, &hovered, &held);
-	bool popup_open = ImGui::IsPopupOpen(label);
-
-
-	const ImRect value_bb(frame_bb.Min, ImVec2(frame_bb.Max.x - arrow_size, frame_bb.Max.y - 0.0f));
-
-	if (!(flags & ImGuiComboFlags_NoArrowButton))
-	{
-		ImGui::RenderArrow(window->DrawList, ImVec2(frame_bb.Max.x - arrow_size + style.FramePadding.y, frame_bb.Min.y + style.FramePadding.y + 10), Sakura::Colors::White(), popup_open ? ImGuiDir_Down : ImGuiDir_Left);
-	}
-
-	float t = popup_open ? 1.0f : 0.0f;
-
-	float ANIM_SPEED = 0.2f;
-	if (g.LastActiveId == g.CurrentWindow->GetID(label))// && g.LastActiveIdTimer < ANIM_SPEED)
-	{
-		float t_anim = ImSaturate(g.LastActiveIdTimer / ANIM_SPEED);
-		t = popup_open ? (t_anim) : (1.0f - t_anim);
-	}
-
-	ImU32 col_bg;
-	ImU32 col_bg2;
-	//ImU32 col_bg3;
-
-	col_bg = ImGui::GetColorU32(ImVec4(cvar.visual_menu_combo_bg_color[0], cvar.visual_menu_combo_bg_color[1], cvar.visual_menu_combo_bg_color[2], 120 / 255.f));
-	col_bg2 = ImGui::GetColorU32((ImVec4)GetMenuColor(0.65f));
-
-	window->DrawList->AddRectFilled({ frame_bb.Min.x, frame_bb.Min.y + 10 }, frame_bb.Max, col_bg, 3.f, 15);
-	if (hovered)
-		window->DrawList->AddRectFilled({ frame_bb.Min.x, frame_bb.Min.y + 10 }, frame_bb.Max, col_bg2, 3.f);
-
-	if (preview_value != NULL && !(flags & ImGuiComboFlags_NoPreview))
-		ImGui::RenderTextClipped({ frame_bb.Min.x + style.FramePadding.x,frame_bb.Min.y + style.FramePadding.y + 10 }, value_bb.Max, preview_value, NULL, NULL, ImVec2(0.0f, 0.0f));
-
-	if (label_size.x > 0)
-		ImGui::RenderText(ImVec2(frame_bb.Min.x, frame_bb.Min.y + style.FramePadding.y - 10), label);
-
-	if ((pressed || g.NavActivateId == id) && !popup_open)
-	{
-		if (window->DC.NavLayerCurrent == 0)
-			window->NavLastIds[0] = id;
-		ImGui::OpenPopupEx(id);
-		popup_open = true;
-	}
-
-	if (!popup_open)
-		return false;
-
-	if (has_window_size_constraint)
-	{
-		g.NextWindowData.Flags |= ImGuiNextWindowDataFlags_HasSizeConstraint;
-		g.NextWindowData.SizeConstraintRect.Min.x = ImMax(g.NextWindowData.SizeConstraintRect.Min.x, w);
-	}
-	else
-	{
-		if ((flags & ImGuiComboFlags_HeightMask_) == 0)
-			flags |= ImGuiComboFlags_HeightRegular;
-		IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiComboFlags_HeightMask_));    // Only one
-		int popup_max_height_in_items = -1;
-		if (flags & ImGuiComboFlags_HeightRegular)     popup_max_height_in_items = 8;
-		else if (flags & ImGuiComboFlags_HeightSmall)  popup_max_height_in_items = 4;
-		else if (flags & ImGuiComboFlags_HeightLarge)  popup_max_height_in_items = 20;
-		ImGui::SetNextWindowSizeConstraints(ImVec2(w, 0.0f), ImVec2(FLT_MAX, Sakura::Menu::Widgets::Helpers::CalcMaxPopupHeightFromItemCount(popup_max_height_in_items)));
-	}
-
-	char name[16];
-	ImFormatString(name, IM_ARRAYSIZE(name), /*##Combo_%02d*/XorStr<0x3F, 13, 0x6EB02304>("\x1C\x63\x02\x2D\x2E\x26\x2A\x19\x62\x78\x7B\x2E" + 0x6EB02304).s, g.BeginPopupStack.Size); // Recycle windows based on depth
-
-	// Peak into expected window size so we can position it
-	if (ImGuiWindow* popup_window = ImGui::FindWindowByName(name))
-		if (popup_window->WasActive)
-		{
-			//ImVec2 size_expected = ImGui::CalcWindowExpectedSize(popup_window);
-			ImVec2 size_expected = ImGui::CalcWindowNextAutoFitSize(popup_window);
-			if (flags & ImGuiComboFlags_PopupAlignLeft)
-				popup_window->AutoPosLastDirection = ImGuiDir_Left;
-			//ImRect r_outer = ImGui::GetWindowAllowedExtentRect(popup_window);
-			ImRect r_outer = ImGui::GetPopupAllowedExtentRect(popup_window);
-			ImVec2 pos = ImGui::FindBestWindowPosForPopupEx(frame_bb.GetBL(), size_expected, &popup_window->AutoPosLastDirection, r_outer, frame_bb, ImGuiPopupPositionPolicy_ComboBox);
-			ImGui::SetNextWindowPos(pos);
-		}
-
-	// We don't use BeginPopupEx() solely because we have a custom name string, which we could make an argument to BeginPopupEx()
-	ImGuiWindowFlags window_flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove;
-
-	// Horizontally align ourselves with the framed text
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(style.FramePadding.x, style.WindowPadding.y));
-	bool ret = ImGui::Begin(name, NULL, window_flags);
-	ImGui::PopStyleVar();
-	if (!ret)
-	{
-		ImGui::EndPopup();
-		IM_ASSERT(0);   // This should never happen as we tested for IsPopupOpen() above
-		return false;
-	}
-	return true;
-}
-
-void Sakura::Menu::Widgets::EndCombo()
-{
-	ImGui::EndPopup();
-}
-
-// Old API, prefer using BeginCombo() nowadays if you can.
-bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, bool (*items_getter)(void*, int, const char**), void* data, int items_count, int popup_max_height_in_items)
-{
-	if (!Sakura::Menu::FilterMatch(label))
-		return false;
-
-	ImGuiContext& g = *GImGui;
-
-	// Call the getter to obtain the preview string which is a parameter to BeginCombo()
-	const char* preview_value = NULL;
-	if (*current_item >= 0 && *current_item < items_count)
-		items_getter(data, *current_item, &preview_value);
-
-	// The old Combo() API exposed "popup_max_height_in_items". The new more general BeginCombo() API doesn't have/need it, but we emulate it here.
-	if (popup_max_height_in_items != -1 && !(g.NextWindowData.Flags & ImGuiNextWindowDataFlags_HasSizeConstraint))
-		ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, Sakura::Menu::Widgets::Helpers::CalcMaxPopupHeightFromItemCount(popup_max_height_in_items)));
-
-	if (!BeginCombo(label, preview_value, ImGuiComboFlags_None))
-		return false;
-
-	ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
-	ImGui::PushStyleColor(ImGuiCol_HeaderHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
-	ImGui::PushStyleColor(ImGuiCol_HeaderActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-	// Display items
-	// FIXME-OPT: Use clipper (but we need to disable it on the appearing frame to make sure our call to SetItemDefaultFocus() is processed)
-	bool value_changed = false;
-	for (int i = 0; i < items_count; i++)
-	{
-		ImGui::PushID((void*)(intptr_t)i);
-		const bool item_selected = (i == *current_item);
-		const char* item_text;
-		if (!items_getter(data, i, &item_text))
-			item_text = "*Unknown item*";
-		if (ImGui::Selectable(item_text, item_selected))
-		{
-			value_changed = true;
-			*current_item = i;
-		}
-		if (item_selected)
-			ImGui::SetItemDefaultFocus();
-		ImGui::PopID();
-	}
-	ImGui::PopStyleColor(3);
-
-	EndCombo();
-	return value_changed;
-}
-
-// Combo box helper allowing to pass an array of strings.
-bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* const items[], int items_count, int height_in_items)
-{
-	ImGui::Dummy(ImVec2(0, 2));
-	const bool value_changed = Combo(label, current_item, Sakura::Menu::Widgets::Helpers::Items_ArrayGetter, (void*)items, items_count, height_in_items);
-	return value_changed;
-}
-
-// Combo box helper allowing to pass all items in a single string literal holding multiple zero-terminated items "item1\0item2\0"
-bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int height_in_items)
-{
-	ImGui::Dummy(ImVec2(0, 2));
-	int items_count = 0;
-	const char* p = items_separated_by_zeros;       // FIXME-OPT: Avoid computing this, or at least only when combo is open
-	while (*p)
-	{
-		p += strlen(p) + 1;
-		items_count++;
-	}
-	bool value_changed = Combo(label, current_item, Sakura::Menu::Widgets::Helpers::Items_SingleStringGetter, (void*)items_separated_by_zeros, items_count, height_in_items);
-	return value_changed;
-}
-
-void Sakura::Menu::Widgets::BeginCard(const char* title)
-{
-	ImDrawList* draw = ImGui::GetWindowDrawList();
-
-	draw->ChannelsSplit(2);
-	draw->ChannelsSetCurrent(1);
-
-	ImGui::BeginGroup();
-
-	ImGui::Dummy(ImVec2(0, 4));
-
-	ImGui::Indent(12);
-
-	ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-	ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)GetMenuColor(1.f));
-	ImGui::TextUnformatted(title);
-	ImGui::PopStyleColor();
-	ImGui::PopFont();
-
-	const ImVec2 linePos = ImGui::GetCursorScreenPos();
-	draw->AddLine(ImVec2(linePos.x, linePos.y + 2), ImVec2(linePos.x + ImGui::GetContentRegionAvail().x - 12, linePos.y + 2),
-		ImGui::GetColorU32(ImVec4(1, 1, 1, 0.08f)));
-
-	ImGui::Dummy(ImVec2(0, 6));
-
-	Sakura::Menu::currentRowWidth = ImGui::GetContentRegionAvail().x - 12;
-
-	ImGui::PushItemWidth(Sakura::Menu::currentRowWidth);
-}
-
-void Sakura::Menu::Widgets::EndCard()
-{
-	ImGui::PopItemWidth();
-
-	ImGui::Dummy(ImVec2(0, 4));
-
-	ImGui::Unindent(12);
-
-	ImGui::EndGroup();
-
-	const ImVec2 min = ImGui::GetItemRectMin();
-	const ImVec2 max = ImGui::GetItemRectMax();
-
-	ImDrawList* draw = ImGui::GetWindowDrawList();
-
-	draw->ChannelsSetCurrent(0);
-	draw->AddRectFilled(min, max, ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.05f)), Sakura::Theme::PanelRounding);
-	draw->ChannelsMerge();
-
-	Sakura::Menu::currentRowWidth = 0.0f;
-
-	ImGui::Dummy(ImVec2(0, 6));
+	Sakura::Menu::Ui::Combo(label, current_item, items_separated_by_zeros);
+	return false;
 }
 
 bool Sakura::Menu::Widgets::ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags)
 {
-	if (!Sakura::Menu::FilterMatch(label))
-		return false;
-
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
 	ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
 	ImGui::PushStyleColor(ImGuiCol_FrameBgActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
 	ImGui::ColorEdit4(label, color, flags);
 	ImGui::PopStyleColor(3);
 	ImGui::SameLine();
-	ImGui::Text(label);
+	ImGui::Text("%s", label);
 	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+void Sakura::Menu::Ui::DrawHeading(const char* title, const ImVec2& pos)
+{
+	if (!title || !title[0])
+		return;
+	ImFont* font = SmallFont();
+	float fs = FontSizeOf(font);
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	dl->AddText(font, fs, ImVec2(pos.x, pos.y + 6.0f + (16.0f - fs) * 0.5f), AccentColor(), title);
+}
+
+void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, float width, RowOptions& opts)
+{
+	if (item.type == ItemType::Custom)
+	{
+		if (item.custom_draw)
+			item.custom_draw(pos, width);
+		return;
+	}
+	if (item.type == ItemType::Heading)
+		return;
+
+	ImGuiWindow* window = ImGui::GetCurrentWindow();
+	if (window->SkipItems)
+		return;
+
+	ImGui::PushFont(RowFont());
+	const float alpha = CurrentAlpha() * ImClamp(opts.alpha, 0.0f, 1.0f);
+	ImDrawList* dl = window->DrawList;
+	const float indent = opts.indent ? 42.0f : 0.0f;
+	const float content_x = pos.x + indent;
+	const float content_w = width - indent;
+	const float center_y = pos.y + kRowContentH * 0.5f;
+	const float bottom_y = pos.y + kRowContentH;
+
+	// summary button geometry
+	float summary_w = 0.0f;
+	float summary_text_w = 0.0f;
+	float summary_x = pos.x + width;
+	if (opts.summary && opts.summary[0])
+	{
+		ImVec2 ssz = MeasureSmall(opts.summary);
+		summary_text_w = ssz.x;
+		summary_w = ssz.x + 4.0f + 7.0f;
+		summary_x = pos.x + width - summary_w;
+	}
+	float main_w = content_w - (summary_w > 0.0f ? summary_w + 12.0f : 0.0f);
+	if (main_w < 40.0f)
+		main_w = ImMax(40.0f, content_w);
+
+	ImGui::PushID(id);
+	const float dt = ImMin(ImGui::GetIO().DeltaTime, 0.05f);
+	ImGuiID row_hover_id = window->GetID("##row_hover_anim");
+
+	bool action_pressed = false;
+	switch (item.type)
+	{
+	case ItemType::Toggle:
+	{
+		ImGui::SetCursorScreenPos(ImVec2(content_x, pos.y));
+		bool pressed = ImGui::InvisibleButton("##row_toggle", ImVec2(main_w, kRowContentH));
+		bool hovered = ImGui::IsItemHovered();
+		if (pressed)
+			*item.value = !(*item.value);
+		float hover_anim = RowHoverAnim(row_hover_id, hovered);
+		if (hover_anim > 0.001f)
+			dl->AddRectFilled(ImVec2(content_x, pos.y), ImVec2(content_x + main_w, bottom_y), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.03f * hover_anim * alpha)), 4.0f);
+
+		const float sw = 30.0f, sh = 16.0f;
+		ImVec2 sp(content_x, pos.y + (kRowContentH - sh) * 0.5f);
+		bool on = *item.value != 0.0f;
+		ToggleAnimState& ta = ToggleAnimMap()[item.value];
+		ta.value = AnimApproach(ta.value, on ? 1.0f : 0.0f, 20.0f);
+		ta.hover = AnimApproach(ta.hover, hovered ? 1.0f : 0.0f, 16.0f);
+		float tv = ta.value;
+		ImVec4 col_off = ThemedColor(cvar.visual_menu_slider_bg_color, alpha);
+		ImVec4 col_on = (ImVec4)Sakura::Menu::GetMenuColor(alpha);
+		col_on.w = alpha;
+		ImVec4 col_track = ImLerp(col_off, col_on, tv);
+		if (ta.hover > 0.001f)
+			col_track = ImLerp(col_track, ImVec4(1, 1, 1, alpha), 0.06f * ta.hover);
+		dl->AddRectFilled(sp, ImVec2(sp.x + sw, sp.y + sh), ImGui::GetColorU32(col_track), 8.0f);
+		float knob_x = ImLerp(sp.x + 2.0f + 6.0f, sp.x + sw - 2.0f - 6.0f, tv);
+		if (tv > 0.01f)
+			dl->AddCircleFilled(ImVec2(knob_x, sp.y + sh * 0.5f), 10.5f, AccentColor(0.14f * tv * alpha), 20);
+		dl->AddCircleFilled(ImVec2(knob_x, sp.y + sh * 0.5f), 6.0f, ImGui::GetColorU32(ImVec4(1, 1, 1, alpha)), 16);
+
+		float label_x = content_x + sw + 12.0f;
+		float label_avail = content_x + main_w - label_x;
+		DrawLabelAndNote(dl, label_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);
+		break;
+	}
+	case ItemType::Slider:
+	{
+		float track_w = 100.0f;
+		if (main_w < 240.0f)
+			track_w = ImMax(56.0f, main_w * 0.40f);
+		const float track_x = content_x + main_w - track_w;
+
+		ImGui::SetCursorScreenPos(ImVec2(track_x, pos.y));
+		ImGui::InvisibleButton("##row_slider", ImVec2(track_w, kRowContentH));
+		bool hovered = ImGui::IsItemHovered();
+		bool active = ImGui::IsItemActive();
+		ImGuiContext& g = *GImGui;
+		bool changed = false;
+		if ((active || (hovered && ImGui::IsMouseClicked(0))) && ImGui::IsMouseDown(0))
+		{
+			float t = ImClamp((g.IO.MousePos.x - track_x) / track_w, 0.0f, 1.0f);
+			float value = item.min_value + t * (item.max_value - item.min_value);
+			if (value != *item.value)
+			{
+				*item.value = value;
+				changed = true;
+			}
+		}
+		if (changed)
+			ImGui::MarkItemEdited(ImGui::GetItemID());
+
+		char value_buf[64] = {};
+		if (!item.format.empty())
+			ImGui::DataTypeFormatString(value_buf, IM_ARRAYSIZE(value_buf), ImGuiDataType_Float, item.value, item.format.c_str());
+		else
+			snprintf(value_buf, sizeof(value_buf), "%.0f", *item.value);
+
+		ImFont* sf = SmallFont();
+		const float sfs = FontSizeOf(sf);
+		const ImVec2 value_sz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, value_buf);
+		const float value_right = track_x - 12.0f;
+		const float label_avail = ImMax(20.0f, value_right - value_sz.x - content_x - 8.0f);
+
+		DrawLabelAndNote(dl, content_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);
+
+		const ImU32 value_col = (hovered || active) ? TextColor(alpha) : MutedColor(alpha);
+		dl->AddText(sf, sfs, ImVec2(value_right - value_sz.x, center_y - value_sz.y * 0.5f), value_col, value_buf);
+
+		float frac = (item.max_value > item.min_value) ? ImClamp((*item.value - item.min_value) / (item.max_value - item.min_value), 0.0f, 1.0f) : 0.0f;
+		ImVec2 track_min(track_x, center_y - 2.0f);
+		ImVec2 track_max(track_x + track_w, center_y + 2.0f);
+		dl->AddRectFilled(track_min, track_max, ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, alpha)), 2.0f);
+		float grab_x = track_min.x + frac * track_w;
+		if (grab_x > track_min.x + 0.5f)
+			dl->AddRectFilled(track_min, ImVec2(grab_x, track_max.y), AccentColor(alpha), 2.0f);
+		float& shv = SliderAnimMap()[item.value];
+		shv = AnimApproach(shv, (hovered || active) ? 1.0f : 0.0f, 18.0f);
+		if (shv > 0.01f)
+			dl->AddCircleFilled(ImVec2(grab_x, center_y), 10.0f, AccentColor(0.16f * shv * alpha), 20);
+		dl->AddCircleFilled(ImVec2(grab_x, center_y), 6.0f + 1.0f * shv, AccentColor(alpha), 20);
+		break;
+	}
+	case ItemType::Combo:
+	{
+		ImGui::SetCursorScreenPos(ImVec2(content_x, pos.y));
+		bool pressed = ImGui::InvisibleButton("##row_combo", ImVec2(main_w, kRowContentH));
+		bool hovered = ImGui::IsItemHovered();
+		float hover_anim = RowHoverAnim(row_hover_id, hovered);
+		if (hover_anim > 0.001f)
+			dl->AddRectFilled(ImVec2(content_x, pos.y), ImVec2(content_x + main_w, bottom_y), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.03f * hover_anim * alpha)), 4.0f);
+
+		std::string value = ComboValueText(item);
+		ImFont* sf = SmallFont();
+		float sfs = FontSizeOf(sf);
+		ImVec2 vsz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, value.c_str());
+		float max_value_w = ImMin(main_w * 0.52f, 220.0f);
+		float value_w = ImMin(vsz.x, ImMax(20.0f, max_value_w));
+		float arrow_w = 12.0f;
+		float value_right = content_x + main_w - arrow_w;
+		float value_left = value_right - value_w;
+		float label_avail = ImMax(24.0f, value_left - content_x - 8.0f);
+		DrawLabelAndNote(dl, content_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);
+
+		ImU32 muted = MutedColor(alpha);
+		float vy = center_y - vsz.y * 0.5f;
+		if (vsz.x <= value_w)
+		{
+			dl->AddText(sf, sfs, ImVec2(value_right - vsz.x, vy), muted, value.c_str());
+		}
+		else
+		{
+			// clip - note: current font is RowFont, so draw clipped small text manually
+			DrawClippedText(dl, sf, ImVec2(value_left, vy), value_w, muted, value.c_str());
+		}
+		DrawArrow(dl, content_x + main_w - 5.0f, center_y, 4.0f, true, muted);
+
+		static float combo_open_anim = 0.0f;
+		if (pressed)
+		{
+			combo_open_anim = 0.0f;
+			ImGui::OpenPopup("##combo_popup");
+		}
+		if (ImGui::IsPopupOpen("##combo_popup"))
+		{
+			combo_open_anim = AnimApproach(combo_open_anim, 1.0f, 22.0f);
+			const float open_ease = EaseOutCubic(combo_open_anim);
+			const float popup_alpha = alpha * (0.2f + 0.8f * combo_open_anim);
+			float popup_w = ImClamp(main_w, 150.0f, 340.0f);
+			ImGui::SetNextWindowPos(ImVec2(content_x, bottom_y + 2.0f + (1.0f - open_ease) * 6.0f), ImGuiCond_Always);
+			ImGui::SetNextWindowSizeConstraints(ImVec2(popup_w, 0.0f), ImVec2(popup_w, 260.0f));
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6, 6));
+			ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 8.0f);
+			ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 1.0f);
+			ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(ThemedColor(cvar.visual_menu_combo_bg_color, 0.99f * popup_alpha)));
+			ImGui::PushStyleColor(ImGuiCol_Border, BorderColor(popup_alpha));
+			ImGui::PushStyleColor(ImGuiCol_Text, TextColor(popup_alpha));
+			if (ImGui::BeginPopup("##combo_popup"))
+			{
+				const int current = (int)(*item.value + 0.5f);
+				float list_h = ImMin((float)item.options.size() * 28.0f, 240.0f);
+				if (list_h < 28.0f)
+					list_h = 28.0f;
+				if (ImGui::BeginChild("##combo_options", ImVec2(0.0f, list_h), false))
+				{
+					float opt_w = ImGui::GetContentRegionAvail().x;
+					for (int i = 0; i < (int)item.options.size(); ++i)
+					{
+						ImGui::PushID(i);
+						bool clicked = ImGui::InvisibleButton("##opt", ImVec2(opt_w, 28.0f));
+						bool opt_hovered = ImGui::IsItemHovered();
+						ImVec2 mn = ImGui::GetItemRectMin();
+						ImVec2 mx = ImGui::GetItemRectMax();
+						ImDrawList* odl = ImGui::GetWindowDrawList();
+						if (i == current)
+							odl->AddRectFilled(mn, mx, ImGui::GetColorU32(ThemedColor(cvar.visual_menu_color_subtab_selected, 0.95f * popup_alpha)), 6.0f);
+						else if (opt_hovered)
+							odl->AddRectFilled(mn, mx, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.05f * popup_alpha)), 6.0f);
+						ImFont* ofont = RowFont();
+						float ofs = FontSizeOf(ofont);
+						ImVec2 osz = ofont->CalcTextSizeA(ofs, FLT_MAX, 0.0f, item.options[i].c_str());
+						DrawClippedText(odl, ofont, ImVec2(mn.x + 8.0f, mn.y + (28.0f - osz.y) * 0.5f), ImMax(20.0f, opt_w - 32.0f), TextColor(popup_alpha), item.options[i].c_str());
+						if (i == current)
+						{
+							const float cxk = mx.x - 14.0f;
+							const float cyk = mn.y + 14.0f;
+							const ImU32 check_col = AccentColor(popup_alpha);
+							odl->AddLine(ImVec2(cxk - 4.0f, cyk), ImVec2(cxk - 1.0f, cyk + 3.0f), check_col, 1.6f);
+							odl->AddLine(ImVec2(cxk - 1.0f, cyk + 3.0f), ImVec2(cxk + 5.0f, cyk - 3.5f), check_col, 1.6f);
+						}
+						if (clicked)
+						{
+							*item.value = (float)i;
+							ImGui::CloseCurrentPopup();
+						}
+						ImGui::PopID();
+					}
+				}
+				ImGui::EndChild();
+				ImGui::EndPopup();
+			}
+			ImGui::PopStyleColor(3);
+			ImGui::PopStyleVar(3);
+		}
+		break;
+	}
+	case ItemType::Button:
+	{
+		ImGui::SetCursorScreenPos(ImVec2(content_x, pos.y));
+		bool pressed = ImGui::InvisibleButton("##row_button", ImVec2(main_w, kRowContentH));
+		bool hovered = ImGui::IsItemHovered();
+		float hover_anim = RowHoverAnim(row_hover_id, hovered);
+		ImGuiID press_id = window->GetID("##row_button_press");
+		float& press_anim = ButtonPressMap()[press_id];
+		if (pressed)
+			press_anim = 1.0f;
+		press_anim = AnimApproach(press_anim, 0.0f, 9.0f);
+		if (hover_anim > 0.001f)
+			dl->AddRectFilled(ImVec2(content_x, pos.y), ImVec2(content_x + main_w, bottom_y), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.035f * hover_anim * alpha)), 4.0f);
+		if (press_anim > 0.001f)
+			dl->AddRectFilled(ImVec2(content_x, pos.y), ImVec2(content_x + main_w, bottom_y), AccentColor(0.18f * press_anim * alpha), 4.0f);
+		const float chev_w = 10.0f;
+		DrawLabelAndNote(dl, content_x, center_y, ImMax(20.0f, main_w - chev_w - 6.0f), item.label.c_str(), opts.note, opts.match);
+		const float chev_x = content_x + main_w - 4.0f + 2.0f * hover_anim;
+		DrawChevron(dl, chev_x, center_y, 4.0f, hovered ? AccentColor(alpha) : MutedColor(alpha), 1.5f);
+		if (pressed)
+			action_pressed = true;
+		break;
+	}
+	case ItemType::Keybind:
+	{
+		float& key = *item.key;
+		static float restore_key = -1.0f;
+		if (item.menu_key)
+		{
+			if (key != -1.0f)
+				restore_key = key;
+			if (key == -1.0f)
+			{
+				for (int i = 0; i < 255; ++i)
+				{
+					if (keysmenu[i])
+					{
+						if (i == K_MOUSE1 || i == K_ESCAPE)
+							break;
+						key = (float)i;
+					}
+				}
+			}
+		}
+		else if (key == -2.0f)
+		{
+			for (int i = 0; i < 255; ++i)
+			{
+				if (keysmenu[i])
+				{
+					if (i == K_ESCAPE || i == cvar.gui_key)
+					{
+						key = -1.0f;
+						break;
+					}
+					key = (float)i;
+				}
+			}
+		}
+
+		ImU32 vcol = MutedColor(alpha);
+		std::string value = KeybindValueText(item, &vcol);
+		ImFont* sf = SmallFont();
+		float sfs = FontSizeOf(sf);
+		ImVec2 vsz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, value.c_str());
+		float max_value_w = ImMin(130.0f, main_w * 0.45f);
+		float value_w = ImMin(vsz.x, max_value_w);
+		float value_right = content_x + main_w;
+		float value_left = value_right - value_w;
+		float label_avail = ImMax(24.0f, value_left - content_x - 10.0f);
+
+		ImGui::SetCursorScreenPos(ImVec2(content_x, pos.y));
+		bool pressed = ImGui::InvisibleButton("##row_key", ImVec2(main_w, kRowContentH));
+		bool hovered = ImGui::IsItemHovered();
+		if (pressed)
+		{
+			if (item.menu_key)
+				key = (key == -1.0f) ? restore_key : -1.0f;
+			else
+				key = (key == -1.0f) ? -2.0f : -1.0f;
+			vcol = MutedColor(alpha);
+			value = KeybindValueText(item, &vcol);
+			vsz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, value.c_str());
+			value_w = ImMin(vsz.x, max_value_w);
+			value_left = value_right - value_w;
+			label_avail = ImMax(24.0f, value_left - content_x - 10.0f);
+		}
+		float hover_anim = RowHoverAnim(row_hover_id, hovered);
+		if (hover_anim > 0.001f)
+			dl->AddRectFilled(ImVec2(content_x, pos.y), ImVec2(content_x + main_w, bottom_y), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.03f * hover_anim * alpha)), 4.0f);
+		DrawLabelAndNote(dl, content_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);
+		float vy = center_y - vsz.y * 0.5f;
+		if (vsz.x <= value_w)
+			dl->AddText(sf, sfs, ImVec2(value_right - vsz.x, vy), vcol, value.c_str());
+		else
+			DrawClippedText(dl, sf, ImVec2(value_left, vy), value_w, vcol, value.c_str());
+		break;
+	}
+	case ItemType::Input:
+	{
+		ImFont* sf = SmallFont();
+		float sfs = FontSizeOf(sf);
+		float input_w = ImMin(200.0f, ImMax(100.0f, main_w * 0.55f));
+		float label_avail = main_w - input_w - 12.0f;
+		DrawLabelAndNote(dl, content_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);
+
+		float input_x = content_x + main_w - input_w;
+		float input_h = 26.0f;
+		ImGui::SetCursorScreenPos(ImVec2(input_x, pos.y + (kRowContentH - input_h) * 0.5f));
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8, 5));
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+		ImVec4 wbase = ThemedColor(cvar.visual_menu_color_widgets, alpha);
+		ImVec4 whole = ImLerp(wbase, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.06f);
+		ImVec4 wactive = ImLerp(wbase, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.10f);
+		whole.w = alpha;
+		wactive.w = alpha;
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, ImGui::GetColorU32(wbase));
+		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImGui::GetColorU32(whole));
+		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImGui::GetColorU32(wactive));
+		ImGui::PushStyleColor(ImGuiCol_Border, BorderColor(alpha));
+		ImGui::PushStyleColor(ImGuiCol_Text, TextColor(alpha));
+		ImGui::PushStyleColor(ImGuiCol_TextDisabled, MutedColor(alpha));
+		ImGui::PushItemWidth(input_w);
+		ImGui::InputTextWithHint("##input_field", item.hint.empty() ? nullptr : item.hint.c_str(), item.input_buf, item.input_size);
+		ImGui::PopItemWidth();
+		ImGui::PopStyleColor(6);
+		ImGui::PopStyleVar(3);
+		break;
+	}
+	case ItemType::Color:
+	{
+		const float swatch_w = 50.0f, swatch_h = 21.0f;
+		const float mini_w = 26.0f, mini_h = 14.0f;
+		float controls_w = swatch_w + (item.rainbow ? (mini_w + 8.0f) : 0.0f);
+		float label_avail = main_w - controls_w - 12.0f;
+		DrawLabelAndNote(dl, content_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);
+
+		float swatch_x = content_x + main_w - swatch_w;
+		float swatch_y = pos.y + (kRowContentH - swatch_h) * 0.5f;
+
+		if (item.rainbow)
+		{
+			float mini_x = swatch_x - 8.0f - mini_w;
+			float mini_y = pos.y + (kRowContentH - mini_h) * 0.5f;
+			ImGui::SetCursorScreenPos(ImVec2(mini_x, mini_y));
+			bool toggled = ImGui::InvisibleButton("##rainbow", ImVec2(mini_w, mini_h));
+			bool hovered = ImGui::IsItemHovered();
+			if (toggled)
+				*item.rainbow = !(*item.rainbow);
+			bool on = *item.rainbow != 0.0f;
+			ImU32 track = on
+				? AccentColor(alpha)
+				: ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, alpha));
+			dl->AddRectFilled(ImVec2(mini_x, mini_y), ImVec2(mini_x + mini_w, mini_y + mini_h), track, mini_h * 0.5f);
+			float kx = on ? mini_x + mini_w - 2.0f - 5.0f : mini_x + 2.0f + 5.0f;
+			dl->AddCircleFilled(ImVec2(kx, mini_y + mini_h * 0.5f), 5.0f, ImGui::GetColorU32(ImVec4(1, 1, 1, alpha)), 12);
+			if (hovered)
+				ImGui::SetTooltip("Rainbow");
+		}
+
+		ImGui::SetCursorScreenPos(ImVec2(swatch_x, swatch_y));
+		ImVec4 col(item.value[0], item.value[1], item.value[2], item.value[3]);
+		ImGui::PushStyleColor(ImGuiCol_Border, BorderColor(alpha));
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+		if (ImGui::ColorButton("##swatch", col, ImGuiColorEditFlags_NoDragDrop | ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_AlphaPreview, ImVec2(swatch_w, swatch_h)))
+			ImGui::OpenPopup("##color_popup");
+		ImGui::PopStyleVar();
+		ImGui::PopStyleColor();
+
+		if (ImGui::IsPopupOpen("##color_popup"))
+		{
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10, 10));
+			ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 10.0f);
+			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 4));
+			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+			ImVec4 pbase = ThemedColor(cvar.visual_menu_color_widgets, alpha);
+			ImVec4 phover = ImLerp(pbase, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.06f);
+			ImVec4 pactive = ImLerp(pbase, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.10f);
+			phover.w = alpha;
+			pactive.w = alpha;
+			ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(ThemedColor(cvar.visual_menu_color_widgets, 0.99f * alpha)));
+			ImGui::PushStyleColor(ImGuiCol_Border, BorderColor(alpha));
+			ImGui::PushStyleColor(ImGuiCol_FrameBg, ImGui::GetColorU32(pbase));
+			ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImGui::GetColorU32(phover));
+			ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImGui::GetColorU32(pactive));
+			ImGui::PushStyleColor(ImGuiCol_Text, TextColor(alpha));
+			if (ImGui::BeginPopup("##color_popup"))
+			{
+				const ImGuiColorEditFlags picker_flags = ImGuiColorEditFlags_NoDragDrop | ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_AlphaBar;
+				if (ImGui::ColorPicker4("##picker", item.value, picker_flags))
+				{
+					if (item.on_changed)
+						item.on_changed();
+				}
+				ImGui::EndPopup();
+			}
+			ImGui::PopStyleColor(6);
+			ImGui::PopStyleVar(4);
+		}
+		break;
+	}
+	default:
+		break;
+	}
+
+	if (summary_w > 0.0f)
+	{
+		ImGuiID sum_anim_id = window->GetID("##row_summary_anim");
+		ImGui::SetCursorScreenPos(ImVec2(summary_x, pos.y));
+		bool sp = ImGui::InvisibleButton("##row_summary", ImVec2(summary_w, kRowContentH));
+		bool sh = ImGui::IsItemHovered();
+		ImU32 scol = sh ? TextColor(alpha) : MutedColor(alpha);
+		ImFont* sf = SmallFont();
+		float sfs = FontSizeOf(sf);
+		ImVec2 ssz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, opts.summary);
+		float ty = center_y - ssz.y * 0.5f;
+		dl->AddText(sf, sfs, ImVec2(summary_x, ty), scol, opts.summary);
+		float& anim = SummaryAnimMap()[sum_anim_id];
+		anim = AnimApproach(anim, opts.summary_open ? 1.0f : 0.0f, 16.0f);
+		DrawRotatedArrow(dl, summary_x + summary_text_w + 4.0f + 3.5f, center_y, 3.5f, 3.14159265f * anim, scol);
+		if (sp)
+			opts.summary_clicked = true;
+	}
+
+	dl->AddLine(ImVec2(pos.x, bottom_y + 0.5f), ImVec2(pos.x + width, bottom_y + 0.5f), RowLineColor(alpha), 1.0f);
+
+	ImGui::PopID();
+	ImGui::PopFont();
+
+	if (action_pressed && item.action)
+		item.action();
 }

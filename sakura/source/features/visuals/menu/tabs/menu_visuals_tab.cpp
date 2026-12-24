@@ -1,65 +1,5 @@
 #include "../../../../client.h"
 
-float playerSplit = 0;
-float localPlayerSplit = 0;
-float worldSplit = 0;
-
-void Sakura::Menu::Tabs::Visuals::Player()
-{
-	if (Sakura::Menu::Widgets::SubSubTab(/*C*/XorStr<0x9D, 2, 0x8DF2BA10>("\xDE" + 0x8DF2BA10).s, /*Esp*/XorStr<0x20, 4, 0xE1D06C51>("\x65\x52\x52" + 0xE1D06C51).s, ImVec2(80, 40), playerSplit == 0 ? true : false))
-		playerSplit = 0;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*K*/XorStr<0x13, 2, 0xD90A84A2>("\x58" + 0xD90A84A2).s, /*Sound esp*/XorStr<0x60, 10, 0xFD00C6EC>("\x33\x0E\x17\x0D\x00\x45\x03\x14\x18" + 0xFD00C6EC).s, ImVec2(80, 40), playerSplit == 1 ? true : false))
-		playerSplit = 1;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*B*/XorStr<0xB4, 2, 0x0FABC5D3>("\xF6" + 0x0FABC5D3).s, /*Chams*/XorStr<0x39, 6, 0x82488EAF>("\x7A\x52\x5A\x51\x4E" + 0x82488EAF).s, ImVec2(80, 40), playerSplit == 2 ? true : false))
-		playerSplit = 2;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*A*/XorStr<0xEE, 2, 0x5B7CBE0B>("\xAF" + 0x5B7CBE0B).s, /*Glow*/XorStr<0x11, 5, 0x06588C88>("\x56\x7E\x7C\x63" + 0x06588C88).s, ImVec2(80, 40), playerSplit == 3 ? true : false))
-		playerSplit = 3;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*H*/XorStr<0x44, 2, 0x8FF4FCBA>("\x0C" + 0x8FF4FCBA).s, /*Light*/XorStr<0x72, 6, 0xC06F61A6>("\x3E\x1A\x13\x1D\x02" + 0xC06F61A6).s, ImVec2(80, 40), playerSplit == 4 ? true : false))
-		playerSplit = 4;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*J*/XorStr<0x35, 2, 0xC48D0C62>("\x7F" + 0xC48D0C62).s, /*Deathmark*/XorStr<0x2B, 10, 0x0C7E5E0E>("\x6F\x49\x4C\x5A\x47\x5D\x50\x40\x58" + 0x0C7E5E0E).s, ImVec2(80, 40), playerSplit == 5 ? true : false))
-		playerSplit = 5;
-
-	ImGui::Spacing();
-
-	switch (static_cast<int>(playerSplit))
-	{
-	case 0:
-		Sakura::Menu::Widgets::BeginCard("Esp");
-		Sakura::Menu::Tabs::Visuals::PlayerEsp();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 1:
-		Sakura::Menu::Widgets::BeginCard("Sound Esp");
-		Sakura::Menu::Tabs::Visuals::PlayerSoundEsp();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 2:
-		Sakura::Menu::Widgets::BeginCard("Chams");
-		Sakura::Menu::Tabs::Visuals::PlayerChams();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 3:
-		Sakura::Menu::Widgets::BeginCard("Glow");
-		Sakura::Menu::Tabs::Visuals::PlayerGlow();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 4:
-		Sakura::Menu::Widgets::BeginCard("Dynamic Light");
-		Sakura::Menu::Tabs::Visuals::PlayerDynamicLight();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 5:
-		Sakura::Menu::Widgets::BeginCard("Death Marks");
-		Sakura::Menu::Tabs::Visuals::DeathMarks();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	}
-}
 
 void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 {
@@ -82,12 +22,12 @@ void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Snaplines Thickness*/XorStr<0x98, 20, 0xDB2F859B>("\xCB\xF7\xFB\xEB\xF0\xF4\xF0\xFA\xD3\x81\xF6\xCB\xCD\xC6\xCD\xC9\xCD\xDA\xD9" + 0xDB2F859B).s, &cvar.visual_lines_thickness, 1.f, 10.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Line of Sight Distance*/XorStr<0x95, 23, 0x0F58B06C>("\xD9\xFF\xF9\xFD\xB9\xF5\xFD\xBC\xCE\xF7\xF8\xC8\xD5\x82\xE7\xCD\xD6\xD2\xC6\xC6\xCA\xCF" + 0x0F58B06C).s, &cvar.visual_line_of_sight_distance, 20.f, 1000.f, "%.0f");
-		Sakura::Menu::Widgets::SliderFloat(/*Box fill opacity*/XorStr<0xBF, 17, 0xF223D5BC>("\xFD\xAF\xB9\xE2\xA5\xAD\xA9\xAA\xE7\xA7\xB9\xAB\xA8\xA5\xB9\xB7" + 0xF223D5BC).s, &cvar.visual_box_fill, 0.f, 100.f, "%.0f%%");
-		
 		Sakura::Menu::Widgets::Combo(
 			/*Box Type*/XorStr<0xD8, 9, 0x2E8DE171>("\x9A\xB6\xA2\xFB\x88\xA4\xAE\xBA" + 0x2E8DE171).s,
 			&cvar.visual_box_type,
 			/*Box\0Corners\0Coal\0*/XorStr<0x44, 18, 0x36C94C71>("\x06\x2A\x3E\x47\x0B\x26\x38\x25\x29\x3F\x3D\x4F\x13\x3E\x33\x3F\x54" + 0x36C94C71).s);
+		Sakura::Menu::Widgets::SliderFloat(/*Box fill opacity*/XorStr<0xBF, 17, 0xF223D5BC>("\xFD\xAF\xB9\xE2\xA5\xAD\xA9\xAA\xE7\xA7\xB9\xAB\xA8\xA5\xB9\xB7" + 0xF223D5BC).s, &cvar.visual_box_fill, 0.f, 100.f, "%.0f%%");
+
 
 		ImGui::PopItemWidth();
 	}
@@ -101,22 +41,22 @@ void Sakura::Menu::Tabs::Visuals::PlayerChams()
 	}
 	{
 		ImGui::PushItemWidth(-1);
-		
-		if (cvar.chams_player_wireframe_mode)
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_player_wireframe_point_size, 1.f, 5.f, "%.1f");
-		else
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_player_wireframe_line_width, 1.f, 5.f, "%.1f");
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/XorStr<0x38, 6, 0x94E296D3>("\x7B\x51\x5B\x56\x4F" + 0x94E296D3).s,
 			&cvar.chams_player,
 			/*Off\0Material\0Texture\0Flat\0*/XorStr<0xA6, 27, 0xCE4DC42F>("\xE9\xC1\xCE\xA9\xE7\xCA\xD8\xC8\xDC\xC6\xD1\xDD\xB2\xE7\xD1\xCD\xC2\xC2\xCA\xDC\xBA\xFD\xD0\xDC\xCA\xBF" + 0xCE4DC42F).s);
-		
+
 		Sakura::Menu::Widgets::Combo(
 			/*Wireframe Type*/XorStr<0x3A, 15, 0xB5E5D73F>("\x6D\x52\x4E\x58\x58\x4D\x21\x2C\x27\x63\x10\x3C\x36\x22" + 0xB5E5D73F).s,
 			&cvar.chams_player_wireframe_mode,
 			/*Lines\0Points\0*/XorStr<0x11, 14, 0x9D8590B9>("\x5D\x7B\x7D\x71\x66\x16\x47\x77\x70\x74\x6F\x6F\x1D" + 0x9D8590B9).s);
-		
+
+		if (cvar.chams_player_wireframe_mode)
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_player_wireframe_point_size, 1.f, 5.f, "%.1f");
+		else
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_player_wireframe_line_width, 1.f, 5.f, "%.1f");
+
 		ImGui::PopItemWidth();
 	}
 }
@@ -163,76 +103,10 @@ void Sakura::Menu::Tabs::Visuals::PlayerSoundEsp()
 	}
 }
 
-void Sakura::Menu::Tabs::Visuals::Local()
-{
-	if (Sakura::Menu::Widgets::SubSubTab(/*B*/XorStr<0x9D, 2, 0xF479ECA5>("\xDF" + 0xF479ECA5).s, /*Character*/XorStr<0x4E, 10, 0x73B93AE3>("\x0D\x27\x31\x23\x33\x30\x20\x30\x24" + 0x73B93AE3).s, ImVec2(65, 40), localPlayerSplit == 0 ? true : false))
-		localPlayerSplit = 0;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*D*/XorStr<0x27, 2, 0x0437AE1F>("\x63" + 0x0437AE1F).s, /*Real position*/XorStr<0xCC, 14, 0x387B8359>("\x9E\xA8\xAF\xA3\xF0\xA1\xBD\xA0\xBD\xA1\xBF\xB8\xB6" + 0x387B8359).s, ImVec2(65, 40), localPlayerSplit == 1 ? true : false))
-		localPlayerSplit = 1;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*E*/XorStr<0x60, 2, 0xEF712333>("\x25" + 0xEF712333).s, /*Weapon*/XorStr<0x91, 7, 0xCF875AB7>("\xC6\xF7\xF2\xE4\xFA\xF8" + 0xCF875AB7).s, ImVec2(65, 40), localPlayerSplit == 2 ? true : false))
-		localPlayerSplit = 2;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*M*/XorStr<0x45, 2, 0x3B801CBB>("\x08" + 0x3B801CBB).s, /*Bullet trace*/XorStr<0xA0, 13, 0x43B5029A>("\xE2\xD4\xCE\xCF\xC1\xD1\x86\xD3\xDA\xC8\xC9\xCE" + 0x43B5029A).s, ImVec2(65, 40), localPlayerSplit == 3 ? true : false))
-		localPlayerSplit = 3;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*O*/XorStr<0xA2, 2, 0x294CA546>("\xED" + 0x294CA546).s, /*Grenade trajectory*/XorStr<0x98, 19, 0xC455DF48>("\xDF\xEB\xFF\xF5\xFD\xF9\xFB\xBF\xD4\xD3\xC3\xC9\xC1\xC6\xD2\xC8\xDA\xD0" + 0xC455DF48).s, ImVec2(65, 40), localPlayerSplit == 4 ? true : false))
-		localPlayerSplit = 4;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*N*/XorStr<0x17, 2, 0x965EB70A>("\x59" + 0x965EB70A).s, /*Anti screenshot*/XorStr<0x0B, 16, 0x476270C1>("\x4A\x62\x79\x67\x2F\x63\x72\x60\x76\x71\x7B\x65\x7F\x77\x6D" + 0x476270C1).s, ImVec2(65, 40), localPlayerSplit == 5 ? true : false))
-		localPlayerSplit = 5;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*L*/XorStr<0x82, 2, 0xE9BBA131>("\xCE" + 0xE9BBA131).s, /*Additions*/XorStr<0x7A, 10, 0xFC236000>("\x3B\x1F\x18\x14\x0A\x16\xEF\xEF\xF1" + 0xFC236000).s, ImVec2(65, 40), localPlayerSplit == 6 ? true : false))
-		localPlayerSplit = 6;
-
-	ImGui::Spacing();
-
-	switch (static_cast<int>(localPlayerSplit))
-	{
-	case 0:
-		Sakura::Menu::Widgets::BeginCard("Character");
-		Sakura::Menu::Tabs::Visuals::LocalCharacter();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 1:
-		Sakura::Menu::Widgets::BeginCard("Real Position");
-		Sakura::Menu::Tabs::Visuals::LocalRealPosition();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 2:
-		Sakura::Menu::Widgets::BeginCard("Weapon");
-		Sakura::Menu::Tabs::Visuals::LocalWeapon();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 3:
-		Sakura::Menu::Widgets::BeginCard("Bullet Trace");
-		Sakura::Menu::Tabs::Visuals::LocalBulletTrace();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 4:
-		Sakura::Menu::Widgets::BeginCard("Grenade Trajectory");
-		Sakura::Menu::Tabs::Visuals::LocalGrenadeTrajectory();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 5:
-		Sakura::Menu::Widgets::BeginCard("Anti Screenshot");
-		Sakura::Menu::Tabs::Visuals::LocalAntiScreenshot();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 6:
-		Sakura::Menu::Widgets::BeginCard("Additions");
-		Sakura::Menu::Tabs::Visuals::LocalAdditions();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	}
-}
-
 void Sakura::Menu::Tabs::Visuals::LocalCharacter()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Light*/XorStr<0x4F, 6, 0x868C92FA>("\x03\x39\x36\x3A\x27" + 0x868C92FA).s, &cvar.visual_lambert_local);
-		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/XorStr<0xBC, 16, 0x8C29C6A1>("\xFF\xD5\xDF\xD2\xB3\xE1\x95\xAA\xB6\xA0\xA0\xB5\xA9\xA4\xAF" + 0x8C29C6A1).s, &cvar.chams_local_wireframe);
 		Sakura::Menu::Widgets::Checkbox(/*Glow*/XorStr<0x0A, 5, 0x5885979E>("\x4D\x67\x63\x7A" + 0x5885979E).s, &cvar.visual_local_glow);
 		Sakura::Menu::Widgets::Checkbox(/*Third person*/XorStr<0x27, 13, 0xC6CD6DD1>("\x73\x40\x40\x58\x4F\x0C\x5D\x4B\x5D\x43\x5E\x5C" + 0xC6CD6DD1).s, &cvar.visual_chase_cam);
 	}
@@ -242,22 +116,23 @@ void Sakura::Menu::Tabs::Visuals::LocalCharacter()
 		Sakura::Menu::Widgets::SliderFloat(/*Glow thickness*/XorStr<0xA0, 15, 0x5370D2F5>("\xE7\xCD\xCD\xD4\x84\xD1\xCE\xCE\xCB\xC2\xC4\xCE\xDF\xDE" + 0x5370D2F5).s, &cvar.visual_local_glow_thickness, 4.f, 64.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Third person Back*/XorStr<0x0F, 18, 0x8F5B31DA>("\x5B\x78\x78\x60\x77\x34\x65\x73\x65\x6B\x76\x74\x3B\x5E\x7C\x7D\x74" + 0x8F5B31DA).s, &cvar.visual_chase_back, 25.f, 125.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Third person Up*/XorStr<0xE9, 16, 0xD5255C85>("\xBD\x82\x82\x9E\x89\xCE\x9F\x95\x83\x81\x9C\x9A\xD5\xA3\x87" + 0xD5255C85).s, &cvar.visual_chase_up, 0.f, 100.f, "%.0f");
-		
-		if (cvar.chams_local_wireframe_mode)
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_local_wireframe_point_size, 1.f, 5.f, "%.0f");
-		else
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_local_wireframe_line_width, 1.f, 5.f, "%.0f");
+		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/XorStr<0xBC, 16, 0x8C29C6A1>("\xFF\xD5\xDF\xD2\xB3\xE1\x95\xAA\xB6\xA0\xA0\xB5\xA9\xA4\xAF" + 0x8C29C6A1).s, &cvar.chams_local_wireframe);
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/XorStr<0x8C, 6, 0x83AE6DD1>("\xCF\xE5\xEF\xE2\xE3" + 0x83AE6DD1).s,
 			&cvar.chams_local,
 			/*Off\0Material\0Texture\0Flat\0*/XorStr<0xE0, 27, 0x12B9B5E4>("\xAF\x87\x84\xE3\xA9\x84\x92\x82\x9A\x80\x8B\x87\xEC\xB9\x8B\x97\x84\x84\x80\x96\xF4\xB3\x9A\x96\x8C\xF9" + 0x12B9B5E4).s);
-		
+
 		Sakura::Menu::Widgets::Combo(
 			/*Chams Wireframe Mode*/XorStr<0x42, 21, 0xD6BD60A4>("\x01\x2B\x25\x28\x35\x67\x1F\x20\x38\x2E\x2A\x3F\x2F\x22\x35\x71\x1F\x3C\x30\x30" + 0xD6BD60A4).s,
 			&cvar.chams_local_wireframe_mode,
 			/*Lines\0Points\0*/XorStr<0x0B, 14, 0x6BE72393>("\x47\x65\x63\x6B\x7C\x10\x41\x7D\x7A\x7A\x61\x65\x17" + 0x6BE72393).s);
-		
+
+		if (cvar.chams_local_wireframe_mode)
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_local_wireframe_point_size, 1.f, 5.f, "%.0f");
+		else
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_local_wireframe_line_width, 1.f, 5.f, "%.0f");
+
 		ImGui::PopItemWidth();
 	}
 }
@@ -271,22 +146,22 @@ void Sakura::Menu::Tabs::Visuals::LocalRealPosition()
 	}
 	{
 		ImGui::PushItemWidth(-1);
-		
-		if (cvar.visual_fakelag_history_local_wireframe_mode)
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.visual_fakelag_history_local_wireframe_point_size, 1.f, 5.f, "%.1f");
-		else
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.visual_fakelag_history_local_wireframe_line_width, 1.f, 5.f, "%.1f");
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/XorStr<0x0C, 6, 0x7D8CFF9A>("\x4F\x65\x6F\x62\x63" + 0x7D8CFF9A).s,
 			&cvar.visual_fakelag_history_local_chams,
 			/*Off\0Material\0Texture\0Flat\0*/XorStr<0x28, 27, 0x536E7622>("\x67\x4F\x4C\x2B\x61\x4C\x5A\x4A\x42\x58\x53\x5F\x34\x61\x53\x4F\x4C\x4C\x48\x5E\x3C\x7B\x52\x5E\x34\x41" + 0x536E7622).s);
-		
+
 		Sakura::Menu::Widgets::Combo(
 			/*Wireframe Type*/XorStr<0x29, 15, 0x3B775FD8>("\x7E\x43\x59\x49\x4B\x5C\x4E\x5D\x54\x12\x67\x4D\x45\x53" + 0x3B775FD8).s,
 			&cvar.visual_fakelag_history_local_wireframe_mode,
 			/*Lines\0Points\0*/XorStr<0x4F, 14, 0xEABD3895>("\x03\x39\x3F\x37\x20\x54\x05\x39\x3E\x36\x2D\x29\x5B" + 0xEABD3895).s);
-		
+
+		if (cvar.visual_fakelag_history_local_wireframe_mode)
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.visual_fakelag_history_local_wireframe_point_size, 1.f, 5.f, "%.1f");
+		else
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.visual_fakelag_history_local_wireframe_line_width, 1.f, 5.f, "%.1f");
+
 		ImGui::PopItemWidth();
 	}
 }
@@ -295,7 +170,6 @@ void Sakura::Menu::Tabs::Visuals::LocalWeapon()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Light*/XorStr<0xDE, 6, 0x4BF5EC0A>("\x92\xB6\x87\x89\x96" + 0x4BF5EC0A).s, &cvar.visual_lambert_viewmodel);
-		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/XorStr<0xC0, 16, 0xD8820FFE>("\x83\xA9\xA3\xAE\xB7\xE5\x91\xAE\xBA\xAC\xAC\xB9\xAD\xA0\xAB" + 0xD8820FFE).s, &cvar.chams_view_model_wireframe);
 		Sakura::Menu::Widgets::Checkbox(/*Glow*/XorStr<0x23, 5, 0x3193B743>("\x64\x48\x4A\x51" + 0x3193B743).s, &cvar.visual_viewmodel_glow);
 		Sakura::Menu::Widgets::Checkbox(/*HitBox*/XorStr<0xE8, 7, 0xBA112B65>("\xA0\x80\x9E\xA9\x83\x95" + 0xBA112B65).s, &cvar.skeleton_view_model_hitbox);
 		Sakura::Menu::Widgets::Checkbox(/*No animation*/XorStr<0xED, 13, 0xFA014232>("\xA3\x81\xCF\x91\x9F\x9B\x9E\x95\x81\x9F\x98\x96" + 0xFA014232).s, &cvar.visual_weapon_noanim);
@@ -304,22 +178,23 @@ void Sakura::Menu::Tabs::Visuals::LocalWeapon()
 		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Field of View*/XorStr<0x24, 14, 0xC200355D>("\x62\x4C\x43\x4B\x4C\x09\x45\x4D\x0C\x7B\x47\x4A\x47" + 0xC200355D).s, &cvar.visual_viewmodel_fov, 0, 50, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Glow Thickness*/XorStr<0x37, 15, 0x678F377D>("\x70\x54\x56\x4D\x1B\x68\x55\x57\x5C\x2B\x2F\x27\x30\x37" + 0x678F377D).s, &cvar.visual_viewmodel_glow_thickness, 1, 8, "%.0f");
-		
-		if (cvar.chams_view_model_wireframe_mode)
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_view_model_wireframe_point_size, 1.f, 5.f, "%.1f");
-		else
-			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_view_model_wireframe_line_width, 1.f, 5.f, "%.1f");
+		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/XorStr<0xC0, 16, 0xD8820FFE>("\x83\xA9\xA3\xAE\xB7\xE5\x91\xAE\xBA\xAC\xAC\xB9\xAD\xA0\xAB" + 0xD8820FFE).s, &cvar.chams_view_model_wireframe);
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/XorStr<0xB6, 6, 0xDFE5A85D>("\xF5\xDF\xD9\xD4\xC9" + 0xDFE5A85D).s,
 			&cvar.chams_view_model,
 			/*Off\0Material\0Texture\0Flat\0*/XorStr<0x4F, 27, 0x4C1796A1>("\x00\x36\x37\x52\x1E\x35\x21\x33\x25\x31\x38\x36\x5B\x08\x38\x26\x2B\x15\x13\x07\x63\x22\x09\x07\x13\x68" + 0x4C1796A1).s);
-		
+
 		Sakura::Menu::Widgets::Combo(
 			/*Chams Wireframe Type*/XorStr<0xD7, 21, 0xE60496C3>("\x94\xB0\xB8\xB7\xA8\xFC\x8A\xB7\xAD\x85\x87\x90\x82\x89\x80\xC6\xB3\x91\x99\x8F" + 0xE60496C3).s,
 			&cvar.chams_view_model_wireframe_mode,
 			/*Lines\0Points\0*/XorStr<0x82, 14, 0xD6B8DED0>("\xCE\xEA\xEA\xE0\xF5\x87\xD8\xE6\xE3\xE5\xF8\xFE\x8E" + 0xD6B8DED0).s);
-		
+
+		if (cvar.chams_view_model_wireframe_mode)
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_view_model_wireframe_point_size, 1.f, 5.f, "%.1f");
+		else
+			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_view_model_wireframe_line_width, 1.f, 5.f, "%.1f");
+
 		ImGui::PopItemWidth();
 	}
 }
@@ -410,47 +285,6 @@ void Sakura::Menu::Tabs::Visuals::Radar()
 	}
 }
 
-void Sakura::Menu::Tabs::Visuals::World()
-{
-	if (Sakura::Menu::Widgets::SubSubTab(/*F*/XorStr<0x22, 2, 0xDFF871FD>("\x64" + 0xDFF871FD).s, /*Esp*/XorStr<0x47, 4, 0x0066CF65>("\x02\x3B\x39" + 0x0066CF65).s, ImVec2(120, 40), worldSplit == 0 ? true : false))
-		worldSplit = 0;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*H*/XorStr<0xCB, 2, 0x2D002853>("\x83" + 0x2D002853).s, /*Light*/XorStr<0x0D, 6, 0x6B189047>("\x41\x67\x68\x78\x65" + 0x6B189047).s, ImVec2(120, 40), worldSplit == 1 ? true : false))
-		worldSplit = 1;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*I*/XorStr<0xB5, 2, 0xFD24B45D>("\xFC" + 0xFD24B45D).s, /*Chams*/XorStr<0xA4, 6, 0xE5D538EF>("\xE7\xCD\xC7\xCA\xDB" + 0xE5D538EF).s, ImVec2(120, 40), worldSplit == 2 ? true : false))
-		worldSplit = 2;
-	ImGui::SameLine();
-	if (Sakura::Menu::Widgets::SubSubTab(/*G*/XorStr<0x2D, 2, 0xFBD0C83D>("\x6A" + 0xFBD0C83D).s, /*Map*/XorStr<0xE2, 4, 0x2CF9E085>("\xAF\x82\x94" + 0x2CF9E085).s, ImVec2(120, 40), worldSplit == 3 ? true : false))
-		worldSplit = 3;
-
-	ImGui::Spacing();
-
-	switch (static_cast<int>(worldSplit))
-	{
-	case 0:
-		Sakura::Menu::Widgets::BeginCard("Esp");
-		Sakura::Menu::Tabs::Visuals::WorldEsp();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 1:
-		Sakura::Menu::Widgets::BeginCard("Light");
-		Sakura::Menu::Tabs::Visuals::WorldLight();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 2:
-		Sakura::Menu::Widgets::BeginCard("Chams");
-		Sakura::Menu::Tabs::Visuals::WorldChams();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	case 3:
-		Sakura::Menu::Widgets::BeginCard("Map");
-		Sakura::Menu::Tabs::Visuals::WorldMap();
-		Sakura::Menu::Widgets::EndCard();
-		break;
-	}
-}
-
 void Sakura::Menu::Tabs::Visuals::WorldEsp()
 {
 	{
@@ -463,13 +297,13 @@ void Sakura::Menu::Tabs::Visuals::WorldEsp()
 	{
 		ImGui::PushItemWidth(-1);
 
-		Sakura::Menu::Widgets::SliderFloat(/*Box fill opacity*/XorStr<0xCC, 17, 0x409BC2C3>("\x8E\xA2\xB6\xEF\xB6\xB8\xBE\xBF\xF4\xBA\xA6\xB6\xBB\xB0\xAE\xA2" + 0x409BC2C3).s, &cvar.visual_box_world_fill, 0.f, 100.f, "%.0f%%");
-
 		Sakura::Menu::Widgets::Combo(
 			/*Box Type*/XorStr<0x1E, 9, 0x85C72A5B>("\x5C\x70\x58\x01\x76\x5A\x54\x40" + 0x85C72A5B).s,
 			&cvar.visual_box_world_type,
 			/*Box\0Corners\0Coal\0*/XorStr<0x27, 18, 0x50D035EF>("\x65\x47\x51\x2A\x68\x43\x5F\x40\x4A\x42\x42\x32\x70\x5B\x54\x5A\x37" + 0x50D035EF).s);
-		
+		Sakura::Menu::Widgets::SliderFloat(/*Box fill opacity*/XorStr<0xCC, 17, 0x409BC2C3>("\x8E\xA2\xB6\xEF\xB6\xB8\xBE\xBF\xF4\xBA\xA6\xB6\xBB\xB0\xAE\xA2" + 0x409BC2C3).s, &cvar.visual_box_world_fill, 0.f, 100.f, "%.0f%%");
+
+
 		ImGui::PopItemWidth();
 	}
 }
@@ -493,21 +327,21 @@ void Sakura::Menu::Tabs::Visuals::WorldChams()
 	{
 		ImGui::PushItemWidth(-1);
 
+		Sakura::Menu::Widgets::Combo(
+			/*Chams*/XorStr<0xDB, 6, 0xA544FA6B>("\x98\xB4\xBC\xB3\xAC" + 0xA544FA6B).s,
+			&cvar.chams_world,
+			/*Off\0Material\0Texture\0Flat\0*/XorStr<0x9B, 27, 0xA866CFA7>("\xD4\xFA\xFB\x9E\xD2\xC1\xD5\xC7\xD1\xCD\xC4\xCA\xA7\xFC\xCC\xD2\xDF\xD9\xDF\xCB\xAF\xF6\xDD\xD3\xC7\xB4" + 0xA866CFA7).s);
+
+		Sakura::Menu::Widgets::Combo(
+			/*Chams Wireframe Type*/XorStr<0x5C, 21, 0x14850FAC>("\x1F\x35\x3F\x32\x13\x41\x35\x0A\x16\x00\x00\x15\x09\x04\x0F\x4B\x38\x14\x1E\x0A" + 0x14850FAC).s,
+			&cvar.chams_world_wireframe_mode,
+			/*Lines\0Points\0*/XorStr<0xE8, 14, 0x295798AC>("\xA4\x80\x84\x8E\x9F\xED\xBE\x80\x99\x9F\x86\x80\xF4" + 0x295798AC).s);
+
 		if (cvar.chams_world_wireframe_mode)
 			Sakura::Menu::Widgets::SliderFloat(/*Wireframe point size*/XorStr<0xCE, 21, 0x1F241978>("\x99\xA6\xA2\xB4\xB4\xA1\xB5\xB8\xB3\xF7\xA8\xB6\xB3\xB5\xA8\xFD\xAD\xB6\x9A\x84" + 0x1F241978).s, &cvar.chams_world_wireframe_point_size, 1.f, 5.f, "%.1f");
 		else
 			Sakura::Menu::Widgets::SliderFloat(/*Wireframe line width*/XorStr<0xA2, 21, 0xBBA95C48>("\xF5\xCA\xD6\xC0\xC0\xD5\xC9\xC4\xCF\x8B\xC0\xC4\xC0\xCA\x90\xC6\xDB\xD7\xC0\xDD" + 0xBBA95C48).s, &cvar.chams_world_wireframe_line_width, 1.f, 5.f, "%.1f");
 
-		Sakura::Menu::Widgets::Combo(
-			/*Chams*/XorStr<0xDB, 6, 0xA544FA6B>("\x98\xB4\xBC\xB3\xAC" + 0xA544FA6B).s,
-			&cvar.chams_world,
-			/*Off\0Material\0Texture\0Flat\0*/XorStr<0x9B, 27, 0xA866CFA7>("\xD4\xFA\xFB\x9E\xD2\xC1\xD5\xC7\xD1\xCD\xC4\xCA\xA7\xFC\xCC\xD2\xDF\xD9\xDF\xCB\xAF\xF6\xDD\xD3\xC7\xB4" + 0xA866CFA7).s);
-		
-		Sakura::Menu::Widgets::Combo(
-			/*Chams Wireframe Type*/XorStr<0x5C, 21, 0x14850FAC>("\x1F\x35\x3F\x32\x13\x41\x35\x0A\x16\x00\x00\x15\x09\x04\x0F\x4B\x38\x14\x1E\x0A" + 0x14850FAC).s,
-			&cvar.chams_world_wireframe_mode,
-			/*Lines\0Points\0*/XorStr<0xE8, 14, 0x295798AC>("\xA4\x80\x84\x8E\x9F\xED\xBE\x80\x99\x9F\x86\x80\xF4" + 0x295798AC).s);
-		
 		ImGui::PopItemWidth();
 	}
 }
@@ -555,8 +389,8 @@ void Sakura::Menu::Tabs::Visuals::Skins()
 		Sakura::Menu::Widgets::Checkbox(/*Chicken*/XorStr<0x24, 8, 0x45C96D8E>("\x67\x4D\x4F\x44\x43\x4C\x44" + 0x45C96D8E).s, &cvar.visual_skins_chicken);
 	}
 	{
-		if (Sakura::Menu::Widgets::Button(/*Reload Textures*/XorStr<0xFE, 16, 0x6BC39523>("\xAC\x9A\x6C\x6E\x63\x67\x24\x51\x63\x7F\x7C\x7C\x78\x6E\x7F" + 0x6BC39523).s, { ImGui::GetWindowSize().x - 6, 0 })) loadtexturemodel = true;
-		if (Sakura::Menu::Widgets::Button(/*Reload Sky Texture*/XorStr<0xA1, 19, 0x6272A992>("\xF3\xC7\xCF\xCB\xC4\xC2\x87\xFB\xC2\xD3\x8B\xF8\xC8\xD6\xDB\xC5\xC3\xD7" + 0x6272A992).s, { ImGui::GetWindowSize().x - 6, 0 })) Sakura::Sky::skyTextureLoaded = false;
+		Sakura::Menu::Ui::Button(/*Reload Textures*/XorStr<0xFE, 16, 0x6BC39523>("\xAC\x9A\x6C\x6E\x63\x67\x24\x51\x63\x7F\x7C\x7C\x78\x6E\x7F" + 0x6BC39523).s, [] { loadtexturemodel = true; });
+		Sakura::Menu::Ui::Button(/*Reload Sky Texture*/XorStr<0xA1, 19, 0x6272A992>("\xF3\xC7\xCF\xCB\xC4\xC2\x87\xFB\xC2\xD3\x8B\xF8\xC8\xD6\xDB\xC5\xC3\xD7" + 0x6272A992).s, [] { Sakura::Sky::skyTextureLoaded = false; });
 	}
 }
 
@@ -587,12 +421,12 @@ void Sakura::Menu::Tabs::Visuals::Other()
 	}
 	{
 		ImGui::PushItemWidth(-1);
-		
+
 		Sakura::Menu::Widgets::Combo(
 			/*Raining type*/XorStr<0xCA, 13, 0x369755BD>("\x98\xAA\xA5\xA3\xA7\xA1\xB7\xF1\xA6\xAA\xA4\xB0" + 0x369755BD).s,
 			&cvar.visual_menu_raining_type,
 			/*Snow\0Rain\0*/XorStr<0x90, 11, 0xE89A5E33>("\xC3\xFF\xFD\xE4\x94\xC7\xF7\xFE\xF6\x99" + 0xE89A5E33).s);
-		
+
 		Sakura::Menu::Widgets::SliderFloat(/*Raining count*/XorStr<0xD6, 14, 0xD5088BAB>("\x84\xB6\xB1\xB7\xB3\xB5\xBB\xFD\xBD\xB0\x95\x8F\x96" + 0xD5088BAB).s, &cvar.visual_menu_raining_count, 25.f, 500.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Raining speed multipler*/XorStr<0x70,24,0x43E1E724>("\x22\x10\x1B\x1D\x1D\x1B\x11\x57\x0B\x09\x1F\x1E\x18\x5D\x13\x0A\xEC\xF5\xEB\xF3\xE8\xE0\xF4"+0x43E1E724).s, &cvar.visual_menu_raining_speed_multipler, 0.3f, 3.0f, "%.1f*");
 		Sakura::Menu::Widgets::SliderFloat(/*Menu background opacity*/XorStr<0x47, 24, 0x8458E315>("\x0A\x2D\x27\x3F\x6B\x2E\x2C\x2D\x24\x37\x23\x3D\x26\x3A\x31\x76\x38\x28\x38\x39\x32\x28\x24" + 0x8458E315).s, &cvar.visual_menu_bg_opacity, 0.1, 0.5, "%.4f");

@@ -35,6 +35,41 @@ void Sakura::FOVS::Aimbot()
 	}
 }
 
+void Sakura::FOVS::PerfectSilent()
+{
+	if (!Sakura::Player::Local::IsAlive() || !IsCurWeaponGun() || !Sakura::ScreenShot::IsVisuals() || cvar.rage_active)
+		return;
+
+	const auto& weapon = cvar.legit[g_Local.weapon.m_iWeaponID];
+
+	if (!weapon.active || !weapon.perfect_silent_enable || !weapon.perfect_silent_draw_fov)
+		return;
+
+	const float x = ImGui::GetIO().DisplaySize.x / 2.0f;
+	const float y = ImGui::GetIO().DisplaySize.y / 2.0f;
+
+	static double radius[Sakura::Animation::max_count], change_timestamp;
+
+	float current_radius = tanf(DEG2RAD(weapon.perfect_silent_fov) * 0.5f) / tanf(DEG2RAD(g_Local.iFOV) * 0.5f) * ImGui::GetIO().DisplaySize.x;
+
+	if (current_radius < 4.0f)
+		current_radius = 4.0f;
+
+	Sakura::Animation::Calculate(radius, change_timestamp, current_radius, 250.f, 0.2);
+
+	const float r = static_cast<float>(radius[Sakura::Animation::calculated]);
+	const float color_a = cvar.visual_draw_fov_color[3];
+
+	for (float angle = 0.f; angle < r; ++angle)
+	{
+		const float opacity = (0.28f * color_a) / r * angle;
+
+		ImGui::GetCurrentWindow()->DrawList->AddCircle({ IM_ROUND(x), IM_ROUND(y) }, angle, ImColor(cvar.visual_draw_fov_color[0], cvar.visual_draw_fov_color[1], cvar.visual_draw_fov_color[2], opacity), 100);
+	}
+
+	ImGui::GetCurrentWindow()->DrawList->AddCircle({ IM_ROUND(x), IM_ROUND(y) }, r, ImColor(cvar.visual_draw_fov_color[0], cvar.visual_draw_fov_color[1], cvar.visual_draw_fov_color[2], color_a), 100);
+}
+
 void Sakura::FOVS::Spread()
 {
 	if (!cvar.rage_active)

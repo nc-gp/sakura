@@ -68,6 +68,7 @@ void DrawFullScreenWindow()
 		DrawCrossHair();
 		Sakura::Scope::Draw();
 		Sakura::FOVS::Aimbot();
+		Sakura::FOVS::PerfectSilent();
 		Sakura::FOVS::Spread();
 
 		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);

@@ -89,8 +89,66 @@ bool Sakura::Lua::Game::CreateVisibleEntity(const int entityType, const int enti
 void Sakura::Lua::Game::CreateBeamPoint(Vector start, Vector end, const ImColor color, const float life, const float width, const float amplitude, const float speed, const int startFrame, const float framerate)
 {
 	int beamindex = g_Engine.pEventAPI->EV_FindModelIndex("sprites/laserbeam.spr");
+	if (beamindex <= 0)
+		return;
 
-	g_Engine.pEfxAPI->R_BeamPoints(start, end, beamindex, life, width, amplitude, color.Value.w, speed, startFrame, framerate, color.Value.x, color.Value.y, color.Value.z);
+	// Very short lifetimes (the old default was 0.001s) expire before the
+	// next frame is rendered when called from Lua render callbacks.
+	float beamLife = life;
+	if (beamLife < 0.05f)
+		beamLife = 0.05f;
+
+	float beamWidth = width;
+	if (beamWidth <= 0.0f)
+		beamWidth = 1.0f;
+
+	g_Engine.pEfxAPI->R_BeamPoints(start, end, beamindex, beamLife, beamWidth, amplitude, color.Value.w, speed, startFrame, framerate, color.Value.x, color.Value.y, color.Value.z);
+}
+
+int Sakura::Lua::Game::CreateBeamPointLua(lua_State* L)
+{
+	const int argc = lua_gettop(L);
+
+	if (argc < 2)
+		return luaL_error(L, "Game.CreateBeamPoint expects at least a start and end vector");
+
+	if (!luabridge::Stack<Vector>::isInstance(L, 1) || !luabridge::Stack<Vector>::isInstance(L, 2))
+		return luaL_error(L, "Game.CreateBeamPoint: start and end must be Vector objects");
+
+	Vector start = luabridge::Stack<Vector>::get(L, 1);
+	Vector end = luabridge::Stack<Vector>::get(L, 2);
+
+	ImColor color(255, 255, 255, 255);
+	if (argc >= 3 && !lua_isnil(L, 3))
+	{
+		if (!luabridge::Stack<ImColor>::isInstance(L, 3))
+			return luaL_error(L, "Game.CreateBeamPoint: color must be an ImColor object");
+		color = luabridge::Stack<ImColor>::get(L, 3);
+	}
+
+	auto opt_number = [&](const int index, const float fallback) -> float
+	{
+		if (argc >= index && !lua_isnil(L, index))
+			return static_cast<float>(luaL_checknumber(L, index));
+		return fallback;
+	};
+
+	auto opt_int = [&](const int index, const int fallback) -> int
+	{
+		if (argc >= index && !lua_isnil(L, index))
+			return static_cast<int>(luaL_checkinteger(L, index));
+		return fallback;
+	};
+
+	const float life = opt_number(4, 0.1f);
+	const float width = opt_number(5, 1.0f);
+	const float amplitude = opt_number(6, 0.0f);
+	const float speed = opt_number(7, 2.0f);
+	const int startFrame = opt_int(8, 0);
+	const float framerate = opt_number(9, 0.0f);
+
+	CreateBeamPoint(start, end, color, life, width, amplitude, speed, startFrame, framerate);
+	return 0;
 }
 
 bool Sakura::Lua::Game::WorldToScreen(Vector& in)
@@ -719,7 +777,7 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction(/*GetTime*/XorStr<0x12, 8, 0x51884B6A>("\x55\x76\x60\x41\x7F\x7A\x7D" + 0x51884B6A).s, &Sakura::Lua::Game::GetTime)
 			.addFunction(/*GetClientTime*/XorStr<0xB1, 14, 0x137E8E86>("\xF6\xD7\xC7\xF7\xD9\xDF\xD2\xD6\xCD\xEE\xD2\xD1\xD8" + 0x137E8E86).s, &Sakura::Lua::Game::GetClientTime)
 			.addFunction(/*CreateVisibleEntity*/XorStr<0x9A, 20, 0xC6888DB0>("\xD9\xE9\xF9\xFC\xEA\xFA\xF6\xC8\xD1\xCA\xC6\xC9\xC3\xE2\xC6\xDD\xC3\xDF\xD5" + 0xC6888DB0).s, &Sakura::Lua::Game::CreateVisibleEntity)
-			.addFunction(/*CreateBeamPoint*/XorStr<0x7A, 16, 0x8F44EF3C>("\x39\x09\x19\x1C\x0A\x1A\xC2\xE4\xE3\xEE\xD4\xEA\xEF\xE9\xFC" + 0x8F44EF3C).s, &Sakura::Lua::Game::CreateBeamPoint)
+			.addCFunction(/*CreateBeamPoint*/XorStr<0x7A, 16, 0x8F44EF3C>("\x39\x09\x19\x1C\x0A\x1A\xC2\xE4\xE3\xEE\xD4\xEA\xEF\xE9\xFC" + 0x8F44EF3C).s, &Sakura::Lua::Game::CreateBeamPointLua)
 			.addFunction(/*ChangeNextSoundVolume*/XorStr<0xEC, 22, 0x8E2E4CC1>("\xAF\x85\x8F\x81\x97\x94\xBC\x96\x8C\x81\xA5\x98\x8D\x97\x9E\xAD\x93\x91\x8B\x92\x65" + 0x8E2E4CC1).s, &Sakura::Lua::DynamicSound::ChangeNextSoundVolume)
 
 			.addFunction(/*GetCommandString*/XorStr<0x9F, 17, 0x0E8E3F45>("\xD8\xC5\xD5\xE1\xCC\xC9\xC8\xC7\xC9\xCC\xFA\xDE\xD9\xC5\xC3\xC9" + 0x0E8E3F45).s, &Sakura::Lua::Game::GetCommandString)

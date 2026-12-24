@@ -6,5 +6,6 @@ namespace Sakura
 	{
 		void Aimbot();
 		void Spread();
+		void PerfectSilent();
 	};
 };

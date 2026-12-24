@@ -1,5 +1,28 @@
 #include "../../../client.h"
 
+#include <set>
+#include <unordered_map>
+#include <cctype>
+
+namespace Ui = Sakura::Menu::Ui;
+
+static float AnimApproach(float current, float target, float speed)
+{
+	const float dt = ImMin(ImGui::GetIO().DeltaTime, 0.05f);
+	const float k = 1.0f - expf(-speed * dt);
+	float v = current + (target - current) * k;
+	if (fabsf(target - v) < 0.0006f)
+		v = target;
+	return v;
+}
+
+static float EaseOutCubic(float t)
+{
+	t = ImClamp(t, 0.0f, 1.0f);
+	float u = 1.0f - t;
+	return 1.0f - u * u * u;
+}
+
 int Sakura::Menu::currentAlphaFade;
 int Sakura::Menu::itemWidth = 245;
 int tab = 0;
@@ -21,43 +44,28 @@ ImFont* Sakura::Menu::Fonts::weaponsFont = nullptr;
 char nickname[32];
 char chatspam[128];
 
-char Sakura::Menu::menuSearch[64];
-char Sakura::Menu::selectedCategoryName[64];
-float Sakura::Menu::currentRowWidth = 0.0f;
+static int g_visual_sub = 0;
+static int g_color_sub = 0;
+static char g_search[128] = {};
+static std::set<std::string> g_open_keys;
+static std::unordered_map<std::string, float> g_open_anim;
 
-static char LowerChar(const char ch)
+static float GroupOpenAnim(const std::string& key, const bool open)
 {
-	return (ch >= 'A' && ch <= 'Z') ? (char)(ch - 'A' + 'a') : ch;
+	float& value = g_open_anim[key];
+	value = AnimApproach(value, open ? 1.0f : 0.0f, 16.0f);
+	return value;
 }
 
-bool Sakura::Menu::FilterMatch(const char* label)
+static ImU32 UiColor(const float* rgb, const float alpha)
 {
-	if (!menuSearch[0] || !label)
-		return true;
-
-	std::string visible = label;
-	const size_t hidden = visible.find("##");
-
-	if (hidden != std::string::npos)
-		visible = visible.substr(0, hidden);
-
-	if (visible.empty())
-		return false;
-
-	for (auto& ch : visible)
-		ch = LowerChar(ch);
-
-	std::string needle;
-
-	for (const char* it = menuSearch; *it; ++it)
-		needle += LowerChar(*it);
-
-	return visible.find(needle) != std::string::npos;
+	return ImGui::GetColorU32(ImVec4(rgb[0], rgb[1], rgb[2], alpha));
 }
 
-constexpr int MAX_RANDOM_TEXTS = 15;
-int perviousTextIndex = -1;
-char text[64];
+static ImVec4 UiColorVec(const float* rgb, const float alpha)
+{
+	return ImVec4(rgb[0], rgb[1], rgb[2], alpha);
+}
 
 ImColor Sakura::Menu::GetMenuColor(float alpha)
 {
@@ -65,36 +73,6 @@ ImColor Sakura::Menu::GetMenuColor(float alpha)
 		return ImColor(color_blue, color_green, color_red, alpha);
 
 	return ImColor(cvar.visual_menu_color[0], cvar.visual_menu_color[1], cvar.visual_menu_color[2], alpha);
-}
-
-const char* getRandomText()
-{
-	if (perviousTextIndex >= 0)
-		return text;
-
-	perviousTextIndex = rand() % MAX_RANDOM_TEXTS;
-
-	switch (perviousTextIndex)
-	{
-	case 0: sprintf(text, /*What's up?*/XorStr<0xF9, 11, 0x1C441265>("\xAE\x92\x9A\x88\xDA\x8D\xDF\x75\x71\x3D" + 0x1C441265).s); break;
-	case 1: sprintf(text, /*Nice one!*/XorStr<0xB9, 10, 0x3FB9EF51>("\xF7\xD3\xD8\xD9\x9D\xD1\xD1\xA5\xE0" + 0x3FB9EF51).s); break;
-	case 2: sprintf(text, /*Error found.*/XorStr<0x55, 13, 0x13CCD2CC>("\x10\x24\x25\x37\x2B\x7A\x3D\x33\x28\x30\x3B\x4E" + 0x13CCD2CC).s); break;
-	case 3: sprintf(text, /*Feeling down :(*/XorStr<0xE9, 16, 0x6B37C31B>("\xAF\x8F\x8E\x80\x84\x80\x88\xD0\x95\x9D\x84\x9A\xD5\xCC\xDF" + 0x6B37C31B).s); break;
-	case 4: sprintf(text, /*Looking back is a good idea.*/XorStr<0x35, 29, 0xAB321096>("\x79\x59\x58\x53\x50\x54\x5C\x1C\x5F\x5F\x5C\x2B\x61\x2B\x30\x64\x24\x66\x20\x27\x26\x2E\x6B\x25\x29\x2B\x2E\x7E" + 0xAB321096).s); break;
-	case 5: sprintf(text, /*That was a mistake.*/XorStr<0x47, 20, 0x833FB605>("\x13\x20\x28\x3E\x6B\x3B\x2C\x3D\x6F\x31\x71\x3F\x3A\x27\x21\x37\x3C\x3D\x77" + 0x833FB605).s); break;
-	case 6: sprintf(text, /*Feeling lucky?*/XorStr<0x8A, 15, 0x2FFEDC26>("\xCC\xEE\xE9\xE1\xE7\xE1\xF7\xB1\xFE\xE6\xF7\xFE\xEF\xA8" + 0x2FFEDC26).s); break;
-	case 7: sprintf(text, /*Keep it up!*/XorStr<0xA2, 12, 0x0B619C17>("\xE9\xC6\xC1\xD5\x86\xCE\xDC\x89\xDF\xDB\x8D" + 0x0B619C17).s); break;
-	case 8: sprintf(text, /*Success awaits.*/XorStr<0x24, 16, 0x045E8347>("\x77\x50\x45\x44\x4D\x5A\x59\x0B\x4D\x5A\x4F\x46\x44\x42\x1C" + 0x045E8347).s); break;
-	case 9: sprintf(text, /*Welcome back!*/XorStr<0x54, 14, 0xECB000A6>("\x03\x30\x3A\x34\x37\x34\x3F\x7B\x3E\x3C\x3D\x34\x41" + 0xECB000A6).s); break;
-	case 10: sprintf(text, /*Sending love <3*/XorStr<0xAE, 16, 0x22DF9EAE>("\xFD\xCA\xDE\xD5\xDB\xDD\xD3\x95\xDA\xD8\xCE\xDC\x9A\x87\x8F" + 0x22DF9EAE).s); break;
-	case 11: sprintf(text, /*Backtracking is key.*/XorStr<0xE3, 21, 0xD56E4389>("\xA1\x85\x86\x8D\x93\x9A\x88\x89\x80\x85\x83\x89\xCF\x99\x82\xD2\x98\x91\x8C\xD8" + 0xD56E4389).s); break;
-	case 12: sprintf(text, /*Config updated.*/XorStr<0xF1, 16, 0x146A8965>("\xB2\x9D\x9D\x92\x9C\x91\xD7\x8D\x89\x9E\x9A\x88\x98\x9A\xD1" + 0x146A8965).s); break;
-	case 13: sprintf(text, /*Ready to roll?*/XorStr<0x6D, 15, 0x29556B48>("\x3F\x0B\x0E\x14\x08\x52\x07\x1B\x55\x04\x18\x14\x15\x45" + 0x29556B48).s); break;
-	case 14: sprintf(text, /*So intriguing!*/XorStr<0x18, 15, 0x8790E5AB>("\x4B\x76\x3A\x72\x72\x69\x6C\x76\x47\x54\x4B\x4D\x43\x04" + 0x8790E5AB).s); break;
-	case 15: sprintf(text, /*Hilarious!*/XorStr<0x21, 11, 0xB4B8BD11>("\x69\x4B\x4F\x45\x57\x4F\x48\x5D\x5A\x0B" + 0xB4B8BD11).s); break;
-	}
-
-	return text;
 }
 
 char* KeyEventChar(int Key)
@@ -233,7 +211,7 @@ void Sakura::Menu::HudKeyBind(float& key, const char* keyname, ImVec2 size, bool
 	}
 	else
 	{
-		if (Sakura::Menu::Widgets::Button(str, size))
+		if (ImGui::Button(str, size))
 		{
 			if (key == -1)
 				key = -2;
@@ -267,7 +245,7 @@ void Sakura::Menu::HudMenuBind(float& key)
 	{
 		ImGui::Text(/*Menu Key*/XorStr<0x56, 9, 0x2215152F>("\x1B\x32\x36\x2C\x7A\x10\x39\x24" + 0x2215152F).s);
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 0.3f, 1.0f));
-		if(Sakura::Menu::Widgets::Button(/*[Press key]*/XorStr<0xF2, 12, 0x42CD80D7>("\xA9\xA3\x86\x90\x85\x84\xD8\x92\x9F\x82\xA1" + 0x42CD80D7).s, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
+		if(ImGui::Button(/*[Press key]*/XorStr<0xF2, 12, 0x42CD80D7>("\xA9\xA3\x86\x90\x85\x84\xD8\x92\x9F\x82\xA1" + 0x42CD80D7).s, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
 			clicked = true;
 		ImGui::PopStyleColor();
 	}
@@ -277,7 +255,7 @@ void Sakura::Menu::HudMenuBind(float& key)
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.4f, 1.0f, 0.4f, 1.0f));
 		char str[256];
 		sprintf(str, /*[%s]*/XorStr<0x4A, 5, 0x7D8BC00E>("\x11\x6E\x3F\x10" + 0x7D8BC00E).s, KeyEventChar(key));
-		if (Sakura::Menu::Widgets::Button(str, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
+		if (ImGui::Button(str, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
 			clicked = true;
 		ImGui::PopStyleColor();
 	}
@@ -348,600 +326,1532 @@ void CheckSubSection(float& global, float& sub)
 	if (global == 5 && sub > 4) sub = 4;
 }
 
-void DrawCategoryButtons()
+static std::vector<std::string> PageLabels(int section)
 {
-	ImGui::Spacing();
-	ImGui::Spacing();
-
-	switch (tab)
+	std::vector<std::string> v;
+	switch (section)
 	{
 	case 0:
-		if (Sakura::Menu::Widgets::SubTab(/*Aimbot*/XorStr<0x47, 7, 0x68C0C7BA>("\x06\x21\x24\x28\x24\x38" + 0x68C0C7BA).s, ImVec2(150, 25), ragebottab == 0 ? true : false))
-			ragebottab = 0;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Anti Aim*/XorStr<0x77, 9, 0xC9FE72E0>("\x36\x16\x0D\x13\x5B\x3D\x14\x13" + 0xC9FE72E0).s, ImVec2(150, 25), ragebottab == 1 ? true : false))
-			ragebottab = 1;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Fake Lag*/XorStr<0x2C,9,0xDCD958A0>("\x6A\x4C\x45\x4A\x10\x7D\x53\x54"+0xDCD958A0).s, ImVec2(150, 25), ragebottab == 2 ? true : false))
-			ragebottab = 2;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Speedhack*/XorStr<0x13, 10, 0x5277386C>("\x40\x64\x70\x73\x73\x70\x78\x79\x70" + 0x5277386C).s, ImVec2(150, 25), ragebottab == 3 ? true : false))
-			ragebottab = 3;
+		v.push_back(/*Aimbot*/XorStr<0x47, 7, 0x68C0C7BA>("\x06\x21\x24\x28\x24\x38" + 0x68C0C7BA).s);
+		v.push_back(/*Anti Aim*/XorStr<0x77, 9, 0xC9FE72E0>("\x36\x16\x0D\x13\x5B\x3D\x14\x13" + 0xC9FE72E0).s);
+		v.push_back(/*Fake Lag*/XorStr<0x2C,9,0xDCD958A0>("\x6A\x4C\x45\x4A\x10\x7D\x53\x54"+0xDCD958A0).s);
+		v.push_back(/*Speedhack*/XorStr<0x13, 10, 0x5277386C>("\x40\x64\x70\x73\x73\x70\x78\x79\x70" + 0x5277386C).s);
 		break;
 	case 1:
-		if (Sakura::Menu::Widgets::SubTab(/*Aimbot*/XorStr<0x5A, 7, 0x7C571BB6>("\x1B\x32\x31\x3F\x31\x2B" + 0x7C571BB6).s, ImVec2(150, 25), legitbottab == 0 ? true : false))
-			legitbottab = 0;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Triggerbot*/XorStr<0x0F, 11, 0x26F86A38>("\x5B\x62\x78\x75\x74\x71\x67\x74\x78\x6C" + 0x26F86A38).s, ImVec2(150, 25), legitbottab == 1 ? true : false))
-			legitbottab = 1;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Perfect Silent*/XorStr<0x7D, 15, 0xEFE97515>("\x2D\x1B\x0D\xE6\xE4\xE1\xF7\xA4\xD6\xEF\xEB\xED\xE7\xFE" + 0xEFE97515).s, ImVec2(150, 25), legitbottab == 2 ? true : false))
-			legitbottab = 2;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Recoil*/XorStr<0xB3, 7, 0x2BFB339E>("\xE1\xD1\xD6\xD9\xDE\xD4" + 0x2BFB339E).s, ImVec2(150, 25), legitbottab == 3 ? true : false))
-			legitbottab = 3;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Knifebot*/XorStr<0xD0, 9, 0x4B190BD1>("\x9B\xBF\xBB\xB5\xB1\xB7\xB9\xA3" + 0x4B190BD1).s, ImVec2(150, 25), legitbottab == 4 ? true : false))
-			legitbottab = 4;
+		v.push_back(/*Aimbot*/XorStr<0x47, 7, 0x68C0C7BA>("\x06\x21\x24\x28\x24\x38" + 0x68C0C7BA).s);
+		v.push_back(/*Triggerbot*/XorStr<0x0F, 11, 0x26F86A38>("\x5B\x62\x78\x75\x74\x71\x67\x74\x78\x6C" + 0x26F86A38).s);
+		v.push_back(/*Perfect Silent*/XorStr<0x7D, 15, 0xEFE97515>("\x2D\x1B\x0D\xE6\xE4\xE1\xF7\xA4\xD6\xEF\xEB\xED\xE7\xFE" + 0xEFE97515).s);
+		v.push_back(/*Recoil*/XorStr<0xB3, 7, 0x2BFB339E>("\xE1\xD1\xD6\xD9\xDE\xD4" + 0x2BFB339E).s);
+		v.push_back(/*Knifebot*/XorStr<0xD0, 9, 0x4B190BD1>("\x9B\xBF\xBB\xB5\xB1\xB7\xB9\xA3" + 0x4B190BD1).s);
 		break;
 	case 2:
-		if (Sakura::Menu::Widgets::SubTab(/*Player*/XorStr<0x73, 7, 0x401FCABE>("\x23\x18\x14\x0F\x12\x0A" + 0x401FCABE).s, ImVec2(150, 25), visualstab == 0 ? true : false))
-			visualstab = 0;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Local*/XorStr<0x14, 6, 0x94C33886>("\x58\x7A\x75\x76\x74" + 0x94C33886).s, ImVec2(150, 25), visualstab == 1 ? true : false))
-			visualstab = 1;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*World*/XorStr<0x31, 6, 0x49BAEB00>("\x66\x5D\x41\x58\x51" + 0x49BAEB00).s, ImVec2(150, 25), visualstab == 2 ? true : false))
-			visualstab = 2;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Radar*/XorStr<0xB1, 6, 0xB39A2D33>("\xE3\xD3\xD7\xD5\xC7" + 0xB39A2D33).s, ImVec2(150, 25), visualstab == 3 ? true : false))
-			visualstab = 3;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Skins*/XorStr<0x92, 6, 0x481899D7>("\xC1\xF8\xFD\xFB\xE5" + 0x481899D7).s, ImVec2(150, 25), visualstab == 4 ? true : false))
-			visualstab = 4;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Removals*/XorStr<0xA8, 9, 0x05010633>("\xFA\xCC\xC7\xC4\xDA\xCC\xC2\xDC" + 0x05010633).s, ImVec2(150, 25), visualstab == 5 ? true : false))
-			visualstab = 5;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Sound*/XorStr<0xB7, 6, 0xB37B6E61>("\xE4\xD7\xCC\xD4\xDF" + 0xB37B6E61).s, ImVec2(150, 25), visualstab == 6 ? true : false))
-			visualstab = 6;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Menu*/XorStr<0x3A, 5, 0xAAEE34F2>("\x77\x5E\x52\x48" + 0xAAEE34F2).s, ImVec2(150, 25), visualstab == 7 ? true : false))
-			visualstab = 7;
+		v.push_back(/*Player*/XorStr<0x73, 7, 0x401FCABE>("\x23\x18\x14\x0F\x12\x0A" + 0x401FCABE).s);
+		v.push_back(/*Local*/XorStr<0x14, 6, 0x94C33886>("\x58\x7A\x75\x76\x74" + 0x94C33886).s);
+		v.push_back(/*World*/XorStr<0x31, 6, 0x49BAEB00>("\x66\x5D\x41\x58\x51" + 0x49BAEB00).s);
+		v.push_back(/*Radar*/XorStr<0xB1, 6, 0xB39A2D33>("\xE3\xD3\xD7\xD5\xC7" + 0xB39A2D33).s);
+		v.push_back(/*Skins*/XorStr<0x92, 6, 0x481899D7>("\xC1\xF8\xFD\xFB\xE5" + 0x481899D7).s);
+		v.push_back(/*Removals*/XorStr<0xA8, 9, 0x05010633>("\xFA\xCC\xC7\xC4\xDA\xCC\xC2\xDC" + 0x05010633).s);
+		v.push_back(/*Sound*/XorStr<0xB7, 6, 0xB37B6E61>("\xE4\xD7\xCC\xD4\xDF" + 0xB37B6E61).s);
+		v.push_back(/*Menu*/XorStr<0x3A, 5, 0xAAEE34F2>("\x77\x5E\x52\x48" + 0xAAEE34F2).s);
 		break;
 	case 3:
-		if (Sakura::Menu::Widgets::SubTab(/*HNS*/XorStr<0xAE, 4, 0xD61C59C6>("\xE6\xE1\xE3" + 0xD61C59C6).s, ImVec2(150, 25), misctab == 0 ? true : false))
-			misctab = 0;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Keybindings*/XorStr<0xDB, 12, 0x9DC793B5>("\x90\xB9\xA4\xBC\xB6\x8E\x85\x8B\x8D\x83\x96" + 0x9DC793B5).s, ImVec2(150, 25), misctab == 1 ? true : false))
-			misctab = 1;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Player List*/XorStr<0x7D, 12, 0x9BE9C82C>("\x2D\x12\x1E\xF9\xE4\xF0\xA3\xC8\xEC\xF5\xF3" + 0x9BE9C82C).s, ImVec2(150, 25), misctab == 2 ? true : false))
-			misctab = 2;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Backtrack*/XorStr<0x4F, 10, 0x184CC124>("\x0D\x31\x32\x39\x27\x26\x34\x35\x3C" + 0x184CC124).s, ImVec2(150, 25), misctab == 3 ? true : false))
-			misctab = 3;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Anti AFK*/XorStr<0x9D, 9, 0x24E0E5B1>("\xDC\xF0\xEB\xC9\x81\xE3\xE5\xEF" + 0x24E0E5B1).s, ImVec2(150, 25), misctab == 4 ? true : false))
-			misctab = 4;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*SID Changer*/XorStr<0x5A, 12, 0x6783DE5A>("\x09\x12\x18\x7D\x1D\x37\x01\x0F\x05\x06\x16" + 0x6783DE5A).s, ImVec2(150, 25), misctab == 5 ? true : false))
-			misctab = 5;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Route*/XorStr<0xDC, 6, 0x779C08FC>("\x8E\xB2\xAB\xAB\x85" + 0x779C08FC).s, ImVec2(150, 25), misctab == 6 ? true : false))
-			misctab = 6;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Notifications*/XorStr<0x83, 14, 0x55ED0DA5>("\xCD\xEB\xF1\xEF\xE1\xE1\xEA\xEB\xFF\xE5\xE2\xE0\xFC" + 0x55ED0DA5).s, ImVec2(150, 25), misctab == 7 ? true : false))
-			misctab = 7;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Name Stealer*/XorStr<0x6F, 13, 0x654059D0>("\x21\x11\x1C\x17\x53\x27\x01\x13\x16\x14\x1C\x08" + 0x654059D0).s, ImVec2(150, 25), misctab == 8 ? true : false))
-			misctab = 8;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Chat spammer*/XorStr<0x4E, 13, 0xA7689533>("\x0D\x27\x31\x25\x72\x20\x24\x34\x3B\x3A\x3D\x2B" + 0xA7689533).s, ImVec2(150, 25), misctab == 9 ? true : false))
-			misctab = 9;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Config*/XorStr<0xF0, 7, 0x5A2FD6CC>("\xB3\x9E\x9C\x95\x9D\x92" + 0x5A2FD6CC).s, ImVec2(150, 25), misctab == 10 ? true : false))
-			misctab = 10;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Info*/XorStr<0x81, 5, 0xC7F5B620>("\xC8\xEC\xE5\xEB" + 0xC7F5B620).s, ImVec2(150, 25), misctab == 11 ? true : false))
-			misctab = 11;
+		v.push_back("Movement");
+		v.push_back("Keys");
+		v.push_back("Players");
+		v.push_back("Network");
+		v.push_back("Route");
+		v.push_back("Alerts");
+		v.push_back("Config");
 		break;
 	case 4:
-		if (Sakura::Menu::Widgets::SubTab(/*Player*/XorStr<0x5A, 7, 0x66A92CE7>("\x0A\x37\x3D\x24\x3B\x2D" + 0x66A92CE7).s, ImVec2(150, 25), colorstab == 0 ? true : false))
-			colorstab = 0;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Local*/XorStr<0x5D, 6, 0x466B0D2F>("\x11\x31\x3C\x01\x0D" + 0x466B0D2F).s, ImVec2(150, 25), colorstab == 1 ? true : false))
-			colorstab = 1;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*World*/XorStr<0x39, 6, 0x5038EE1A>("\x6E\x55\x49\x50\x59" + 0x5038EE1A).s, ImVec2(150, 25), colorstab == 2 ? true : false))
-			colorstab = 2;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Route*/XorStr<0x92, 6, 0x1B5E4198>("\xC0\xFC\xE1\xE1\xF3" + 0x1B5E4198).s, ImVec2(150, 25), colorstab == 3 ? true : false))
-			colorstab = 3;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Notification*/XorStr<0x24, 13, 0x575A7563>("\x6A\x4A\x52\x4E\x4E\x40\x49\x4A\x58\x44\x41\x41" + 0x575A7563).s, ImVec2(150, 25), colorstab == 4 ? true : false))
-			colorstab = 4;
-
-		ImGui::Spacing();
-
-		if (Sakura::Menu::Widgets::SubTab(/*Menu*/XorStr<0x28, 5, 0x065EA3AD>("\x65\x4C\x44\x5E" + 0x065EA3AD).s, ImVec2(150, 25), colorstab == 5 ? true : false))
-			colorstab = 5;
+		v.push_back(/*Player*/XorStr<0x73, 7, 0x401FCABE>("\x23\x18\x14\x0F\x12\x0A" + 0x401FCABE).s);
+		v.push_back(/*Local*/XorStr<0x14, 6, 0x94C33886>("\x58\x7A\x75\x76\x74" + 0x94C33886).s);
+		v.push_back(/*World*/XorStr<0x31, 6, 0x49BAEB00>("\x66\x5D\x41\x58\x51" + 0x49BAEB00).s);
+		v.push_back(/*Route*/XorStr<0xDC, 6, 0x779C08FC>("\x8E\xB2\xAB\xAB\x85" + 0x779C08FC).s);
+		v.push_back(/*Notification*/XorStr<0x24, 13, 0x575A7563>("\x6A\x4A\x52\x4E\x4E\x40\x49\x4A\x58\x44\x41\x41" + 0x575A7563).s);
+		v.push_back(/*Menu*/XorStr<0x3A, 5, 0xAAEE34F2>("\x77\x5E\x52\x48" + 0xAAEE34F2).s);
 		break;
+	}
+	return v;
+}
+
+static std::vector<std::string> LegacyMiscLabels()
+{
+	std::vector<std::string> v;
+		v.push_back(/*HNS*/XorStr<0xAE, 4, 0xD61C59C6>("\xE6\xE1\xE3" + 0xD61C59C6).s);
+		v.push_back(/*Keybindings*/XorStr<0xDB, 12, 0x9DC793B5>("\x90\xB9\xA4\xBC\xB6\x8E\x85\x8B\x8D\x83\x96" + 0x9DC793B5).s);
+		v.push_back(/*Player List*/XorStr<0x7D, 12, 0x9BE9C82C>("\x2D\x12\x1E\xF9\xE4\xF0\xA3\xC8\xEC\xF5\xF3" + 0x9BE9C82C).s);
+		v.push_back(/*Backtrack*/XorStr<0x4F, 10, 0x184CC124>("\x0D\x31\x32\x39\x27\x26\x34\x35\x3C" + 0x184CC124).s);
+		v.push_back(/*Anti AFK*/XorStr<0x9D, 9, 0x24E0E5B1>("\xDC\xF0\xEB\xC9\x81\xE3\xE5\xEF" + 0x24E0E5B1).s);
+		v.push_back(/*SID Changer*/XorStr<0x5A, 12, 0x6783DE5A>("\x09\x12\x18\x7D\x1D\x37\x01\x0F\x05\x06\x16" + 0x6783DE5A).s);
+		v.push_back(/*Route*/XorStr<0xDC, 6, 0x779C08FC>("\x8E\xB2\xAB\xAB\x85" + 0x779C08FC).s);
+		v.push_back(/*Notifications*/XorStr<0x83, 14, 0x55ED0DA5>("\xCD\xEB\xF1\xEF\xE1\xE1\xEA\xEB\xFF\xE5\xE2\xE0\xFC" + 0x55ED0DA5).s);
+		v.push_back(/*Name Stealer*/XorStr<0x6F, 13, 0x654059D0>("\x21\x11\x1C\x17\x53\x27\x01\x13\x16\x14\x1C\x08" + 0x654059D0).s);
+		v.push_back(/*Chat spammer*/XorStr<0x4E, 13, 0xA7689533>("\x0D\x27\x31\x25\x72\x20\x24\x34\x3B\x3A\x3D\x2B" + 0xA7689533).s);
+		v.push_back(/*Config*/XorStr<0xF0, 7, 0x5A2FD6CC>("\xB3\x9E\x9C\x95\x9D\x92" + 0x5A2FD6CC).s);
+		v.push_back(/*Info*/XorStr<0x81, 5, 0xC7F5B620>("\xC8\xEC\xE5\xEB" + 0xC7F5B620).s);
+	return v;
+}
+
+static std::vector<std::string> SubTabLabelsFor(int section, int page)
+{
+	std::vector<std::string> v;
+	if (section == 2 && page == 0)
+	{
+		v.push_back(XorStr<0x20, 4, 0xE1D06C51>("\x65\x52\x52" + 0xE1D06C51).s);
+		v.push_back(XorStr<0x60, 10, 0xFD00C6EC>("\x33\x0E\x17\x0D\x00\x45\x03\x14\x18" + 0xFD00C6EC).s);
+		v.push_back(XorStr<0x39, 6, 0x82488EAF>("\x7A\x52\x5A\x51\x4E" + 0x82488EAF).s);
+		v.push_back(XorStr<0x11, 5, 0x06588C88>("\x56\x7E\x7C\x63" + 0x06588C88).s);
+		v.push_back(XorStr<0x72, 6, 0xC06F61A6>("\x3E\x1A\x13\x1D\x02" + 0xC06F61A6).s);
+		v.push_back(XorStr<0x2B, 10, 0x0C7E5E0E>("\x6F\x49\x4C\x5A\x47\x5D\x50\x40\x58" + 0x0C7E5E0E).s);
+		return v;
+	}
+	if (section == 2 && page == 1)
+	{
+		v.push_back(XorStr<0x4E, 10, 0x73B93AE3>("\x0D\x27\x31\x23\x33\x30\x20\x30\x24" + 0x73B93AE3).s);
+		v.push_back(XorStr<0xCC, 14, 0x387B8359>("\x9E\xA8\xAF\xA3\xF0\xA1\xBD\xA0\xBD\xA1\xBF\xB8\xB6" + 0x387B8359).s);
+		v.push_back(XorStr<0x91, 7, 0xCF875AB7>("\xC6\xF7\xF2\xE4\xFA\xF8" + 0xCF875AB7).s);
+		v.push_back(XorStr<0xA0, 13, 0x43B5029A>("\xE2\xD4\xCE\xCF\xC1\xD1\x86\xD3\xDA\xC8\xC9\xCE" + 0x43B5029A).s);
+		v.push_back(XorStr<0x98, 19, 0xC455DF48>("\xDF\xEB\xFF\xF5\xFD\xF9\xFB\xBF\xD4\xD3\xC3\xC9\xC1\xC6\xD2\xC8\xDA\xD0" + 0xC455DF48).s);
+		v.push_back(XorStr<0x0B, 16, 0x476270C1>("\x4A\x62\x79\x67\x2F\x63\x72\x60\x76\x71\x7B\x65\x7F\x77\x6D" + 0x476270C1).s);
+		v.push_back(XorStr<0x7A, 10, 0xFC236000>("\x3B\x1F\x18\x14\x0A\x16\xEF\xEF\xF1" + 0xFC236000).s);
+		return v;
+	}
+	if (section == 2 && page == 2)
+	{
+		v.push_back(XorStr<0x47, 4, 0x0066CF65>("\x02\x3B\x39" + 0x0066CF65).s);
+		v.push_back(XorStr<0x0D, 6, 0x6B189047>("\x41\x67\x68\x78\x65" + 0x6B189047).s);
+		v.push_back(XorStr<0xA4, 6, 0xE5D538EF>("\xE7\xCD\xC7\xCA\xDB" + 0xE5D538EF).s);
+		v.push_back(XorStr<0xE2, 4, 0x2CF9E085>("\xAF\x82\x94" + 0x2CF9E085).s);
+		return v;
+	}
+	if (section == 4 && page == 0)
+	{
+		v.push_back(XorStr<0x20, 4, 0xE1D06C51>("\x65\x52\x52" + 0xE1D06C51).s);
+		v.push_back(XorStr<0x60, 10, 0xFD00C6EC>("\x33\x0E\x17\x0D\x00\x45\x03\x14\x18" + 0xFD00C6EC).s);
+		v.push_back(XorStr<0x39, 6, 0x82488EAF>("\x7A\x52\x5A\x51\x4E" + 0x82488EAF).s);
+		v.push_back(XorStr<0x11, 5, 0x06588C88>("\x56\x7E\x7C\x63" + 0x06588C88).s);
+		v.push_back(XorStr<0x72, 6, 0xC06F61A6>("\x3E\x1A\x13\x1D\x02" + 0xC06F61A6).s);
+		v.push_back(XorStr<0x2B, 10, 0x0C7E5E0E>("\x6F\x49\x4C\x5A\x47\x5D\x50\x40\x58" + 0x0C7E5E0E).s);
+		v.push_back(XorStr<0xCC, 10, 0x2F788681>("\x8E\xAC\xAD\xA4\xA4\xA3\xB3\xB0\xBF" + 0x2F788681).s);
+		return v;
+	}
+	if (section == 4 && page == 1)
+	{
+		v.push_back(XorStr<0x4E, 10, 0x73B93AE3>("\x0D\x27\x31\x23\x33\x30\x20\x30\x24" + 0x73B93AE3).s);
+		v.push_back(XorStr<0xCC, 14, 0x387B8359>("\x9E\xA8\xAF\xA3\xF0\xA1\xBD\xA0\xBD\xA1\xBF\xB8\xB6" + 0x387B8359).s);
+		v.push_back(XorStr<0x91, 7, 0xCF875AB7>("\xC6\xF7\xF2\xE4\xFA\xF8" + 0xCF875AB7).s);
+		v.push_back(XorStr<0xA0, 13, 0x43B5029A>("\xE2\xD4\xCE\xCF\xC1\xD1\x86\xD3\xDA\xC8\xC9\xCE" + 0x43B5029A).s);
+		v.push_back(XorStr<0x98, 19, 0xC455DF48>("\xDF\xEB\xFF\xF5\xFD\xF9\xFB\xBF\xD4\xD3\xC3\xC9\xC1\xC6\xD2\xC8\xDA\xD0" + 0xC455DF48).s);
+		v.push_back(XorStr<0x7A, 10, 0xFC236000>("\x3B\x1F\x18\x14\x0A\x16\xEF\xEF\xF1" + 0xFC236000).s);
+		return v;
+	}
+	if (section == 4 && page == 2)
+	{
+		v.push_back(XorStr<0x47, 4, 0x0066CF65>("\x02\x3B\x39" + 0x0066CF65).s);
+		v.push_back(XorStr<0x0D, 6, 0x6B189047>("\x41\x67\x68\x78\x65" + 0x6B189047).s);
+		v.push_back(XorStr<0xA4, 6, 0xE5D538EF>("\xE7\xCD\xC7\xCA\xDB" + 0xE5D538EF).s);
+		v.push_back(XorStr<0xE2, 4, 0x2CF9E085>("\xAF\x82\x94" + 0x2CF9E085).s);
+		return v;
+	}
+	return v;
+}
+
+static std::vector<std::string> WeaponGroupLabels()
+{
+	return { /*Pistols*/XorStr<0xD1, 8, 0x2478CA3A>("\x81\xBB\xA0\xA0\xBA\xBA\xA4" + 0x2478CA3A).s, /*Snipers*/XorStr<0x9D, 8, 0x88A36CA2>("\xCE\xF0\xF6\xD0\xC4\xD0\xD0" + 0x88A36CA2).s, /*Rifles*/XorStr<0x82, 7, 0x1BD311A6>("\xD0\xEA\xE2\xE9\xE3\xF4" + 0x1BD311A6).s, /*Shotguns*/XorStr<0xE5, 9, 0x98726950>("\xB6\x8E\x88\x9C\x8E\x9F\x85\x9F" + 0x98726950).s, /*Machine guns*/XorStr<0x28, 13, 0xEBD54C47>("\x65\x48\x49\x43\x45\x43\x4B\x0F\x57\x44\x5C\x40" + 0xEBD54C47).s, /*Submachine guns*/XorStr<0x10, 16, 0xBEB79C29>("\x43\x64\x70\x7E\x75\x76\x7E\x7E\x76\x7C\x3A\x7C\x69\x73\x6D" + 0xBEB79C29).s };
+}
+
+static std::vector<std::string> WeaponLabels(int group)
+{
+	std::vector<std::string> v;
+	switch (group)
+	{
+	case 0:
+		v.push_back(/*Glock-18*/XorStr<0x17, 9, 0x3E402049>("\x50\x74\x76\x79\x70\x31\x2C\x26" + 0x3E402049).s);
+		v.push_back(/*P-228*/XorStr<0x9C, 6, 0x3D582574>("\xCC\xB0\xAC\xAD\x98" + 0x3D582574).s);
+		v.push_back(/*Desert deagle*/XorStr<0x1B, 14, 0xD5566809>("\x5F\x79\x6E\x7B\x6D\x54\x01\x46\x46\x45\x42\x4A\x42" + 0xD5566809).s);
+		v.push_back(/*Dual berettas*/XorStr<0x59, 14, 0x50365BA0>("\x1D\x2F\x3A\x30\x7D\x3C\x3A\x12\x04\x16\x17\x05\x16" + 0x50365BA0).s);
+		v.push_back(/*Five-seven*/XorStr<0xDB, 11, 0xF64421C8>("\x9D\xB5\xAB\xBB\xF2\x93\x84\x94\x86\x8A" + 0xF64421C8).s);
+		v.push_back(/*Usp*/XorStr<0x16, 4, 0xEBCFCC42>("\x43\x64\x68" + 0xEBCFCC42).s);
+		break;
+	case 1:
+		v.push_back(/*AWP*/XorStr<0xB4, 4, 0xB1983D22>("\xF5\xE2\xE6" + 0xB1983D22).s);
+		v.push_back(/*Scout*/XorStr<0xCC, 6, 0xBAECF2E6>("\x9F\xAE\xA1\xBA\xA4" + 0xBAECF2E6).s);
+		v.push_back(/*G3SG1*/XorStr<0x34, 6, 0xA2E62F6B>("\x73\x06\x65\x70\x09" + 0xA2E62F6B).s);
+		v.push_back(/*SG550*/XorStr<0x7B, 6, 0xA20BE07A>("\x28\x3B\x48\x4B\x4F" + 0xA20BE07A).s);
+		break;
+	case 2:
+		v.push_back(/*M4A1*/XorStr<0xCF, 5, 0x62ADDEC7>("\x82\xE4\x90\xE3" + 0x62ADDEC7).s);
+		v.push_back(/*Galil*/XorStr<0xBE, 6, 0x84F98779>("\xF9\xDE\xAC\xA8\xAE" + 0x84F98779).s);
+		v.push_back(/*Famas*/XorStr<0xB0, 6, 0x0B810601>("\xF6\xD0\xDF\xD2\xC7" + 0x0B810601).s);
+		v.push_back(/*Aug*/XorStr<0xEE, 4, 0x17695421>("\xAF\x9A\x97" + 0x17695421).s);
+		v.push_back(/*AK-47*/XorStr<0xBE, 6, 0x083D2F4B>("\xFF\xF4\xED\xF5\xF5" + 0x083D2F4B).s);
+		v.push_back(/*SG552*/XorStr<0xD6, 6, 0x6B217C62>("\x85\x90\xED\xEC\xE8" + 0x6B217C62).s);
+		break;
+	case 3:
+		v.push_back(/*XM1014*/XorStr<0xA9, 7, 0x9AA15A7B>("\xF1\xE7\x9A\x9C\x9C\x9A" + 0x9AA15A7B).s);
+		v.push_back(/*M3*/XorStr<0x6D, 3, 0xFCD02E83>("\x20\x5D" + 0xFCD02E83).s);
+		break;
+	case 4:
+		v.push_back(/*M249*/XorStr<0x4A, 5, 0xB2C14093>("\x07\x79\x78\x74" + 0xB2C14093).s);
+		break;
+	case 5:
+		v.push_back(/*Tmp*/XorStr<0xFB, 4, 0xF29825C0>("\xAF\x91\x8D" + 0xF29825C0).s);
+		v.push_back(/*P90*/XorStr<0x50, 4, 0xCFBC0891>("\x00\x68\x62" + 0xCFBC0891).s);
+		v.push_back(/*Mp5*/XorStr<0xEC, 4, 0xB8B980A2>("\xA1\x9D\xDB" + 0xB8B980A2).s);
+		v.push_back(/*Mac10*/XorStr<0xF1, 6, 0xA84884ED>("\xBC\x93\x90\xC5\xC5" + 0xA84884ED).s);
+		v.push_back(/*Ump45*/XorStr<0x60, 6, 0xC92D2960>("\x35\x0C\x12\x57\x51" + 0xC92D2960).s);
+		break;
+	}
+	return v;
+}
+
+
+
+
+
+static ImFont* RowFont() { return Sakura::Menu::Fonts::titleTabFont ? Sakura::Menu::Fonts::titleTabFont : ImGui::GetFont(); }
+static ImFont* SmallFont() { return Sakura::Menu::Fonts::defaultFont ? Sakura::Menu::Fonts::defaultFont : RowFont(); }
+
+static std::string ToLowerAscii(std::string s)
+{
+	for (char& c : s)
+		if (c >= 'A' && c <= 'Z')
+			c = (char)(c - 'A' + 'a');
+	return s;
+}
+
+static std::string NormalizeLabel(const std::string& label)
+{
+	std::string out;
+	for (unsigned char c : label)
+	{
+		if (std::isalnum(c))
+			out += (char)std::tolower(c);
+	}
+	return out;
+}
+
+static std::string ApplyLayoutAlias(const std::string& norm)
+{
+	if (norm == "rollmode") return "roll";
+	if (norm == "infodisplaytime") return "displayinfotime";
+	if (norm == "wireframetype") return "chamswireframemode";
+	return norm;
+}
+
+static int CurrentPageIndex()
+{
+	switch (tab)
+	{
+	case 0: return ragebottab;
+	case 1: return legitbottab;
+	case 2: return visualstab;
+	case 3: return misctab;
+	case 4: return colorstab;
+	}
+	return 0;
+}
+
+static void ResetSubForPage(int section, int page)
+{
+	if (section == 2) g_visual_sub = 0;
+	if (section == 4) g_color_sub = 0;
+}
+
+static void SetCurrentPageIndex(int idx)
+{
+	switch (tab)
+	{
+	case 0: ragebottab = idx; break;
+	case 1: legitbottab = idx; break;
+	case 2: visualstab = idx; g_visual_sub = 0; break;
+	case 3: misctab = idx; break;
+	case 4: colorstab = idx; g_color_sub = 0; break;
 	}
 }
 
-void DrawButtons()
+static int CurrentSubIndex()
 {
-	if (Sakura::Menu::Widgets::Tab("a", "Rage", ImVec2(156, 44), tab == 0))
-		tab = 0;
-	if (Sakura::Menu::Widgets::Tab("b", "Legit", ImVec2(156, 44), tab == 1))
-		tab = 1;
-	if (Sakura::Menu::Widgets::Tab("c", "Visuals", ImVec2(156, 44), tab == 2))
-		tab = 2;
-	if (Sakura::Menu::Widgets::Tab("d", "Misc", ImVec2(156, 44), tab == 3))
-		tab = 3;
-	if (Sakura::Menu::Widgets::Tab("f", "Colors", ImVec2(156, 44), tab == 4))
-		tab = 4;
+	if (tab == 2 && visualstab <= 2) return g_visual_sub;
+	if (tab == 4 && colorstab <= 2) return g_color_sub;
+	return 0;
 }
 
-void DrawTab()
+static void SetCurrentSubIndex(int idx)
 {
-	switch (tab)
+	if (tab == 2) g_visual_sub = idx;
+	else if (tab == 4) g_color_sub = idx;
+}
+
+static const int kMiscPages[7][3] = {
+	{ 0, -1, -1 }, // Movement -> HNS
+	{ 1, -1, -1 }, // Keys -> Keybindings
+	{ 2, 8, 9 },   // Players -> Player list, Name stealer, Chat spammer
+	{ 3, 4, 5 },   // Network -> Backtrack, Anti AFK, SID changer
+	{ 6, -1, -1 }, // Route
+	{ 7, -1, -1 }, // Alerts -> Notifications
+	{ 10, 11, -1 } // Config -> Config, Info
+};
+
+static int MiscPageCount(int merged)
+{
+	int n = 0;
+	for (int i = 0; i < 3; ++i)
+		if (kMiscPages[merged][i] >= 0) n++;
+	return n;
+}
+
+static void CallRageTab(int page)
+{
+	switch (page)
+	{
+	case 0: Sakura::Menu::Tabs::Rage::Aimbot(); break;
+	case 1: Sakura::Menu::Tabs::Rage::AntiAim(); break;
+	case 2: Sakura::Menu::Tabs::Rage::FakeLag(); break;
+	case 3: Sakura::Menu::Tabs::Rage::Speedhack(); break;
+	}
+}
+
+static void CallLegitTab(int page)
+{
+	switch (page)
+	{
+	case 0: Sakura::Menu::Tabs::Legit::Aimbot(); break;
+	case 1: Sakura::Menu::Tabs::Legit::Triggerbot(); break;
+	case 2: Sakura::Menu::Tabs::Legit::PerfectSilent(); break;
+	case 3: Sakura::Menu::Tabs::Legit::Recoil(); break;
+	case 4: Sakura::Menu::Tabs::Legit::Knifebot(); break;
+	}
+}
+
+static void CallVisualsTab(int page, int sub)
+{
+	switch (page)
 	{
 	case 0:
-		switch (ragebottab)
+		switch (sub)
 		{
-		case 0:
-			Sakura::Menu::Widgets::BeginCard("Aimbot");
-			Sakura::Menu::Tabs::Rage::Aimbot();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 1:
-			Sakura::Menu::Widgets::BeginCard("Anti Aim");
-			Sakura::Menu::Tabs::Rage::AntiAim();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 2:
-			Sakura::Menu::Widgets::BeginCard("Fake Lag");
-			Sakura::Menu::Tabs::Rage::FakeLag();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 3:
-			Sakura::Menu::Widgets::BeginCard("Speedhack");
-			Sakura::Menu::Tabs::Rage::Speedhack();
-			Sakura::Menu::Widgets::EndCard();
-			break;
+		case 0: Sakura::Menu::Tabs::Visuals::PlayerEsp(); break;
+		case 1: Sakura::Menu::Tabs::Visuals::PlayerSoundEsp(); break;
+		case 2: Sakura::Menu::Tabs::Visuals::PlayerChams(); break;
+		case 3: Sakura::Menu::Tabs::Visuals::PlayerGlow(); break;
+		case 4: Sakura::Menu::Tabs::Visuals::PlayerDynamicLight(); break;
+		case 5: Sakura::Menu::Tabs::Visuals::DeathMarks(); break;
 		}
-
 		break;
 	case 1:
-
-		if (legitbottab == 0 || legitbottab == 1 || legitbottab == 2 || legitbottab == 3)
+		switch (sub)
 		{
-			CheckSubSection(cvar.menu_legit_global_section, cvar.menu_legit_sub_section);
+		case 0: Sakura::Menu::Tabs::Visuals::LocalCharacter(); break;
+		case 1: Sakura::Menu::Tabs::Visuals::LocalRealPosition(); break;
+		case 2: Sakura::Menu::Tabs::Visuals::LocalWeapon(); break;
+		case 3: Sakura::Menu::Tabs::Visuals::LocalBulletTrace(); break;
+		case 4: Sakura::Menu::Tabs::Visuals::LocalGrenadeTrajectory(); break;
+		case 5: Sakura::Menu::Tabs::Visuals::LocalAntiScreenshot(); break;
+		case 6: Sakura::Menu::Tabs::Visuals::LocalAdditions(); break;
+		}
+		break;
+	case 2:
+		switch (sub)
+		{
+		case 0: Sakura::Menu::Tabs::Visuals::WorldEsp(); break;
+		case 1: Sakura::Menu::Tabs::Visuals::WorldLight(); break;
+		case 2: Sakura::Menu::Tabs::Visuals::WorldChams(); break;
+		case 3: Sakura::Menu::Tabs::Visuals::WorldMap(); break;
+		}
+		break;
+	case 3: Sakura::Menu::Tabs::Visuals::Radar(); break;
+	case 4: Sakura::Menu::Tabs::Visuals::Skins(); break;
+	case 5: Sakura::Menu::Tabs::Visuals::Removals(); break;
+	case 6: Sakura::Menu::Tabs::Visuals::Sound(); break;
+	case 7: Sakura::Menu::Tabs::Visuals::Other(); break;
+	}
+}
 
-			if (Sakura::Menu::Widgets::SubSubTab(/*J*/XorStr<0x07, 2, 0x1193F7AB>("\x4D" + 0x1193F7AB).s, /*Pistols*/XorStr<0xD1, 8, 0x2478CA3A>("\x81\xBB\xA0\xA0\xBA\xBA\xA4" + 0x2478CA3A).s, ImVec2(70, 30), cvar.menu_legit_global_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-				cvar.menu_legit_global_section = 0;
-			ImGui::SameLine();
-			if (Sakura::Menu::Widgets::SubSubTab(/*S*/XorStr<0x44, 2, 0x53B8FCBC>("\x17" + 0x53B8FCBC).s, /*Snipers*/XorStr<0x9D, 8, 0x88A36CA2>("\xCE\xF0\xF6\xD0\xC4\xD0\xD0" + 0x88A36CA2).s, ImVec2(80, 30), cvar.menu_legit_global_section == 1 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-				cvar.menu_legit_global_section = 1;
-			ImGui::SameLine();
-			if (Sakura::Menu::Widgets::SubSubTab(/*A*/XorStr<0xA6, 2, 0x78CCF0CB>("\xE7" + 0x78CCF0CB).s, /*Rifles*/XorStr<0x82, 7, 0x1BD311A6>("\xD0\xEA\xE2\xE9\xE3\xF4" + 0x1BD311A6).s, ImVec2(80, 30), cvar.menu_legit_global_section == 2 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-				cvar.menu_legit_global_section = 2;
-			ImGui::SameLine();
-			if (Sakura::Menu::Widgets::SubSubTab(/*P*/XorStr<0xE9, 2, 0xD848AC79>("\xB9" + 0xD848AC79).s, /*Shotguns*/XorStr<0xE5, 9, 0x98726950>("\xB6\x8E\x88\x9C\x8E\x9F\x85\x9F" + 0x98726950).s, ImVec2(80, 30), cvar.menu_legit_global_section == 3 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-				cvar.menu_legit_global_section = 3;
-			ImGui::SameLine();
-			if (Sakura::Menu::Widgets::SubSubTab(/*L*/XorStr<0x84, 2, 0x6BCA3C62>("\xC8" + 0x6BCA3C62).s, /*Machine guns*/XorStr<0x28, 13, 0xEBD54C47>("\x65\x48\x49\x43\x45\x43\x4B\x0F\x57\x44\x5C\x40" + 0xEBD54C47).s, ImVec2(80, 30), cvar.menu_legit_global_section == 4 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-				cvar.menu_legit_global_section = 4;
-			ImGui::SameLine();
-			if (Sakura::Menu::Widgets::SubSubTab(/*N*/XorStr<0x77, 2, 0xA2A289CA>("\x39" + 0xA2A289CA).s, /*Submachine guns*/XorStr<0x10, 16, 0xBEB79C29>("\x43\x64\x70\x7E\x75\x76\x7E\x7E\x76\x7C\x3A\x7C\x69\x73\x6D" + 0xBEB79C29).s, ImVec2(85, 30), cvar.menu_legit_global_section == 5 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-				cvar.menu_legit_global_section = 5;
+static void CallLegacyMisc(int page)
+{
+	switch (page)
+	{
+	case 0: Sakura::Menu::Tabs::Misc::Kreedz(); break;
+	case 1: Sakura::Menu::Tabs::Misc::Keybindings(); break;
+	case 2: Sakura::Menu::Tabs::Misc::PlayerList(); break;
+	case 3: Sakura::Menu::Tabs::Misc::Backtrack(); break;
+	case 4: Sakura::Menu::Tabs::Misc::AntiAFK(); break;
+	case 5: Sakura::Menu::Tabs::Misc::SidChanger(); break;
+	case 6: Sakura::Menu::Tabs::Misc::Route(); break;
+	case 7: Sakura::Menu::Tabs::Misc::Notify(); break;
+	case 8: Sakura::Menu::Tabs::Misc::NameStealer(); break;
+	case 9: Sakura::Menu::Tabs::Misc::ChatSpammer(); break;
+	case 10: Sakura::Menu::Tabs::Misc::Config(); break;
+	case 11: Sakura::Menu::Tabs::Misc::Information(); break;
+	}
+}
 
-			switch (static_cast<int>(cvar.menu_legit_global_section))
+static void CallColorsTab(int page, int sub)
+{
+	switch (page)
+	{
+	case 0:
+		switch (sub)
+		{
+		case 0: Sakura::Menu::Tabs::Colors::PlayerEsp(); break;
+		case 1: Sakura::Menu::Tabs::Colors::PlayerSoundEsp(); break;
+		case 2: Sakura::Menu::Tabs::Colors::PlayerChams(); break;
+		case 3: Sakura::Menu::Tabs::Colors::PlayerGlow(); break;
+		case 4: Sakura::Menu::Tabs::Colors::PlayerLight(); break;
+		case 5: Sakura::Menu::Tabs::Colors::PlayerDeathmark(); break;
+		case 6: Sakura::Menu::Tabs::Colors::PlayerBacktrack(); break;
+		}
+		break;
+	case 1:
+		switch (sub)
+		{
+		case 0: Sakura::Menu::Tabs::Colors::LocalCharacter(); break;
+		case 1: Sakura::Menu::Tabs::Colors::LocalRealPosition(); break;
+		case 2: Sakura::Menu::Tabs::Colors::LocalViewModel(); break;
+		case 3: Sakura::Menu::Tabs::Colors::LocalBulletTrace(); break;
+		case 4: Sakura::Menu::Tabs::Colors::LocalGrenadeTrajectory(); break;
+		case 5: Sakura::Menu::Tabs::Colors::LocalOther(); break;
+		}
+		break;
+	case 2:
+		switch (sub)
+		{
+		case 0: Sakura::Menu::Tabs::Colors::WorldEsp(); break;
+		case 1: Sakura::Menu::Tabs::Colors::WorldLight(); break;
+		case 2: Sakura::Menu::Tabs::Colors::WorldChams(); break;
+		case 3: Sakura::Menu::Tabs::Colors::WorldMap(); break;
+		}
+		break;
+	case 3: Sakura::Menu::Tabs::Colors::Route(); break;
+	case 4: Sakura::Menu::Tabs::Colors::Notification(); break;
+	case 5: Sakura::Menu::Tabs::Colors::Menu(); break;
+	}
+}
+
+static void CollectCurrentPage()
+{
+	Ui::BeginPage();
+	if (tab == 0)
+	{
+		CallRageTab(ragebottab);
+	}
+	else if (tab == 1)
+	{
+		CheckSubSection(cvar.menu_legit_global_section, cvar.menu_legit_sub_section);
+		CallLegitTab(legitbottab);
+	}
+	else if (tab == 2)
+	{
+		CallVisualsTab(visualstab, g_visual_sub);
+	}
+	else if (tab == 3)
+	{
+		int count = MiscPageCount(misctab);
+		auto labels = LegacyMiscLabels();
+		for (int i = 0; i < count; ++i)
+		{
+			int page = kMiscPages[misctab][i];
+			if (count > 1 && page < (int)labels.size())
+				Ui::Heading(labels[page].c_str());
+			CallLegacyMisc(page);
+		}
+	}
+	else if (tab == 4)
+	{
+		CallColorsTab(colorstab, g_color_sub);
+	}
+}
+
+static std::string CurrentLayoutKey()
+{
+	if (tab == 0 && ragebottab == 0) return "Rage/Aimbot";
+	if (tab == 0 && ragebottab == 1) return "Rage/Anti aim";
+	if (tab == 1 && legitbottab == 0) return "Legit/Aimbot";
+	if (tab == 1 && legitbottab == 1) return "Legit/Triggerbot";
+	if (tab == 2 && visualstab == 0 && g_visual_sub == 0) return "Visuals/Player/ESP";
+	if (tab == 2 && visualstab == 1 && g_visual_sub == 0) return "Visuals/Local/Character";
+	if (tab == 3 && misctab == 0) return "Misc/Movement";
+	return "";
+}
+
+// ---------------------------------------------------------------------------
+// Layout specs (placement mirrors sakura-final.html L)
+// ---------------------------------------------------------------------------
+
+struct FeatureDef
+{
+	std::string name;
+	std::vector<std::string> children;
+};
+
+struct GroupDef
+{
+	std::string title;
+	std::vector<FeatureDef> features;
+};
+
+static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
+{
+	static const std::vector<GroupDef> empty_spec;
+	static const std::vector<GroupDef> esp = {
+		{ "On the player", {
+			{ "Box", { "Box type", "Box fill opacity" } },
+			{ "Health", {} },
+			{ "Name", {} },
+			{ "Weapon name", {} },
+			{ "Model name", {} },
+			{ "Reload", {} },
+			{ "VIP", {} },
+		} },
+		{ "Lines and body", {
+			{ "Skeleton", {} },
+			{ "Hitbox", {} },
+			{ "Snaplines", { "Snaplines thickness" } },
+			{ "Line of sight", { "Line of sight distance" } },
+			{ "Bullet trace", {} },
+		} },
+		{ "Filter", {
+			{ "Teammates", {} },
+		} },
+	};
+	static const std::vector<GroupDef> rage_aimbot = {
+		{ "Main", {
+			{ "Enable", {} }, { "Auto fire", {} }, { "Silent aim", { "Perfect silent" } }, { "Wall", {} },
+		} },
+		{ "Who and where", {
+			{ "Target selection", {} }, { "FOV", {} }, { "Aim team", {} }, { "Shield attack", {} },
+		} },
+		{ "Shooting", {
+			{ "Fire type", { "Count", "Random max", "Fire delay" } }, { "Tapping mode", {} }, { "Always fire manual", {} }, { "Knife attack", {} },
+		} },
+		{ "Accuracy", {
+			{ "No spread", { "Spread method" } }, { "No recoil", {} },
+		} },
+		{ "Advanced", {
+			{ "Draw aim", {} }, { "Bypass trace", {} },
+		} },
+	};
+	static const std::vector<GroupDef> rage_antiaim = {
+		{ "General", {
+			{ "Enable", {} }, { "Pitch", {} }, { "Edge", {} }, { "Roll|toggle", { "Static roll", "Roll mode|combo", "Roll while running" } },
+		} },
+		{ "Standing and running", {
+			{ "Yaw", { "Static yaw", "Yaw while running" } },
+		} },
+		{ "Jitter", {
+			{ "Custom jitter yaw", { "Yaw jitter angle", "Yaw jitter variance" } },
+		} },
+	};
+	static const std::vector<GroupDef> legit_aimbot = {
+		{ "Main", {
+			{ "Enable", {} }, { "FOV", {} }, { "Smooth", {} },
+		} },
+		{ "Humanize", {
+			{ "Humanize", {} }, { "Reaction time", {} }, { "Block attack after kill", {} },
+		} },
+		{ "Speed", {
+			{ "Auto aim speed", {} }, { "Speed scale FOV", {} },
+		} },
+		{ "Conditions", {
+			{ "Aim team", {} }, { "Flash check|toggle", { "Flash check|slider" } }, { "Demochecker bypass", {} },
+		} },
+		{ "Advanced", {
+			{ "Draw aim", {} }, { "Fast zoom", {} }, { "Fast switch", {} }, { "Bypass trace", {} },
+		} },
+	};
+	static const std::vector<GroupDef> legit_trigger = {
+		{ "Trigger", {
+			{ "Enable", {} }, { "Trigger team", {} }, { "Hitbox", {} }, { "Only zoom", {} }, { "Wall", {} },
+		} },
+		{ "Firing", {
+			{ "Fire type", { "Count", "Random max", "Fire delay" } }, { "Accuracy boost", {} }, { "Draw aim", {} }, { "Bypass trace", {} },
+		} },
+	};
+	static const std::vector<GroupDef> movement = {
+		{ "Jumping", {
+			{ "Bunnyhop", { "Bhop frames on ground", "Bhop ideal percentage" } }, { "Jump bug", { "Jump bug auto" } }, { "Fast run", {} },
+		} },
+		{ "Strafing", {
+			{ "Strafe", { "Strafe perfect silent" } }, { "Ground strafe", { "Stand-up ground strafe", "SGS ground origin" } },
+		} },
+		{ "Info", {
+			{ "HNS info window", { "Info display time" } }, { "Frame skip", { "Frame skip count" } },
+		} },
+	};
+	static const std::vector<GroupDef> character = {
+		{ "Look", {
+			{ "Light", {} }, { "Glow", { "Glow thickness" } }, { "Chams", { "Chams wireframe", "Wireframe type", "Wireframe point size", "Wireframe line width" } },
+		} },
+		{ "Camera", {
+			{ "Third person", { "Third person back", "Third person up" } },
+		} },
+	};
+	if (key == "Visuals/Player/ESP") return esp;
+	if (key == "Rage/Aimbot") return rage_aimbot;
+	if (key == "Rage/Anti aim") return rage_antiaim;
+	if (key == "Legit/Aimbot") return legit_aimbot;
+	if (key == "Legit/Triggerbot") return legit_trigger;
+	if (key == "Misc/Movement") return movement;
+	if (key == "Visuals/Local/Character") return character;
+	return empty_spec;
+}
+
+static int RequiredTypeFromSuffix(const std::string& suffix)
+{
+	if (suffix == "toggle") return (int)Ui::ItemType::Toggle;
+	if (suffix == "slider") return (int)Ui::ItemType::Slider;
+	if (suffix == "combo") return (int)Ui::ItemType::Combo;
+	if (suffix == "button") return (int)Ui::ItemType::Button;
+	if (suffix == "keybind") return (int)Ui::ItemType::Keybind;
+	if (suffix == "color") return (int)Ui::ItemType::Color;
+	if (suffix == "input") return (int)Ui::ItemType::Input;
+	return -1;
+}
+
+static int TakeFromPool(std::vector<int>& pool, const std::vector<Ui::Item>& items, const std::string& spec)
+{
+	std::string raw = spec;
+	int req_type = -1;
+	size_t bar = raw.find('|');
+	if (bar != std::string::npos)
+	{
+		req_type = RequiredTypeFromSuffix(raw.substr(bar + 1));
+		raw = raw.substr(0, bar);
+	}
+	std::string raw_norm = NormalizeLabel(raw);
+	std::string alias_norm = ApplyLayoutAlias(raw_norm);
+	std::vector<std::string> targets;
+	targets.push_back(raw_norm);
+	if (alias_norm != raw_norm)
+		targets.push_back(alias_norm);
+	auto ok_type = [&](int idx) { return req_type < 0 || (int)items[idx].type == req_type; };
+
+	for (int pass = 0; pass < 2; ++pass)
+	{
+		for (const std::string& target : targets)
+		{
+			for (size_t k = 0; k < pool.size(); ++k)
 			{
-			case 0: // pistols
-				if (Sakura::Menu::Widgets::SubSubTab(/*J*/XorStr<0x1B, 2, 0x366E25FB>("\x51" + 0x366E25FB).s, /*Glock-18*/XorStr<0x17, 9, 0x3E402049>("\x50\x74\x76\x79\x70\x31\x2C\x26" + 0x3E402049).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 0;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*O*/XorStr<0x34, 2, 0x9579515B>("\x7B" + 0x9579515B).s, /*P-228*/XorStr<0x9C, 6, 0x3D582574>("\xCC\xB0\xAC\xAD\x98" + 0x3D582574).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 1 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 1;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*D*/XorStr<0xBF, 2, 0x0DE185A2>("\xFB" + 0x0DE185A2).s, /*Desert deagle*/XorStr<0x1B, 14, 0xD5566809>("\x5F\x79\x6E\x7B\x6D\x54\x01\x46\x46\x45\x42\x4A\x42" + 0xD5566809).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 2 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 2;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*E*/XorStr<0x46, 2, 0x710B50B5>("\x03" + 0x710B50B5).s, /*Dual berettas*/XorStr<0x59, 14, 0x50365BA0>("\x1D\x2F\x3A\x30\x7D\x3C\x3A\x12\x04\x16\x17\x05\x16" + 0x50365BA0).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 3 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 3;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*G*/XorStr<0xF5, 2, 0xEBD96B5F>("\xB2" + 0xEBD96B5F).s, /*Five-seven*/XorStr<0xDB, 11, 0xF64421C8>("\x9D\xB5\xAB\xBB\xF2\x93\x84\x94\x86\x8A" + 0xF64421C8).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 4 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 4;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*U*/XorStr<0x1D, 2, 0x3124DF01>("\x48" + 0x3124DF01).s, /*Usp*/XorStr<0x16, 4, 0xEBCFCC42>("\x43\x64\x68" + 0xEBCFCC42).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 5 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 5;
-				break;
-			case 1: // snipers
-				if (Sakura::Menu::Widgets::SubSubTab(/*C*/XorStr<0x75, 2, 0xB0A8FE51>("\x36" + 0xB0A8FE51).s, /*AWP*/XorStr<0xB4, 4, 0xB1983D22>("\xF5\xE2\xE6" + 0xB1983D22).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 0;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*S*/XorStr<0xDD, 2, 0x6A4B0757>("\x8E" + 0x6A4B0757).s, /*Scout*/XorStr<0xCC, 6, 0xBAECF2E6>("\x9F\xAE\xA1\xBA\xA4" + 0xBAECF2E6).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 1 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 1;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*H*/XorStr<0xCE, 2, 0xDF442BCC>("\x86" + 0xDF442BCC).s, /*G3SG1*/XorStr<0x34, 6, 0xA2E62F6B>("\x73\x06\x65\x70\x09" + 0xA2E62F6B).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 2 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 2;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*Q*/XorStr<0x56, 2, 0xFC8F7933>("\x07" + 0xFC8F7933).s, /*SG550*/XorStr<0x7B, 6, 0xA20BE07A>("\x28\x3B\x48\x4B\x4F" + 0xA20BE07A).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 3 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 3;
-				break;
-			case 2: // rifles
-				if (Sakura::Menu::Widgets::SubSubTab(/*K*/XorStr<0xB3, 2, 0xC1C21D22>("\xF8" + 0xC1C21D22).s, /*M4A1*/XorStr<0xCF, 5, 0x62ADDEC7>("\x82\xE4\x90\xE3" + 0x62ADDEC7).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 0;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*I*/XorStr<0xE6, 2, 0x8C2AAD4A>("\xAF" + 0x8C2AAD4A).s, /*Galil*/XorStr<0xBE, 6, 0x84F98779>("\xF9\xDE\xAC\xA8\xAE" + 0x84F98779).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 1 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 1;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*F*/XorStr<0xDD, 2, 0x463E1080>("\x9B" + 0x463E1080).s, /*Famas*/XorStr<0xB0, 6, 0x0B810601>("\xF6\xD0\xDF\xD2\xC7" + 0x0B810601).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 2 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 2;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*B*/XorStr<0x3D, 2, 0x42616576>("\x7F" + 0x42616576).s, /*Aug*/XorStr<0xEE, 4, 0x17695421>("\xAF\x9A\x97" + 0x17695421).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 3 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 3;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*A*/XorStr<0x6B, 2, 0x982B48B2>("\x2A" + 0x982B48B2).s, /*AK-47*/XorStr<0xBE, 6, 0x083D2F4B>("\xFF\xF4\xED\xF5\xF5" + 0x083D2F4B).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 4 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 4;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*R*/XorStr<0xD0, 2, 0x912A7965>("\x82" + 0x912A7965).s, /*SG552*/XorStr<0xD6, 6, 0x6B217C62>("\x85\x90\xED\xEC\xE8" + 0x6B217C62).s, ImVec2(80, 30), cvar.menu_legit_sub_section == 5 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 5;
-				break;
-			case 3: // shotguns
-				if (Sakura::Menu::Widgets::SubSubTab(/*V*/XorStr<0x18,2,0xC145890E>("\x4E"+0xC145890E).s, /*XM1014*/XorStr<0xA9, 7, 0x9AA15A7B>("\xF1\xE7\x9A\x9C\x9C\x9A" + 0x9AA15A7B).s, ImVec2(265, 30), cvar.menu_legit_sub_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 0;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*P*/XorStr<0x76, 2, 0x10C93ABC>("\x26" + 0x10C93ABC).s, /*M3*/XorStr<0x6D, 3, 0xFCD02E83>("\x20\x5D" + 0xFCD02E83).s, ImVec2(265, 30), cvar.menu_legit_sub_section == 1 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 1;
-				break;
-			case 4: // machine guns
-				if (Sakura::Menu::Widgets::SubSubTab(/*L*/XorStr<0x3B, 2, 0xFE306131>("\x77" + 0xFE306131).s, /*M249*/XorStr<0x4A, 5, 0xB2C14093>("\x07\x79\x78\x74" + 0xB2C14093).s, ImVec2(530, 30), cvar.menu_legit_sub_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 0;
-				break;
-			case 5: // submachine guns
-				if (Sakura::Menu::Widgets::SubSubTab(/*a*/XorStr<0x8D, 2, 0x1EB76F2E>("\xEC" + 0x1EB76F2E).s, /*Tmp*/XorStr<0xFB, 4, 0xF29825C0>("\xAF\x91\x8D" + 0xF29825C0).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 0 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 0;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*N*/XorStr<0xB3, 2, 0xC1A727BC>("\xFD" + 0xC1A727BC).s, /*P90*/XorStr<0x50, 4, 0xCFBC0891>("\x00\x68\x62" + 0xCFBC0891).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 1 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 1;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*b*/XorStr<0xEC, 2, 0x5027F728>("\x8E" + 0x5027F728).s, /*Mp5*/XorStr<0xEC, 4, 0xB8B980A2>("\xA1\x9D\xDB" + 0xB8B980A2).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 2 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 2;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*M*/XorStr<0x6A, 2, 0x81E72E7A>("\x27" + 0x81E72E7A).s, /*Mac10*/XorStr<0xF1, 6, 0xA84884ED>("\xBC\x93\x90\xC5\xC5" + 0xA84884ED).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 3 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 3;
-				ImGui::SameLine();
-				if (Sakura::Menu::Widgets::SubSubTab(/*T*/XorStr<0x42, 2, 0xE48746C6>("\x16" + 0xE48746C6).s, /*Ump45*/XorStr<0x60, 6, 0xC92D2960>("\x35\x0C\x12\x57\x51" + 0xC92D2960).s, ImVec2(120, 30), cvar.menu_legit_sub_section == 4 ? true : false, Sakura::Menu::Fonts::weaponsFont))
-					cvar.menu_legit_sub_section = 4;
-				break;
+				int idx = pool[k];
+				if (!ok_type(idx))
+					continue;
+				std::string norm = NormalizeLabel(items[idx].label);
+				bool match = (norm == target);
+				if (!match && pass == 1 && target.size() >= 4 && norm.size() >= target.size() && norm.compare(0, target.size(), target) == 0)
+					match = true;
+				if (match)
+				{
+					pool.erase(pool.begin() + k);
+					return idx;
+				}
 			}
-
-			ImGui::Spacing();
-			ImGui::Spacing();
 		}
-		
-		switch (legitbottab)
-		{
-		case 0:
-			Sakura::Menu::Widgets::BeginCard("Aimbot");
-			Sakura::Menu::Tabs::Legit::Aimbot();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 1:
-			Sakura::Menu::Widgets::BeginCard("Triggerbot");
-			Sakura::Menu::Tabs::Legit::Triggerbot();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 2:
-			Sakura::Menu::Widgets::BeginCard("Perfect Silent");
-			Sakura::Menu::Tabs::Legit::PerfectSilent();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 3:
-			Sakura::Menu::Widgets::BeginCard("Recoil");
-			Sakura::Menu::Tabs::Legit::Recoil();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 4:
-			Sakura::Menu::Widgets::BeginCard("Knifebot");
-			Sakura::Menu::Tabs::Legit::Knifebot();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		}
-		break;
-	case 2:
-		switch (visualstab)
-		{
-		case 0:
-			Sakura::Menu::Tabs::Visuals::Player();
-			break;
-		case 1:
-			Sakura::Menu::Tabs::Visuals::Local();
-			break;
-		case 2:
-			Sakura::Menu::Tabs::Visuals::World();
-			break;
-		case 3:
-			Sakura::Menu::Tabs::Visuals::Radar();
-			break;
-		case 4:
-			Sakura::Menu::Tabs::Visuals::Skins();
-			break;
-		case 5:
-			Sakura::Menu::Tabs::Visuals::Removals();
-			break;
-		case 6:
-			Sakura::Menu::Tabs::Visuals::Sound();
-			break;
-		case 7:
-			Sakura::Menu::Tabs::Visuals::Other();
-			break;
-		}
-		break;
-	case 3:
-		switch (misctab)
-		{
-		case 0:
-			Sakura::Menu::Widgets::BeginCard("Kreedz");
-			Sakura::Menu::Tabs::Misc::Kreedz();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 1:
-			Sakura::Menu::Widgets::BeginCard("Keybindings");
-			Sakura::Menu::Tabs::Misc::Keybindings();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 2:
-			Sakura::Menu::Widgets::BeginCard("List");
-			Sakura::Menu::Tabs::Misc::PlayerList();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 3:
-			Sakura::Menu::Widgets::BeginCard("Backtrack");
-			Sakura::Menu::Tabs::Misc::Backtrack();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 4:
-			Sakura::Menu::Widgets::BeginCard("Anti AFK");
-			Sakura::Menu::Tabs::Misc::AntiAFK();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 5:
-			Sakura::Menu::Widgets::BeginCard("Sid Changer");
-			Sakura::Menu::Tabs::Misc::SidChanger();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 6:
-			Sakura::Menu::Widgets::BeginCard("Route");
-			Sakura::Menu::Tabs::Misc::Route();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 7:
-			Sakura::Menu::Widgets::BeginCard("Notify");
-			Sakura::Menu::Tabs::Misc::Notify();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 8:
-			Sakura::Menu::Widgets::BeginCard("Name Stealer");
-			Sakura::Menu::Tabs::Misc::NameStealer();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 9:
-			Sakura::Menu::Widgets::BeginCard("Chat Spammer");
-			Sakura::Menu::Tabs::Misc::ChatSpammer();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 10:
-			Sakura::Menu::Widgets::BeginCard("Config");
-			Sakura::Menu::Tabs::Misc::Config();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 11:
-			Sakura::Menu::Widgets::BeginCard("Information");
-			Sakura::Menu::Tabs::Misc::Information();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		}
-		break;
-	case 4:
-		switch (colorstab)
-		{
-		case 0:
-			Sakura::Menu::Widgets::BeginCard("Player");
-			Sakura::Menu::Tabs::Colors::Player();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 1:
-			Sakura::Menu::Widgets::BeginCard("Local");
-			Sakura::Menu::Tabs::Colors::Local();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 2:
-			Sakura::Menu::Widgets::BeginCard("World");
-			Sakura::Menu::Tabs::Colors::World();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 3:
-			Sakura::Menu::Widgets::BeginCard("Route");
-			Sakura::Menu::Tabs::Colors::Route();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 4:
-			Sakura::Menu::Widgets::BeginCard("Notification");
-			Sakura::Menu::Tabs::Colors::Notification();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		case 5:
-			Sakura::Menu::Widgets::BeginCard("Menu");
-			Sakura::Menu::Tabs::Colors::Menu();
-			Sakura::Menu::Widgets::EndCard();
-			break;
-		}
-		break;
 	}
+	return -1;
 }
 
-const char* GetLocalPlayerName()
+// ---------------------------------------------------------------------------
+// Block model
+// ---------------------------------------------------------------------------
+
+struct Block
 {
-	if (!pmove)
-		return "Player";
+	enum Kind { Heading, Row } kind = Row;
+	std::string title;
+	const Ui::Item* item = nullptr;
+	bool indent = false;
+	std::string note;
+	std::string match;
+	std::string summary;
+	std::string open_key;
+	bool summary_open = false;
+	bool expanded = false;
+	float open_progress = 0.0f;
+	float height = 39.0f;
+	float row_height = 39.0f;
+	float alpha = 1.0f;
+	std::vector<Block> children;
+};
 
-	player_info_s* info = g_Studio.PlayerInfo(pmove->player_index);
-
-	return (info && info->name[0]) ? info->name : "Player";
+static void ToggleOpen(const std::string& key)
+{
+	if (key.empty())
+		return;
+	auto it = g_open_keys.find(key);
+	if (it == g_open_keys.end())
+		g_open_keys.insert(key);
+	else
+		g_open_keys.erase(it);
 }
 
-std::string GetLocalWeaponName()
+static Block MakeRowBlock(const Ui::Item* item, bool indent, const std::string& note, const std::string& open_key)
 {
-	if (!pmove)
-		return "Weapon";
+	Block b;
+	b.kind = Block::Row;
+	b.item = item;
+	b.indent = indent;
+	b.note = note;
+	b.open_key = open_key;
+	b.row_height = (item->type == Ui::ItemType::Custom) ? item->height : Ui::RowHeight();
+	b.height = b.row_height;
+	return b;
+}
 
-	cl_entity_s* ent = g_Engine.GetEntityByIndex(pmove->player_index + 1);
-
-	if (!ent || !ent->curstate.weaponmodel)
-		return "Knife";
-
-	model_s* mdl = g_Studio.GetModelByIndex(ent->curstate.weaponmodel);
-
-	if (!mdl)
-		return "Weapon";
-
-	std::string name = Sakura::Strings::getfilename(mdl->name);
-
-	const size_t dot = name.find_last_of('.');
-
-	if (dot != std::string::npos)
-		name = name.substr(0, dot);
-
-	if (name.size() > 2 && name[0] == 'w' && name[1] == '_')
-		name = name.substr(2);
-
-	for (auto& ch : name)
+static void BuildLayoutBlocks(const std::vector<Ui::Item>& items, const std::string& layout_key, std::vector<Block>& out)
+{
+	const auto& spec = GetLayoutSpec(layout_key);
+	if (spec.empty())
 	{
-		if (ch >= 'a' && ch <= 'z')
-			ch = ch - 'a' + 'A';
+		for (const Ui::Item& it : items)
+		{
+			if (it.type == Ui::ItemType::Heading)
+			{
+				Block b;
+				b.kind = Block::Heading;
+				b.title = it.label;
+				b.height = Ui::HeadingHeight();
+				out.push_back(std::move(b));
+			}
+			else
+			{
+				out.push_back(MakeRowBlock(&it, false, "", ""));
+			}
+		}
+		return;
 	}
 
-	return name;
+	std::vector<int> pool;
+	pool.reserve(items.size());
+	for (int i = 0; i < (int)items.size(); ++i)
+		if (items[i].type != Ui::ItemType::Heading)
+			pool.push_back(i);
+
+	bool any_group = false;
+	for (const GroupDef& group : spec)
+	{
+		std::vector<Block> gblocks;
+		for (const FeatureDef& feat : group.features)
+		{
+			int idx = TakeFromPool(pool, items, feat.name);
+			if (idx < 0)
+				continue;
+			const Ui::Item* parent = &items[idx];
+			std::vector<int> child_indices;
+			for (const std::string& child_spec : feat.children)
+			{
+				int ci = TakeFromPool(pool, items, child_spec);
+				if (ci >= 0)
+					child_indices.push_back(ci);
+			}
+			Block parent_block = MakeRowBlock(parent, false, "", layout_key + "|" + parent->label);
+			if (!child_indices.empty())
+			{
+				parent_block.summary = std::to_string(child_indices.size()) + (child_indices.size() > 1 ? " options" : " option");
+				parent_block.expanded = g_open_keys.count(parent_block.open_key) > 0;
+				parent_block.summary_open = parent_block.expanded;
+				float children_height = 0.0f;
+				for (int ci : child_indices)
+				{
+					Block child = MakeRowBlock(&items[ci], true, "", "");
+					children_height += child.row_height;
+					parent_block.children.push_back(std::move(child));
+				}
+				parent_block.open_progress = GroupOpenAnim(parent_block.open_key, parent_block.expanded);
+				for (Block& child : parent_block.children)
+					child.alpha = parent_block.open_progress;
+				parent_block.height = parent_block.row_height + children_height * parent_block.open_progress;
+			}
+			gblocks.push_back(std::move(parent_block));
+		}
+		if (!gblocks.empty())
+		{
+			if (!group.title.empty())
+			{
+				Block h;
+				h.kind = Block::Heading;
+				h.title = group.title;
+				h.height = Ui::HeadingHeight();
+				out.push_back(std::move(h));
+			}
+			for (Block& b : gblocks)
+				out.push_back(std::move(b));
+			any_group = true;
+		}
+	}
+	if (!pool.empty())
+	{
+		if (any_group)
+		{
+			Block h;
+			h.kind = Block::Heading;
+			h.title = "More";
+			h.height = Ui::HeadingHeight();
+			out.push_back(std::move(h));
+		}
+		for (int idx : pool)
+			out.push_back(MakeRowBlock(&items[idx], false, "", ""));
+	}
 }
 
-void DrawPreviewPanel(const float alpha)
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+struct SearchEntry
 {
-	ImDrawList* draw = ImGui::GetWindowDrawList();
-	const ImVec2 pos = ImGui::GetWindowPos();
-	const ImVec2 size = ImGui::GetWindowSize();
+	Ui::Item item;
+	std::string note;
+};
 
-	draw->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y),
-		ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55),
-		Sakura::Theme::PanelRounding);
+static std::vector<SearchEntry> CollectSearchEntries(const char* query)
+{
+	std::vector<SearchEntry> results;
+	std::string needle = ToLowerAscii(query ? query : "");
+	if (needle.empty())
+		return results;
 
-	const ImU32 textColor = ImGui::GetColorU32(ImVec4(1, 1, 1, alpha));
-	const ImU32 dimColor = ImGui::GetColorU32(ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, alpha));
-	const ImU32 silhouette = ImGui::GetColorU32(ImVec4(0.30f, 0.25f, 0.33f, alpha));
-	const ImU32 accent = ImGui::GetColorU32(ImVec4(Sakura::Theme::Accent.x, Sakura::Theme::Accent.y, Sakura::Theme::Accent.z, alpha));
-	const ImU32 health = ImGui::GetColorU32(ImVec4(Sakura::Theme::Success.x, Sakura::Theme::Success.y, Sakura::Theme::Success.z, alpha));
-
-	draw->AddText(ImVec2(pos.x + 14, pos.y + 12), textColor, "Preview");
-
-	const char* enemy = "Enemy";
-	const ImVec2 enemySize = ImGui::CalcTextSize(enemy);
-	draw->AddText(ImVec2(pos.x + size.x - 14 - enemySize.x, pos.y + 12), dimColor, enemy);
-
-	const float centerX = pos.x + size.x * 0.5f;
-	const float top = pos.y + 56.0f;
-	const float bottom = pos.y + size.y - 56.0f;
-
-	const float boxHalf = 30.0f;
-
-	if (cvar.visual_box)
-		draw->AddRect(ImVec2(centerX - boxHalf, top), ImVec2(centerX + boxHalf, bottom), accent, 2.0f, 0, 1.5f);
-
-	if (cvar.visual_health)
-		draw->AddRectFilled(ImVec2(centerX - boxHalf - 8.0f, bottom - 60.0f), ImVec2(centerX - boxHalf - 4.0f, bottom), health, 2.0f);
-
-	if (cvar.visual_name)
+	auto append_items = [&](const std::string& note)
 	{
-		const char* name = GetLocalPlayerName();
-		const ImVec2 nameSize = ImGui::CalcTextSize(name);
-		draw->AddText(ImVec2(centerX - nameSize.x * 0.5f, top - 18.0f), textColor, name);
+		for (const Ui::Item& it : Ui::Items())
+		{
+			if (it.type == Ui::ItemType::Heading || it.type == Ui::ItemType::Custom)
+				continue;
+			if (it.label.empty())
+				continue;
+			std::string label = ToLowerAscii(it.label);
+			if (label.find(needle) != std::string::npos)
+			{
+				SearchEntry e;
+				e.item = it;
+				e.note = note;
+				results.push_back(std::move(e));
+			}
+		}
+	};
+
+	// Rage
+	{
+		auto pages = PageLabels(0);
+		for (int i = 0; i < (int)pages.size(); ++i)
+		{
+			Ui::BeginPage();
+			CallRageTab(i);
+			append_items("Rage, " + pages[i]);
+		}
 	}
+	// Legit
+	{
+		auto pages = PageLabels(1);
+		for (int i = 0; i < (int)pages.size(); ++i)
+		{
+			Ui::BeginPage();
+			CallLegitTab(i);
+			append_items("Legit, " + pages[i]);
+		}
+	}
+	// Visuals
+	{
+		auto pages = PageLabels(2);
+		for (int i = 0; i < (int)pages.size(); ++i)
+		{
+			if (i <= 2)
+			{
+				auto subs = SubTabLabelsFor(2, i);
+				for (int s = 0; s < (int)subs.size(); ++s)
+				{
+					Ui::BeginPage();
+					CallVisualsTab(i, s);
+					append_items("Visuals, " + subs[s]);
+				}
+			}
+			else
+			{
+				Ui::BeginPage();
+				CallVisualsTab(i, 0);
+				append_items("Visuals, " + pages[i]);
+			}
+		}
+	}
+	// Misc (legacy pages individually)
+	{
+		auto labels = LegacyMiscLabels();
+		for (int i = 0; i < (int)labels.size(); ++i)
+		{
+			Ui::BeginPage();
+			CallLegacyMisc(i);
+			append_items("Misc, " + labels[i]);
+		}
+	}
+	// Colors
+	{
+		auto pages = PageLabels(4);
+		for (int i = 0; i < (int)pages.size(); ++i)
+		{
+			if (i <= 2)
+			{
+				auto subs = SubTabLabelsFor(4, i);
+				for (int s = 0; s < (int)subs.size(); ++s)
+				{
+					Ui::BeginPage();
+					CallColorsTab(i, s);
+					append_items("Colors, " + subs[s]);
+				}
+			}
+			else
+			{
+				Ui::BeginPage();
+				CallColorsTab(i, 0);
+				append_items("Colors, " + pages[i]);
+			}
+		}
+	}
+	return results;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering the list
+// ---------------------------------------------------------------------------
+
+static void PushListStyle()
+{
+	const float alpha = Ui::CurrentAlpha();
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 6.0f);
+	ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.125f, 0.098f, 0.149f, 0.35f * alpha));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ImGui::GetColorU32(ImVec4(0.227f, 0.157f, 0.220f, alpha)));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ImGui::GetColorU32(ImVec4(0.30f, 0.21f, 0.29f, alpha)));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, Ui::AccentColor(0.85f * alpha));
+}
+
+static void PopListStyle()
+{
+	ImGui::PopStyleColor(5);
+	ImGui::PopStyleVar(3);
+}
+
+static void DrawBlockChildren(const Block& b, const int id_base, const ImVec2& row_pos, const float width)
+{
+	if (b.children.empty() || b.open_progress <= 0.001f)
+		return;
+
+	float total_h = 0.0f;
+	for (const Block& child : b.children)
+		total_h += child.row_height;
+
+	const float visible_h = total_h * b.open_progress;
+	if (visible_h <= 0.5f)
+		return;
+
+	ImGui::PushClipRect(
+		ImVec2(row_pos.x, row_pos.y + b.row_height - 1.0f),
+		ImVec2(row_pos.x + width, row_pos.y + b.row_height + visible_h), true);
+
+	float y = row_pos.y + b.row_height;
+	for (int ci = 0; ci < (int)b.children.size(); ++ci)
+	{
+		const Block& child = b.children[ci];
+		if (child.item)
+		{
+			const ImVec2 cpos(row_pos.x, y);
+			ImGui::SetCursorScreenPos(cpos);
+			Ui::RowOptions opts;
+			opts.indent = child.indent;
+			opts.alpha = child.alpha;
+			Ui::DrawRow(*child.item, id_base + ci, cpos, width, opts);
+		}
+		y += child.row_height;
+	}
+
+	ImGui::PopClipRect();
+}
+
+static void RenderSingleColumn(const std::vector<Block>& blocks, float x, float y, float w, float h, float slide_x)
+{
+	ImGui::SetCursorPos(ImVec2(x + slide_x, y));
+	PushListStyle();
+	if (ImGui::BeginChild("##menu_list_single", ImVec2(w, h), false, ImGuiWindowFlags_NoBackground))
+	{
+		ImGui::PushFont(RowFont());
+		ImVec2 win_pos = ImGui::GetWindowPos();
+		ImVec2 content_pos(win_pos.x - ImGui::GetScrollX(), win_pos.y - ImGui::GetScrollY());
+		float local_y = 0.0f;
+		for (int i = 0; i < (int)blocks.size(); ++i)
+		{
+			const Block& b = blocks[i];
+			ImVec2 row_pos(content_pos.x, content_pos.y + local_y);
+			ImGui::SetCursorScreenPos(row_pos);
+			float row_w = ImGui::GetContentRegionAvail().x;
+			if (row_w < 20.0f) row_w = w - 8.0f;
+			if (b.kind == Block::Heading)
+			{
+				Ui::DrawHeading(b.title.c_str(), row_pos);
+			}
+			else if (b.item)
+			{
+				Ui::RowOptions opts;
+				opts.indent = b.indent;
+				opts.note = b.note.empty() ? nullptr : b.note.c_str();
+				opts.summary = b.summary.empty() ? nullptr : b.summary.c_str();
+				opts.match = b.match.empty() ? nullptr : b.match.c_str();
+				opts.summary_open = b.summary_open;
+				opts.alpha = b.alpha;
+				Ui::DrawRow(*b.item, i, row_pos, row_w, opts);
+				if (opts.summary_clicked && !b.open_key.empty())
+					ToggleOpen(b.open_key);
+				DrawBlockChildren(b, 10000 + i * 32, row_pos, row_w);
+			}
+			local_y += b.height;
+		}
+		ImGui::SetCursorScreenPos(ImVec2(content_pos.x, content_pos.y + local_y));
+		ImGui::Dummy(ImVec2(1, 1));
+		ImGui::PopFont();
+	}
+	ImGui::EndChild();
+	PopListStyle();
+}
+
+struct PlaceInfo
+{
+	int col = 0;
+	float y = 0.0f;
+};
+
+static void RenderTwoColumns(const std::vector<Block>& blocks, float x, float y, float w, float h, float slide_x)
+{
+	if (blocks.empty())
+		return;
+	const float gap = 28.0f;
+	const float scroll_w = 6.0f;
+	int n = (int)blocks.size();
+	std::vector<PlaceInfo> places(n);
+	bool overflow = false;
+	float col_w = (w - gap) * 0.5f;
+	int col = 0;
+	float cy = 0.0f;
+	for (int i = 0; i < n; ++i)
+	{
+		float bh = blocks[i].height;
+		if (bh > h + 0.01f)
+			overflow = true;
+		if (blocks[i].kind == Block::Heading && cy > 0.0f && i + 1 < n)
+		{
+			float nh = blocks[i + 1].height;
+			if (cy + bh + nh > h + 0.01f)
+			{
+				col++;
+				cy = 0.0f;
+				if (col > 1) { overflow = true; break; }
+			}
+		}
+		if (cy + bh > h + 0.01f && cy > 0.0f)
+		{
+			col++;
+			cy = 0.0f;
+			if (col > 1) { overflow = true; break; }
+		}
+		places[i] = { col, cy };
+		cy += bh;
+	}
+
+	bool scroll = overflow;
+	float content_h = h;
+	if (overflow)
+	{
+		scroll = true;
+		col_w = (w - scroll_w - gap) * 0.5f;
+		float total = 0.0f;
+		for (const Block& b : blocks)
+			total += b.height;
+		float target = total * 0.5f;
+		col = 0;
+		cy = 0.0f;
+		float heights[2] = { 0.0f, 0.0f };
+		for (int i = 0; i < n; ++i)
+		{
+			float bh = blocks[i].height;
+			if (col == 0)
+			{
+				if (blocks[i].kind == Block::Heading && cy > 0.0f && i + 1 < n)
+				{
+					float nh = blocks[i + 1].height;
+					if (cy + bh + nh > target)
+					{
+						col = 1;
+						cy = 0.0f;
+					}
+				}
+				if (col == 0 && cy + bh > target && cy > 0.0f)
+				{
+					col = 1;
+					cy = 0.0f;
+				}
+			}
+			places[i] = { col, cy };
+			cy += bh;
+			heights[col] = cy;
+		}
+		content_h = ImMax(heights[0], heights[1]);
+	}
+
+	ImGui::SetCursorPos(ImVec2(x + slide_x, y));
+	PushListStyle();
+	ImGuiWindowFlags flags = ImGuiWindowFlags_NoBackground;
+	if (!scroll)
+		flags |= ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+	if (ImGui::BeginChild("##menu_list_two", ImVec2(w, h), false, flags))
+	{
+		ImGui::PushFont(RowFont());
+		ImVec2 win_pos = ImGui::GetWindowPos();
+		ImVec2 content_pos(win_pos.x - ImGui::GetScrollX(), win_pos.y - ImGui::GetScrollY());
+		for (int i = 0; i < (int)blocks.size(); ++i)
+		{
+			const Block& b = blocks[i];
+			ImVec2 pos(content_pos.x + places[i].col * (col_w + gap), content_pos.y + places[i].y);
+			if (b.kind == Block::Heading)
+			{
+				Ui::DrawHeading(b.title.c_str(), pos);
+			}
+			else if (b.item)
+			{
+				Ui::RowOptions opts;
+				opts.indent = b.indent;
+				opts.note = b.note.empty() ? nullptr : b.note.c_str();
+				opts.summary = b.summary.empty() ? nullptr : b.summary.c_str();
+				opts.match = b.match.empty() ? nullptr : b.match.c_str();
+				opts.summary_open = b.summary_open;
+				opts.alpha = b.alpha;
+				Ui::DrawRow(*b.item, i, pos, col_w, opts);
+				if (opts.summary_clicked && !b.open_key.empty())
+					ToggleOpen(b.open_key);
+				DrawBlockChildren(b, 10000 + i * 32, pos, col_w);
+			}
+		}
+		if (scroll)
+		{
+			ImGui::SetCursorScreenPos(ImVec2(content_pos.x, content_pos.y + content_h));
+			ImGui::Dummy(ImVec2(1, 1));
+		}
+		ImGui::PopFont();
+	}
+	ImGui::EndChild();
+	PopListStyle();
+}
+
+// ---------------------------------------------------------------------------
+// Preview panel (Visuals > Player)
+// ---------------------------------------------------------------------------
+
+static void DrawPreviewPanel(ImVec2 root_pos, float x, float y, float w, float h)
+{
+	const float alpha = Ui::CurrentAlpha();
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	ImVec2 pmin(root_pos.x + x, root_pos.y + y);
+	ImVec2 pmax(pmin.x + w, pmin.y + h);
+	dl->AddRectFilled(pmin, pmax, ImGui::GetColorU32(ImVec4(0.125f, 0.098f, 0.149f, alpha)), 12.0f);
+	dl->PushClipRect(pmin, pmax, true);
+
+	ImFont* bold = RowFont();
+	ImFont* small_font = SmallFont();
+	float bfs = bold->FontSize;
+	float sfs = small_font->FontSize;
+
+	ImVec2 pv_sz = bold->CalcTextSizeA(bfs, FLT_MAX, 0.0f, "Preview");
+	dl->AddText(bold, bfs, ImVec2(pmin.x + 14.0f, pmin.y + 12.0f), Ui::TextColor(alpha), "Preview");
+	ImVec2 enemy_sz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, "Enemy");
+	dl->AddText(small_font, sfs, ImVec2(pmax.x - 14.0f - enemy_sz.x, pmin.y + 12.0f + (bfs - sfs) * 0.5f), Ui::MutedColor(alpha), "Enemy");
+
+	float svg_x = pmin.x + (w - 220.0f) * 0.5f;
+	float svg_y = pmin.y + 12.0f + 18.0f;
+	auto S = [&](float sx, float sy) { return ImVec2(svg_x + sx, svg_y + sy); };
+
+	const ImU32 body_col = ImGui::GetColorU32(ImVec4(0.290f, 0.239f, 0.322f, alpha));
+	const ImU32 white = ImGui::GetColorU32(ImVec4(1, 1, 1, alpha));
+	const ImU32 box_col = UiColor(cvar.visual_box_color_tt, alpha);
+	const ImU32 skeleton_col = UiColor(cvar.skeleton_player_bone_color_tt, alpha);
+	const ImU32 hitbox_col = UiColor(cvar.skeleton_player_hitbox_color_tt, alpha);
+	const ImU32 snapline_col = UiColor(cvar.visual_lines_color_tt, alpha);
+	const ImU32 los_col = UiColor(cvar.visual_line_of_sight_color, alpha);
+	const ImU32 trace_col = box_col;
+	const ImU32 health_col = ImGui::GetColorU32(ImVec4(0.49f, 0.863f, 0.604f, alpha));
+	const ImU32 reload_col = ImGui::GetColorU32(ImVec4(1.0f, 0.82f, 0.40f, alpha));
 
 	// silhouette
-	draw->AddCircleFilled(ImVec2(centerX, top + 16.0f), 12.0f, silhouette);
-	draw->AddRectFilled(ImVec2(centerX - 18.0f, top + 32.0f), ImVec2(centerX + 18.0f, top + 82.0f), silhouette, 8.0f);
-	draw->AddRectFilled(ImVec2(centerX - 28.0f, top + 36.0f), ImVec2(centerX - 18.0f, top + 84.0f), silhouette, 4.0f);
-	draw->AddRectFilled(ImVec2(centerX + 18.0f, top + 36.0f), ImVec2(centerX + 28.0f, top + 84.0f), silhouette, 4.0f);
-	draw->AddRectFilled(ImVec2(centerX - 15.0f, top + 82.0f), ImVec2(centerX - 2.0f, bottom), silhouette, 4.0f);
-	draw->AddRectFilled(ImVec2(centerX + 2.0f, top + 82.0f), ImVec2(centerX + 15.0f, bottom), silhouette, 4.0f);
+	dl->AddCircleFilled(S(110, 75), 24.0f, body_col, 32);
+	ImVec2 torso[] = { S(77, 104), S(143, 104), S(131, 224), S(89, 224) };
+	ImVec2 rArm[] = { S(143, 104), S(157, 204), S(135, 204), S(131, 154) };
+	ImVec2 lArm[] = { S(77, 104), S(63, 204), S(85, 204), S(89, 154) };
+	ImVec2 rLeg[] = { S(110, 244), S(131, 224), S(139, 340), S(113, 340) };
+	ImVec2 lLeg[] = { S(110, 244), S(89, 224), S(81, 340), S(107, 340) };
+	dl->AddConvexPolyFilled(torso, 4, body_col);
+	dl->AddConvexPolyFilled(rArm, 4, body_col);
+	dl->AddConvexPolyFilled(lArm, 4, body_col);
+	dl->AddConvexPolyFilled(rLeg, 4, body_col);
+	dl->AddConvexPolyFilled(lLeg, 4, body_col);
 
-	if (cvar.visual_weapon)
+	if (cvar.visual_box)
+		dl->AddRect(S(53, 42), S(167, 342), box_col, 0.0f, 0, 2.0f);
+	if (cvar.visual_health)
 	{
-		const std::string weapon = GetLocalWeaponName();
-		const ImVec2 weaponSize = ImGui::CalcTextSize(weapon.c_str());
-		draw->AddText(ImVec2(centerX - weaponSize.x * 0.5f, bottom + 12.0f), textColor, weapon.c_str());
+		dl->AddRectFilled(S(43, 42), S(48, 342), ImGui::GetColorU32(ImVec4(0.204f, 0.165f, 0.231f, alpha)), 0.0f);
+		dl->AddRectFilled(S(43, 114), S(48, 342), health_col, 0.0f);
 	}
+	if (cvar.visual_reload_bar)
+		dl->AddRectFilled(S(172, 42), S(177, 342), reload_col, 0.0f);
+	if (cvar.skeleton_player_bone)
+	{
+		dl->AddLine(S(110, 75), S(110, 200), skeleton_col, 2.0f);
+		dl->AddLine(S(77, 120), S(143, 120), skeleton_col, 2.0f);
+		dl->AddLine(S(77, 120), S(71, 195), skeleton_col, 2.0f);
+		dl->AddLine(S(143, 120), S(149, 195), skeleton_col, 2.0f);
+		dl->AddLine(S(110, 200), S(93, 335), skeleton_col, 2.0f);
+		dl->AddLine(S(110, 200), S(127, 335), skeleton_col, 2.0f);
+	}
+	if (cvar.skeleton_player_hitbox)
+	{
+		dl->AddCircle(S(110, 75), 27.0f, hitbox_col, 32, 2.0f);
+		dl->AddRect(S(83, 106), S(137, 196), hitbox_col, 0.0f, 0, 2.0f);
+	}
+	if (cvar.visual_lines)
+		dl->AddLine(S(110, 370), S(110, 344), snapline_col, 2.0f);
+	if (cvar.visual_line_of_sight)
+		dl->AddLine(S(110, 75), S(210, 55), los_col, 2.0f);
+	if (cvar.visual_bullet_trace)
+	{
+		ImVec2 a = S(135, 165), b = S(215, 200);
+		ImVec2 d(b.x - a.x, b.y - a.y);
+		float len = sqrtf(d.x * d.x + d.y * d.y);
+		if (len > 0.0f)
+		{
+			d.x /= len; d.y /= len;
+			for (float t = 0.0f; t < len; t += 10.0f)
+			{
+				float e = ImMin(t + 6.0f, len);
+				dl->AddLine(ImVec2(a.x + d.x * t, a.y + d.y * t), ImVec2(a.x + d.x * e, a.y + d.y * e), trace_col, 2.0f);
+			}
+		}
+	}
+
+	auto centered = [&](const char* text, float cx, float baseline_y, ImU32 col)
+	{
+		ImVec2 tsz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, text);
+		dl->AddText(small_font, sfs, ImVec2(svg_x + cx - tsz.x * 0.5f, svg_y + baseline_y - tsz.y + 2.0f), col, text);
+	};
+	if (cvar.visual_name) centered("EvilScream", 110.0f, 32.0f, white);
+	if (cvar.visual_vip) centered("VIP", 110.0f, 16.0f, white);
+	if (cvar.visual_weapon) centered("AK-47", 110.0f, 356.0f, white);
+	if (cvar.visual_model) centered("leet", 110.0f, 369.0f, white);
+
+	dl->PopClipRect();
+}
+
+// ---------------------------------------------------------------------------
+// Target panel (Rage / Legit aimbot target picker + FOV visualisation)
+// ---------------------------------------------------------------------------
+
+struct TargetSpot
+{
+	const char* name;
+	int hitbox_index;
+	float x;
+	float y;
+	float r;
+};
+
+static const TargetSpot kTargetSpots[] = {
+	{ "Head", 11, 110.0f, 62.0f, 17.0f },
+	{ "Neck", 10, 110.0f, 92.0f, 9.0f },
+	{ "Upper chest", 9, 110.0f, 128.0f, 20.0f },
+	{ "Lower chest", 8, 110.0f, 166.0f, 20.0f },
+	{ "Stomach", 7, 110.0f, 204.0f, 18.0f },
+};
+
+static void DrawDashedCircle(ImDrawList* dl, const ImVec2 center, const float radius, const ImU32 col, const float thickness, const int dashes)
+{
+	if (radius <= 0.5f || dashes <= 0)
+		return;
+
+	const float tau = 6.2831853f;
+
+	for (int i = 0; i < dashes; ++i)
+	{
+		const float start = tau * (float)i / (float)dashes;
+		const float end = start + (tau / (float)dashes) * 0.55f;
+		dl->PathArcTo(center, radius, start, end, 8);
+		dl->PathStroke(col, 0, thickness);
+	}
+}
+
+static void DrawTargetPanel(const ImVec2 root_pos, const float x, const float y, const float w, const float h,
+	float* hitbox, const float* fov, const bool rage)
+{
+	const float alpha = Ui::CurrentAlpha();
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	const ImVec2 pmin(root_pos.x + x, root_pos.y + y);
+	const ImVec2 pmax(pmin.x + w, pmin.y + h);
+
+	ImFont* bold = RowFont();
+	ImFont* small_font = SmallFont();
+	const float bfs = bold->FontSize;
+	const float sfs = small_font->FontSize;
+
+	// The body picker only offers the five torso/head spots; migrate legacy
+	// arm/leg hitbox indices to Head so the selection always has a visible spot.
+	int selected_spot = 0;
+
+	if (hitbox)
+	{
+		const int current = (int)(*hitbox + 0.5f);
+		int found = -1;
+
+		for (int i = 0; i < 5; ++i)
+		{
+			if (kTargetSpots[i].hitbox_index == current)
+			{
+				found = i;
+				break;
+			}
+		}
+
+		if (found < 0)
+		{
+			*hitbox = (float)kTargetSpots[0].hitbox_index;
+			found = 0;
+		}
+
+		selected_spot = found;
+	}
+
+	// Smoothly transition the target highlight and FOV visualisation.
+	static const float* anim_hitbox = nullptr;
+	static const float* anim_fov = nullptr;
+	static float ring_x = 110.0f;
+	static float ring_y = 62.0f;
+	static float ring_fov = 0.0f;
+	static float cone_fov = 0.0f;
+	static float select_pulse = 0.0f;
+
+	if (hitbox != anim_hitbox || fov != anim_fov)
+	{
+		anim_hitbox = hitbox;
+		anim_fov = fov;
+		const TargetSpot& s = kTargetSpots[selected_spot];
+		ring_x = s.x;
+		ring_y = s.y;
+		ring_fov = fov ? ImClamp(*fov, 0.0f, 180.0f) : 0.0f;
+		cone_fov = fov ? ImClamp(*fov, 0.0f, 180.0f) : 0.0f;
+		select_pulse = 0.0f;
+	}
+
+	const TargetSpot& selected = kTargetSpots[selected_spot];
+	ring_x = AnimApproach(ring_x, selected.x, 18.0f);
+	ring_y = AnimApproach(ring_y, selected.y, 18.0f);
+	if (fov)
+	{
+		float target_fov = *fov;
+		if (target_fov < 0.0f)
+			target_fov = 0.0f;
+		if (target_fov > 180.0f)
+			target_fov = 180.0f;
+		ring_fov = AnimApproach(ring_fov, target_fov, 20.0f);
+		cone_fov = AnimApproach(cone_fov, target_fov, 20.0f);
+	}
+	if (select_pulse > 0.0f)
+	{
+		select_pulse -= ImGui::GetIO().DeltaTime * 4.5f;
+		if (select_pulse < 0.0f)
+			select_pulse = 0.0f;
+	}
+
+	// Canvas placement
+	const char* caption = "Click a spot to aim there";
+	const ImVec2 caption_sz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, caption);
+	const float margin_top = 38.0f;
+	const float margin_bottom = caption_sz.y + 20.0f;
+	const float avail_h = ImMax(40.0f, h - margin_top - margin_bottom);
+	const float avail_w = ImMax(40.0f, w - 24.0f);
+	float scale = ImMin(avail_w / 220.0f, avail_h / 390.0f);
+
+	if (scale <= 0.01f)
+		scale = 0.01f;
+
+	const float draw_h = 390.0f * scale;
+	const float svg_x = pmin.x + (w - 220.0f * scale) * 0.5f;
+	const float svg_y = pmin.y + margin_top + ImMax(0.0f, (avail_h - draw_h) * 0.5f);
+	auto S = [&](const float sx, const float sy) { return ImVec2(svg_x + sx * scale, svg_y + sy * scale); };
+
+	// Hotspots first so the header highlights a new pick on the same frame.
+	int hovered_spot = -1;
+
+	for (int i = 0; i < 5; ++i)
+	{
+		const TargetSpot& spot = kTargetSpots[i];
+		const float vr = ImMax(spot.r * scale, 7.5f);
+		const float hit_r = ImMax(vr, 11.0f);
+		const ImVec2 c = S(spot.x, spot.y);
+
+		ImGui::PushID(2000 + i);
+		ImGui::SetCursorPos(ImVec2(c.x - root_pos.x - hit_r, c.y - root_pos.y - hit_r));
+		ImGui::InvisibleButton("##target_spot", ImVec2(hit_r * 2.0f, hit_r * 2.0f));
+
+		const ImVec2 mouse = ImGui::GetIO().MousePos;
+		const float dx = mouse.x - c.x;
+		const float dy = mouse.y - c.y;
+		const bool in_circle = (dx * dx + dy * dy) <= hit_r * hit_r;
+
+		if (in_circle && ImGui::IsItemHovered())
+		{
+			hovered_spot = i;
+			ImGui::SetTooltip("%s", spot.name);
+
+			if (hitbox && ImGui::IsItemClicked())
+			{
+				*hitbox = (float)spot.hitbox_index;
+				selected_spot = i;
+				select_pulse = 1.0f;
+			}
+		}
+
+		ImGui::PopID();
+	}
+
+	dl->AddRectFilled(pmin, pmax, ImGui::GetColorU32(ImVec4(0.125f, 0.098f, 0.149f, alpha)), 12.0f);
+	dl->PushClipRect(pmin, pmax, true);
+
+	// header
+	dl->AddText(bold, bfs, ImVec2(pmin.x + 14.0f, pmin.y + 12.0f), Ui::TextColor(alpha), "Target");
+	const ImVec2 header_title_sz = bold->CalcTextSizeA(bfs, FLT_MAX, 0.0f, "Target");
+	if (fov)
+	{
+		char fov_buf[32];
+		snprintf(fov_buf, sizeof(fov_buf), u8"FOV %.0f\xC2\xB0", *fov);
+		dl->AddText(small_font, sfs, ImVec2(pmin.x + 14.0f + header_title_sz.x + 10.0f, pmin.y + 12.0f + (bfs - sfs) * 0.5f), Ui::MutedColor(alpha), fov_buf);
+	}
+
+	const char* selected_name = kTargetSpots[selected_spot].name;
+	const ImVec2 name_sz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, selected_name);
+	dl->AddText(small_font, sfs, ImVec2(pmax.x - 14.0f - name_sz.x, pmin.y + 12.0f + (bfs - sfs) * 0.5f), Ui::AccentColor(alpha), selected_name);
+
+	// silhouette
+	const ImU32 body_col = ImGui::GetColorU32(ImVec4(0.290f, 0.239f, 0.322f, alpha));
+	dl->AddCircleFilled(S(110.0f, 62.0f), 24.0f * scale, body_col, 32);
+	{
+		const ImVec2 torso[] = { S(77, 91), S(143, 91), S(131, 211), S(89, 211) };
+		const ImVec2 rArm[] = { S(143, 91), S(157, 191), S(135, 191), S(131, 141) };
+		const ImVec2 lArm[] = { S(77, 91), S(63, 191), S(85, 191), S(89, 141) };
+		const ImVec2 rLeg[] = { S(110, 231), S(131, 211), S(137, 286), S(113, 286) };
+		const ImVec2 lLeg[] = { S(110, 231), S(89, 211), S(83, 286), S(107, 286) };
+		dl->AddConvexPolyFilled(torso, 4, body_col);
+		dl->AddConvexPolyFilled(rArm, 4, body_col);
+		dl->AddConvexPolyFilled(lArm, 4, body_col);
+		dl->AddConvexPolyFilled(rLeg, 4, body_col);
+		dl->AddConvexPolyFilled(lLeg, 4, body_col);
+	}
+
+	// FOV: top-down cone for Rage (half-angle in degrees), ring for Legit Aimbot.
+	if (fov)
+	{
+		if (rage)
+		{
+			const float angle = cone_fov;
+
+			if (angle > 0.5f)
+			{
+				const float a = angle * 3.14159265f / 180.0f;
+				const ImVec2 apex = S(110.0f, 340.0f);
+				const float radius = 56.0f * scale;
+				const ImU32 fill_col = Ui::AccentColor(0.22f * alpha);
+				const ImU32 line_col = Ui::AccentColor(0.9f * alpha);
+				const float a0 = -1.5707963f - a;
+				const float a1 = -1.5707963f + a;
+				const int segs = 36;
+				ImVec2 prev(apex.x + cosf(a0) * radius, apex.y + sinf(a0) * radius);
+
+				for (int k = 1; k <= segs; ++k)
+				{
+					const float ang = a0 + (a1 - a0) * (float)k / (float)segs;
+					const ImVec2 cur(apex.x + cosf(ang) * radius, apex.y + sinf(ang) * radius);
+					dl->AddTriangleFilled(apex, prev, cur, fill_col);
+					prev = cur;
+				}
+
+				if (a < 3.14159265f - 0.01f)
+				{
+					dl->AddLine(apex, ImVec2(apex.x + cosf(a0) * radius, apex.y + sinf(a0) * radius), line_col, 1.5f);
+					dl->AddLine(apex, ImVec2(apex.x + cosf(a1) * radius, apex.y + sinf(a1) * radius), line_col, 1.5f);
+				}
+
+				dl->PathArcTo(apex, radius, a0, a1, segs);
+				dl->PathStroke(line_col, 0, 1.5f);
+			}
+		}
+		else
+		{
+			const float ring_r = (20.0f + ring_fov) * scale;
+			DrawDashedCircle(dl, S(ring_x, ring_y), ring_r,
+				ImGui::GetColorU32(ImVec4(0.95f, 0.92f, 0.94f, 0.9f * alpha)), 1.5f, 18);
+		}
+	}
+
+	// clickable spots
+	for (int i = 0; i < 5; ++i)
+	{
+		const TargetSpot& spot = kTargetSpots[i];
+		const ImVec2 c = S(spot.x, spot.y);
+		const float r = ImMax(spot.r * scale, 7.5f);
+
+		if (i == selected_spot)
+		{
+			if (select_pulse > 0.01f)
+			{
+				const float pulse_r = r + (1.0f - select_pulse) * 9.0f;
+				dl->AddCircle(c, pulse_r, Ui::AccentColor(0.40f * select_pulse * alpha), 24, 1.5f);
+			}
+			dl->AddCircleFilled(c, r, Ui::AccentColor(0.95f * alpha), 24);
+			dl->AddCircle(c, r + 2.0f, Ui::AccentColor(0.35f * alpha), 24, 1.0f);
+		}
+		else if (i == hovered_spot)
+		{
+			dl->AddCircleFilled(c, r, Ui::AccentColor(0.18f * alpha), 24);
+			dl->AddCircle(c, r, Ui::AccentColor(alpha), 24, 1.5f);
+		}
+		else
+		{
+			DrawDashedCircle(dl, c, r, Ui::AccentColor(0.85f * alpha), 1.2f, 14);
+		}
+	}
+
+	dl->AddText(small_font, sfs, ImVec2(pmin.x + (w - caption_sz.x) * 0.5f, pmax.y - caption_sz.y - 10.0f),
+		Ui::MutedColor(alpha), caption);
+
+	dl->PopClipRect();
+}
+
+// ---------------------------------------------------------------------------
+// Menu window
+// ---------------------------------------------------------------------------
+
+struct PillRow
+{
+	std::vector<std::string> labels;
+	int current = 0;
+	int kind = 0; // 0 visual sub, 1 color sub, 2 legit group, 3 legit weapon
+};
+
+static void DrawTitleFlower(ImDrawList* dl, float cx, float cy, float radius, ImU32 col, float rotation, float scale)
+{
+	float r = radius * scale;
+	for (int k = 0; k < 5; ++k)
+	{
+		float ang = -1.5707963f + rotation + k * 6.2831853f / 5.0f;
+		ImVec2 c(cx + cosf(ang) * r * 0.55f, cy + sinf(ang) * r * 0.55f);
+		dl->AddCircleFilled(c, r * 0.44f, col, 16);
+	}
+	dl->AddCircleFilled(ImVec2(cx, cy), r * 0.34f, col, 12);
 }
 
 void DrawMenuWindow()
@@ -949,24 +1859,25 @@ void DrawMenuWindow()
 	static float alpha = 0.f;
 	static float snowflakesFirst = false;
 
-	if (alpha > 1.f)
-		alpha = 1.f;
-
-	if (alpha < 0.f)
-		alpha = 0.f;
-
-	if (bShowMenu && alpha < 1.f)
-		alpha += 0.16;
-	else if(!bShowMenu && alpha > 0.f)
-		alpha -= 0.16;
-
-	Sakura::Menu::currentAlphaFade = alpha * 255;
-
+	static bool prev_show = false;
+	if (bShowMenu)
+	{
+		alpha = AnimApproach(alpha, 1.0f, 16.0f);
+		if (1.0f - alpha < 0.002f) alpha = 1.0f;
+	}
+	else
+	{
+		alpha = AnimApproach(alpha, 0.0f, 18.0f);
+		if (alpha < 0.002f) alpha = 0.0f;
+	}
+	Sakura::Menu::currentAlphaFade = (int)(alpha * 255.0f);
 	if (!bShowMenu && alpha == 0)
 	{
-		perviousTextIndex = -1;
+		prev_show = false;
 		return;
 	}
+	bool just_opened = bShowMenu && !prev_show;
+	prev_show = bShowMenu;
 
 	// raining effect
 	ImGui::SetNextWindowSize({ ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y });
@@ -1155,168 +2066,453 @@ void DrawMenuWindow()
 		ImGui::PopStyleVar(4);
 	}
 
-	constexpr float menuWidth = 760.0f;
-	constexpr float menuHeight = 540.0f;
-	constexpr float headerHeight = 64.0f;
-	constexpr float footerHeight = 24.0f;
 
-	const char* text = "Insert to hide menu";
-	const char* version = "v1.103, Counter-Strike 1.6";
-	const ImVec2 textCalculated = ImGui::CalcTextSize(text);
-	const ImVec2 versionCalculated = ImGui::CalcTextSize(version);
 
-	auto flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
-	
-	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 0, 0 });
-	ImGui::SetNextWindowPos(ImVec2(40, 40), ImGuiCond_Once);
-	ImGui::SetNextWindowSize({ menuWidth, menuHeight });
-	ImGui::Begin("##menu", nullptr, flags);
+	const float menu_w = 900.0f;
+	const float menu_h = 580.0f;
+	ImVec2 display = ImGui::GetIO().DisplaySize;
+	const float open_ease = EaseOutCubic(alpha);
+	float mx = (display.x - menu_w) * 0.5f;
+	float my = (display.y - menu_h) * 0.5f + (1.0f - open_ease) * 14.0f;
+	if (mx < 0.0f) mx = 0.0f;
+	if (my < 0.0f) my = 0.0f;
+
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 0));
+	ImGui::SetNextWindowPos(ImVec2(mx, my), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(menu_w, menu_h), ImGuiCond_Always);
+	ImGui::Begin("##menu", nullptr,
+		ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+		ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
+		ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings);
 	{
-		ImDrawList* draw = ImGui::GetWindowDrawList();
-		const ImVec2 pos = ImGui::GetWindowPos();
-		const float rounding = Sakura::Theme::MenuRounding;
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		ImVec2 root_pos = ImGui::GetWindowPos();
+		auto P = [&](float x, float y) { return ImVec2(root_pos.x + x, root_pos.y + y); };
+		const float a = alpha;
 
-		// soft drop shadow behind the window
-		draw->AddRectFilled({ pos.x + 5, pos.y + 7 }, { pos.x + menuWidth + 5, pos.y + menuHeight + 7 }, IM_COL32(0, 0, 0, 35), rounding + 2);
-		draw->AddRectFilled({ pos.x + 2, pos.y + 3 }, { pos.x + menuWidth + 2, pos.y + menuHeight + 3 }, IM_COL32(0, 0, 0, 45), rounding + 1);
+		// app background and static chrome
+		dl->AddRectFilled(P(0, 0), P(menu_w, menu_h), UiColor(cvar.visual_menu_color_items, a), 14.0f);
+		dl->AddRectFilled(P(0, 0), P(menu_w, 56.0f), UiColor(cvar.visual_menu_color_header, a), 14.0f, ImDrawFlags_RoundCornersTop);
+		dl->AddRectFilled(P(0, 549.0f), P(menu_w, menu_h), UiColor(cvar.visual_menu_color_footer, a), 14.0f, ImDrawFlags_RoundCornersBottom);
+		dl->AddLine(P(0, 56.5f), P(menu_w, 56.5f), Ui::BorderColor(a), 1.0f);
+		dl->AddLine(P(135.5f, 57.0f), P(135.5f, 549.0f), Ui::BorderColor(a), 1.0f);
+		dl->AddLine(P(136.0f, 101.5f), P(menu_w, 101.5f), Ui::BorderColor(a), 1.0f);
+		dl->AddLine(P(0, 549.5f), P(menu_w, 549.5f), Ui::BorderColor(a), 1.0f);
 
-		// header / body / footer
-		draw->AddRectFilled({ pos.x, pos.y }, { pos.x + menuWidth, pos.y + headerHeight }, ImColor((int)(cvar.visual_menu_color_header[0] * 255), (int)(cvar.visual_menu_color_header[1] * 255), (int)(cvar.visual_menu_color_header[2] * 255), Sakura::Menu::currentAlphaFade), rounding, ImDrawCornerFlags_Top);
-		draw->AddRectFilled({ pos.x, pos.y + headerHeight }, { pos.x + menuWidth, pos.y + menuHeight - footerHeight }, ImColor((int)(cvar.visual_menu_color_items[0] * 255), (int)(cvar.visual_menu_color_items[1] * 255), (int)(cvar.visual_menu_color_items[2] * 255), Sakura::Menu::currentAlphaFade), 0.f, 0);
-		draw->AddRectFilled({ pos.x, pos.y + menuHeight - footerHeight }, { pos.x + menuWidth, pos.y + menuHeight }, ImColor((int)(cvar.visual_menu_color_footer[0] * 255), (int)(cvar.visual_menu_color_footer[1] * 255), (int)(cvar.visual_menu_color_footer[2] * 255), Sakura::Menu::currentAlphaFade), rounding, ImDrawCornerFlags_Bot);
+		// header logo + title
+		DrawTitleFlower(dl, root_pos.x + 24.5f, root_pos.y + 28.0f, 8.0f, UiColor(cvar.visual_menu_color_logo, a), (1.0f - open_ease) * 1.5f, 0.82f + 0.18f * open_ease);
+		ImFont* title_font = Sakura::Menu::Fonts::titleCheatFont ? Sakura::Menu::Fonts::titleCheatFont : RowFont();
+		float title_fs = title_font->FontSize;
+		ImVec2 title_sz = title_font->CalcTextSizeA(title_fs, FLT_MAX, 0.0f, "Sakura");
+		dl->AddText(title_font, title_fs, ImVec2(root_pos.x + 41.0f, root_pos.y + 28.0f - title_sz.y * 0.5f), Ui::TextColor(a), "Sakura");
 
-		// soft vertical shade over the content area
-		draw->AddRectFilledMultiColor({ pos.x, pos.y + headerHeight }, { pos.x + menuWidth, pos.y + menuHeight - footerHeight },
-			IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 45), IM_COL32(0, 0, 0, 45));
+		// footer: real menu key chip + version
+		ImFont* small_font = SmallFont();
+		float small_fs = small_font->FontSize;
+		const ImU32 footer_text_col = UiColor(cvar.visual_menu_color_footer_text, a);
+		const char* key_name = (cvar.gui_key < 0.0f || cvar.gui_key > 254.0f) ? "Insert" : KeyEventChar((int)cvar.gui_key);
+		if (!key_name || !key_name[0])
+			key_name = "Insert";
+		const ImVec2 key_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, key_name);
+		const float footer_cy = 550.0f + 15.0f;
+		const float key_pad_x = 7.0f;
+		const float key_h = 20.0f;
+		const ImVec2 key_min(root_pos.x + 16.0f, root_pos.y + footer_cy - key_h * 0.5f);
+		const ImVec2 key_max(key_min.x + key_sz.x + key_pad_x * 2.0f, key_min.y + key_h);
+		dl->AddRectFilled(key_min, key_max, UiColor(cvar.visual_menu_color_widgets, a), 5.0f);
+		dl->AddRect(key_min, key_max, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.10f * a)), 5.0f, 0, 1.0f);
+		dl->AddText(small_font, small_fs, ImVec2(key_min.x + key_pad_x, root_pos.y + footer_cy - key_sz.y * 0.5f), Ui::TextColor(a), key_name);
+		const char* foot_l = "to hide menu";
+		ImVec2 fl_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, foot_l);
+		dl->AddText(small_font, small_fs, ImVec2(key_max.x + 7.0f, root_pos.y + footer_cy - fl_sz.y * 0.5f), footer_text_col, foot_l);
+		const char* foot_r = "v1.103, Counter-Strike 1.6";
+		ImVec2 fr_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, foot_r);
+		dl->AddText(small_font, small_fs, ImVec2(root_pos.x + menu_w - 16.0f - fr_sz.x, root_pos.y + footer_cy - fr_sz.y * 0.5f), footer_text_col, foot_r);
 
-		// accent line on top + separators
-		draw->AddRectFilled({ pos.x + rounding, pos.y }, { pos.x + menuWidth - rounding, pos.y + 2 }, Sakura::Menu::GetMenuColor(alpha));
-		draw->AddRectFilled({ pos.x, pos.y + headerHeight }, { pos.x + menuWidth, pos.y + headerHeight + 1 }, Sakura::Menu::GetMenuColor(alpha * 0.35f));
-		draw->AddRectFilled({ pos.x, pos.y + menuHeight - footerHeight }, { pos.x + menuWidth, pos.y + menuHeight - footerHeight + 1 }, Sakura::Menu::GetMenuColor(alpha * 0.35f));
-
-		// sidebar panel
-		draw->AddRectFilled({ pos.x + 10, pos.y + headerHeight + 8 }, { pos.x + 178, pos.y + menuHeight - footerHeight - 8 }, IM_COL32(255, 255, 255, 8), rounding);
-
-		// footer text
-		draw->AddText({ pos.x + 12, pos.y + menuHeight - footerHeight + (footerHeight - textCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), text);
-		draw->AddText({ pos.x + menuWidth - 12 - versionCalculated.x, pos.y + menuHeight - footerHeight + (footerHeight - versionCalculated.y) / 2 }, ImColor((int)(cvar.visual_menu_color_footer_text[0] * 255), (int)(cvar.visual_menu_color_footer_text[1] * 255), (int)(cvar.visual_menu_color_footer_text[2] * 255), Sakura::Menu::currentAlphaFade), version);
-
-		// logo + title
-		ImGui::PushFont(Sakura::Menu::Fonts::icons);
-		ImGui::SetCursorPos({ 20, headerHeight / 2 - ImGui::CalcTextSize("P").y / 2 });
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(cvar.visual_menu_color_logo[0], cvar.visual_menu_color_logo[1], cvar.visual_menu_color_logo[2], 1.f));
-		ImGui::Text("P");
-		ImGui::PopStyleColor();
+		// header search
+		static float search_focus_anim = 0.0f;
+		ImVec4 frame_base = UiColorVec(cvar.visual_menu_color_widgets, a);
+		ImVec4 frame_hot = ImLerp(frame_base, ImVec4(1.0f, 1.0f, 1.0f, a), 0.06f);
+		frame_hot.w = a;
+		ImVec4 border_base(0.204f, 0.165f, 0.231f, a);
+		ImVec4 border_accent = (ImVec4)Sakura::Menu::GetMenuColor(a);
+		border_accent.w = a;
+		ImVec4 border_col = ImLerp(border_base, border_accent, search_focus_anim);
+		ImGui::SetCursorPos(ImVec2(608.0f, 13.0f));
+		ImGui::PushFont(RowFont());
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(12, 7));
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, frame_base);
+		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, frame_hot);
+		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, frame_hot);
+		ImGui::PushStyleColor(ImGuiCol_Border, ImGui::GetColorU32(border_col));
+		ImGui::PushStyleColor(ImGuiCol_Text, Ui::TextColor(a));
+		ImGui::PushStyleColor(ImGuiCol_TextDisabled, Ui::MutedColor(a));
+		ImGui::SetNextItemWidth(276.0f);
+		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F))
+			ImGui::SetKeyboardFocusHere();
+		ImGui::InputTextWithHint("##search", "Search settings", g_search, sizeof(g_search));
+		bool search_focused = ImGui::IsItemActive();
+		ImGui::PopStyleColor(6);
+		ImGui::PopStyleVar(3);
 		ImGui::PopFont();
+		search_focus_anim = AnimApproach(search_focus_anim, search_focused ? 1.0f : 0.0f, 16.0f);
 
-		ImGui::SameLine();
-
-		ImGui::PushFont(Sakura::Menu::Fonts::titleCheatFont);
-		const ImVec2 titleSize = ImGui::CalcTextSize("Sakura");
-		ImGui::SetCursorPos({ 50, headerHeight / 2 - titleSize.y / 2 });
-		ImGui::Text("Sakura");
-		ImGui::PopFont();
-
-		// breadcrumb
+		// section nav
+		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc", "Colors" };
+		static float nav_ind_y = -1.0f;
+		static float nav_sel_anim[5] = { 0, 0, 0, 0, 0 };
+		static float nav_hover_anim[5] = { 0, 0, 0, 0, 0 };
+		float nav_target_y = 69.0f + tab * 43.0f;
+		if (nav_ind_y < 0.0f) nav_ind_y = nav_target_y;
+		nav_ind_y = AnimApproach(nav_ind_y, nav_target_y, 18.0f);
+		dl->AddRectFilled(P(12.0f, nav_ind_y), P(123.0f, nav_ind_y + 39.0f), Ui::AccentColor(a), 8.0f);
+		for (int i = 0; i < (int)sections.size(); ++i)
 		{
-			static const char* tabNames[] = { "Rage", "Legit", "Visuals", "Misc", "Colors" };
-			char breadcrumb[96];
-			snprintf(breadcrumb, sizeof(breadcrumb), "%s, %s", tabNames[tab], Sakura::Menu::selectedCategoryName[0] ? Sakura::Menu::selectedCategoryName : "...");
-
-			const ImVec2 breadcrumbSize = ImGui::CalcTextSize(breadcrumb);
-			draw->AddText({ pos.x + 50 + titleSize.x + 14, pos.y + headerHeight / 2 - breadcrumbSize.y / 2 },
-				ImGui::GetColorU32(ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, alpha * 0.9f)), breadcrumb);
-		}
-
-		// search
-		{
-			const float searchWidth = 230.0f;
-			const float searchHeight = 30.0f;
-
-			ImGui::SetCursorPos({ menuWidth - 20.0f - searchWidth, (headerHeight - searchHeight) * 0.5f });
-
-			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, Sakura::Theme::ButtonRounding);
-			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 6));
-			ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], 0.75f));
-			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
-			ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImVec4(Sakura::Theme::TextDim.x, Sakura::Theme::TextDim.y, Sakura::Theme::TextDim.z, 1.f));
-			ImGui::PushItemWidth(searchWidth);
-
-			if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F))
-				ImGui::SetKeyboardFocusHere();
-
-			ImGui::InputTextWithHint("##menusearch", "Search all settings", Sakura::Menu::menuSearch, sizeof(Sakura::Menu::menuSearch));
-
-			ImGui::PopItemWidth();
-			ImGui::PopStyleColor(3);
-			ImGui::PopStyleVar(2);
-		}
-
-		// left navigation rail (main modules only)
-		const float railX = 10.0f;
-		const float railWidth = 168.0f;
-		const float contentX = railX + railWidth + 8.0f;
-		const float contentY = headerHeight + 8.0f;
-		const float contentHeight = menuHeight - headerHeight - footerHeight - 16.0f;
-		const float contentWidth = menuWidth - contentX - 14.0f;
-
-		ImGui::SetCursorPos({ railX, contentY });
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
-		ImGui::BeginChild("##nav", ImVec2(railWidth, contentHeight), false, ImGuiWindowFlags_NoBackground);
-		{
-			DrawButtons();
-
-			ImGui::Dummy(ImVec2(0, 2));
-			ImGui::GetWindowDrawList()->AddLine(
-				ImVec2(ImGui::GetWindowPos().x + 8, ImGui::GetCursorScreenPos().y),
-				ImVec2(ImGui::GetWindowPos().x + railWidth - 8, ImGui::GetCursorScreenPos().y),
-				Sakura::Menu::GetMenuColor(alpha * 0.35f));
-			ImGui::Dummy(ImVec2(0, 4));
-
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 2));
-			DrawCategoryButtons();
-			ImGui::PopStyleVar();
-		}
-		ImGui::EndChild();
-		ImGui::PopStyleColor();
-
-		// content
-		const float contentListY = contentY;
-		const float contentListHeight = contentHeight;
-
-		const bool showPreview = (tab == 2 && visualstab == 0);
-		const float previewWidth = 150.0f;
-		const float listWidth = contentWidth - (showPreview ? previewWidth + 8.0f : 0.0f);
-
-		ImGui::SetCursorPos({ contentX, contentListY });
-		ImGui::BeginChild("##items", ImVec2(listWidth, contentListHeight));
-		{
-			draw->AddRectFilled(ImGui::GetWindowPos(), { ImGui::GetWindowPos().x + listWidth, ImGui::GetWindowPos().y + contentListHeight }, ImColor((int)(cvar.visual_menu_color_widgets[0] * 255), (int)(cvar.visual_menu_color_widgets[1] * 255), (int)(cvar.visual_menu_color_widgets[2] * 255), Sakura::Menu::currentAlphaFade - 55), Sakura::Theme::PanelRounding);
-
-			ImGui::PushFont(Sakura::Menu::Fonts::titleTabFont);
-			ImGui::SetCursorPos({ 10, 10 });
-			ImGui::BeginGroup();
+			float bx = 12.0f, by = 69.0f + i * 43.0f, bw = 111.0f, bh = 39.0f;
+			ImGui::PushID(i);
+			ImGui::SetCursorPos(ImVec2(bx, by));
+			bool clicked = ImGui::InvisibleButton("##nav", ImVec2(bw, bh));
+			bool hovered = ImGui::IsItemHovered();
+			bool selected = (tab == i);
+			nav_sel_anim[i] = AnimApproach(nav_sel_anim[i], selected ? 1.0f : 0.0f, 20.0f);
+			nav_hover_anim[i] = AnimApproach(nav_hover_anim[i], (hovered && !selected) ? 1.0f : 0.0f, 16.0f);
+			if (nav_hover_anim[i] > 0.001f)
+				dl->AddRectFilled(P(bx, by), P(bx + bw, by + bh), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.045f * nav_hover_anim[i] * a)), 8.0f);
+			ImVec4 muted_v(0.659f, 0.596f, 0.651f, a);
+			ImVec4 text_v(0.953f, 0.918f, 0.941f, a);
+			ImVec4 dark_v(0.09f, 0.07f, 0.10f, a);
+			ImVec4 col_v = ImLerp(muted_v, text_v, nav_hover_anim[i]);
+			col_v = ImLerp(col_v, dark_v, nav_sel_anim[i]);
+			ImFont* nf = RowFont();
+			float nfs = nf->FontSize;
+			ImVec2 nsz = nf->CalcTextSizeA(nfs, FLT_MAX, 0.0f, sections[i].c_str());
+			dl->AddText(nf, nfs, P(bx + 12.0f, by + (bh - nsz.y) * 0.5f), ImGui::GetColorU32(col_v), sections[i].c_str());
+			ImGui::PopID();
+			if (clicked)
 			{
-				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 3, 3 });
-				DrawTab();
-				ImGui::PopStyleVar();
+				tab = i;
+				ragebottab = 0;
+				legitbottab = 0;
+				visualstab = 0;
+				g_visual_sub = 0;
+				misctab = 0;
+				colorstab = 0;
+				g_color_sub = 0;
+				g_search[0] = 0;
 			}
-			ImGui::EndGroup();
-			ImGui::PopFont();
 		}
-		ImGui::EndChild();
 
-		if (showPreview)
+		// right top tabs
 		{
-			ImGui::SetCursorPos({ contentX + listWidth + 8.0f, contentListY });
-			ImGui::BeginChild("##preview", ImVec2(previewWidth, contentListHeight), false, ImGuiWindowFlags_NoBackground);
-			DrawPreviewPanel(alpha);
-			ImGui::EndChild();
+			std::vector<std::string> pages = PageLabels(tab);
+			int cur = CurrentPageIndex();
+			if (cur < 0 || cur >= (int)pages.size())
+			{
+				cur = 0;
+				SetCurrentPageIndex(0);
+			}
+			struct TabGeom { float x; float w; ImVec2 sz; };
+			std::vector<TabGeom> geoms;
+			geoms.reserve(pages.size());
+			float tx = 156.0f;
+			ImFont* tf = RowFont();
+			float tfs = tf->FontSize;
+			for (int i = 0; i < (int)pages.size(); ++i)
+			{
+				ImVec2 tsz = tf->CalcTextSizeA(tfs, FLT_MAX, 0.0f, pages[i].c_str());
+				geoms.push_back({ tx, tsz.x, tsz });
+				tx += tsz.x + 22.0f;
+			}
+			static int tab_anim_section = -1;
+			static float tab_sel_anim[24] = {};
+			static float tab_hover_anim[24] = {};
+			static float tab_ind_x = 156.0f;
+			static float tab_ind_w = 40.0f;
+			static bool tab_ind_init = false;
+			if (tab_anim_section != tab)
+			{
+				tab_anim_section = tab;
+				for (int i = 0; i < 24; ++i) { tab_sel_anim[i] = 0.0f; tab_hover_anim[i] = 0.0f; }
+				tab_ind_init = false;
+			}
+			float target_x = (cur < (int)geoms.size()) ? geoms[cur].x : 156.0f;
+			float target_w = (cur < (int)geoms.size()) ? geoms[cur].w : 0.0f;
+			if (!tab_ind_init)
+			{
+				tab_ind_x = target_x;
+				tab_ind_w = target_w;
+				tab_ind_init = true;
+			}
+			else
+			{
+				tab_ind_x = AnimApproach(tab_ind_x, target_x, 18.0f);
+				tab_ind_w = AnimApproach(tab_ind_w, target_w, 18.0f);
+			}
+			ImVec4 muted_v(0.659f, 0.596f, 0.651f, a);
+			ImVec4 text_v(0.953f, 0.918f, 0.941f, a);
+			for (int i = 0; i < (int)pages.size(); ++i)
+			{
+				const TabGeom& g = geoms[i];
+				ImGui::PushID(i);
+				ImGui::SetCursorPos(ImVec2(g.x, 57.0f));
+				bool clicked = ImGui::InvisibleButton("##tab", ImVec2(g.w, 44.0f));
+				bool hovered = ImGui::IsItemHovered();
+				bool selected = (i == cur);
+				tab_sel_anim[i] = AnimApproach(tab_sel_anim[i], selected ? 1.0f : 0.0f, 20.0f);
+				tab_hover_anim[i] = AnimApproach(tab_hover_anim[i], (hovered && !selected) ? 1.0f : 0.0f, 16.0f);
+				ImVec4 col_v = ImLerp(muted_v, text_v, tab_sel_anim[i]);
+				col_v = ImLerp(col_v, ImVec4(1, 1, 1, a), 0.35f * tab_hover_anim[i]);
+				if (tab_sel_anim[i] > 0.001f)
+					dl->AddRectFilled(P(g.x - 10.0f, 62.0f), P(g.x + g.w + 10.0f, 96.0f), UiColor(cvar.visual_menu_color_tab_selected, a * tab_sel_anim[i]), 8.0f);
+				dl->AddText(tf, tfs, P(g.x, 57.0f + (42.0f - g.sz.y) * 0.5f), ImGui::GetColorU32(col_v), pages[i].c_str());
+				ImGui::PopID();
+				if (clicked)
+				{
+					SetCurrentPageIndex(i);
+					g_search[0] = 0;
+				}
+			}
+			dl->AddRectFilled(P(tab_ind_x, 99.0f), P(tab_ind_x + tab_ind_w, 101.0f), Ui::AccentColor(a));
 		}
 
-		draw->AddRect({ pos.x, pos.y }, { pos.x + menuWidth, pos.y + menuHeight }, Sakura::Menu::GetMenuColor(alpha), rounding, 0, 1.5f);
+		bool search_mode = (g_search[0] != 0);
+		std::vector<PillRow> pill_rows;
+		if (!search_mode)
+		{
+			if (tab == 2 && visualstab <= 2)
+			{
+				PillRow pr;
+				pr.labels = SubTabLabelsFor(2, visualstab);
+				pr.current = g_visual_sub;
+				if (pr.current < 0 || pr.current >= (int)pr.labels.size()) pr.current = 0;
+				pr.kind = 0;
+				pill_rows.push_back(std::move(pr));
+			}
+			else if (tab == 4 && colorstab <= 2)
+			{
+				PillRow pr;
+				pr.labels = SubTabLabelsFor(4, colorstab);
+				pr.current = g_color_sub;
+				if (pr.current < 0 || pr.current >= (int)pr.labels.size()) pr.current = 0;
+				pr.kind = 1;
+				pill_rows.push_back(std::move(pr));
+			}
+			else if (tab == 1 && legitbottab != 4)
+			{
+				CheckSubSection(cvar.menu_legit_global_section, cvar.menu_legit_sub_section);
+				int group = (int)cvar.menu_legit_global_section;
+				if (group < 0 || group > 5) group = 0;
+				PillRow gr;
+				gr.labels = WeaponGroupLabels();
+				gr.current = group;
+				gr.kind = 2;
+				pill_rows.push_back(std::move(gr));
+
+				PillRow wr;
+				wr.labels = WeaponLabels(group);
+				int wp = (int)cvar.menu_legit_sub_section;
+				if (wp < 0 || wp >= (int)wr.labels.size()) wp = 0;
+				wr.current = wp;
+				wr.kind = 3;
+				pill_rows.push_back(std::move(wr));
+			}
+
+			static std::map<std::string, float> pill_sel_anim;
+			static std::map<std::string, float> pill_hov_anim;
+			ImFont* pf = SmallFont();
+			float pfs = pf->FontSize;
+			ImVec4 muted_v(0.659f, 0.596f, 0.651f, a);
+			ImVec4 text_v(0.953f, 0.918f, 0.941f, a);
+			ImVec4 white_v(1.0f, 1.0f, 1.0f, a);
+			for (int r = 0; r < (int)pill_rows.size(); ++r)
+			{
+				PillRow& pr = pill_rows[r];
+				float bx = 156.0f;
+				float by = 102.0f + r * 35.0f + 10.0f;
+				for (int i = 0; i < (int)pr.labels.size(); ++i)
+				{
+					std::string key = std::to_string(pr.kind) + "|" + pr.labels[i];
+					ImVec2 psz = pf->CalcTextSizeA(pfs, FLT_MAX, 0.0f, pr.labels[i].c_str());
+					float pw = psz.x + 24.0f;
+					float ph = 25.0f;
+					ImGui::PushID(r * 100 + i);
+					ImGui::SetCursorPos(ImVec2(bx, by));
+					bool clicked = ImGui::InvisibleButton("##pill", ImVec2(pw, ph));
+					bool hovered = ImGui::IsItemHovered();
+					bool selected = (i == pr.current);
+					float& sa = pill_sel_anim[key];
+					float& ha = pill_hov_anim[key];
+					sa = AnimApproach(sa, selected ? 1.0f : 0.0f, 20.0f);
+					ha = AnimApproach(ha, (hovered && !selected) ? 1.0f : 0.0f, 16.0f);
+					if (sa > 0.001f)
+						dl->AddRectFilled(P(bx, by), P(bx + pw, by + ph), UiColor(cvar.visual_menu_color_subtab_selected, a * sa), 14.0f);
+					if (ha > 0.001f)
+						dl->AddRectFilled(P(bx, by), P(bx + pw, by + ph), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.045f * a * ha)), 14.0f);
+					ImVec4 col_v = ImLerp(muted_v, text_v, ha);
+					col_v = ImLerp(col_v, white_v, sa);
+					dl->AddText(pf, pfs, P(bx + 12.0f, by + (ph - psz.y) * 0.5f), ImGui::GetColorU32(col_v), pr.labels[i].c_str());
+					ImGui::PopID();
+					if (clicked)
+					{
+						if (pr.kind == 0) g_visual_sub = i;
+						else if (pr.kind == 1) g_color_sub = i;
+						else if (pr.kind == 2)
+						{
+							cvar.menu_legit_global_section = (float)i;
+							cvar.menu_legit_sub_section = 0.0f;
+						}
+						else if (pr.kind == 3) cvar.menu_legit_sub_section = (float)i;
+					}
+					bx += pw + 4.0f;
+				}
+			}		}
+
+		float body_top = search_mode ? 102.0f : (102.0f + (float)pill_rows.size() * 35.0f);
+		float list_x = 156.0f;
+		float list_y = body_top + 12.0f;
+		float list_h = (549.0f - body_top) - 24.0f;
+		const float full_list_w = 724.0f;
+
+		static std::string content_key = "";
+		static float content_t = 1.0f;
+		std::string new_key;
+		if (search_mode)
+		{
+			new_key = "search";
+		}
+		else
+		{
+			char key_buf[96];
+			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab, colorstab * 100 + g_color_sub);
+			new_key = key_buf;
+		}
+		if (just_opened || new_key != content_key)
+		{
+			content_key = new_key;
+			content_t = 0.0f;
+		}
+		else
+		{
+			content_t = AnimApproach(content_t, 1.0f, 14.0f);
+		}
+		float slide_x = (1.0f - EaseOutCubic(content_t)) * 10.0f;
+
+		if (search_mode)
+		{
+			std::vector<SearchEntry> entries = CollectSearchEntries(g_search);
+
+			char count_buf[48];
+			snprintf(count_buf, sizeof(count_buf), "%d result%s", (int)entries.size(), entries.size() == 1 ? "" : "s");
+			ImFont* count_font = SmallFont();
+			const float count_fs = count_font->FontSize;
+			const ImVec2 count_sz = count_font->CalcTextSizeA(count_fs, FLT_MAX, 0.0f, count_buf);
+			dl->AddText(count_font, count_fs, ImVec2(root_pos.x + 608.0f - 12.0f - count_sz.x, root_pos.y + 28.0f - count_sz.y * 0.5f), Ui::MutedColor(a), count_buf);
+
+			if (entries.empty())
+			{
+				const float ecx = list_x + full_list_w * 0.5f + slide_x;
+				const float ecy = list_y + list_h * 0.30f;
+				const ImVec2 box_min(root_pos.x + list_x + 120.0f + slide_x, root_pos.y + ecy - 54.0f);
+				const ImVec2 box_max(root_pos.x + list_x + full_list_w - 120.0f + slide_x, root_pos.y + ecy + 54.0f);
+				dl->AddRectFilled(box_min, box_max, ImGui::GetColorU32(UiColorVec(cvar.visual_menu_color_widgets, 0.55f * a)), 12.0f);
+				dl->AddRect(box_min, box_max, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.07f * a)), 12.0f, 0, 1.0f);
+
+				ImFont* bf = RowFont();
+				const float bfs = bf->FontSize;
+				const char* empty_title = "No settings match";
+				const ImVec2 esz = bf->CalcTextSizeA(bfs, FLT_MAX, 0.0f, empty_title);
+				dl->AddText(bf, bfs, ImVec2(root_pos.x + ecx - esz.x * 0.5f, root_pos.y + ecy - 24.0f), Ui::TextColor(a), empty_title);
+
+				char query_buf[160];
+				snprintf(query_buf, sizeof(query_buf), "\"%s\"", g_search);
+				ImFont* sf = SmallFont();
+				const float sfs = sf->FontSize;
+				const ImVec2 qsz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, query_buf);
+				dl->AddText(sf, sfs, ImVec2(root_pos.x + ecx - qsz.x * 0.5f, root_pos.y + ecy + 2.0f), Ui::AccentColor(a), query_buf);
+
+				const char* empty_hint = "Try another keyword or clear the search";
+				const ImVec2 hsz = sf->CalcTextSizeA(sfs, FLT_MAX, 0.0f, empty_hint);
+				dl->AddText(sf, sfs, ImVec2(root_pos.x + ecx - hsz.x * 0.5f, root_pos.y + ecy + 24.0f), Ui::MutedColor(a), empty_hint);
+			}
+			else
+			{
+				std::vector<Block> blocks;
+				blocks.reserve(entries.size());
+				for (SearchEntry& e : entries)
+				{
+					Block b = MakeRowBlock(&e.item, false, e.note, "");
+					b.match = g_search;
+					blocks.push_back(std::move(b));
+				}
+				RenderSingleColumn(blocks, list_x, list_y, full_list_w, list_h, slide_x);
+			}
+		}
+		else
+		{
+			CollectCurrentPage();
+			const auto& items = Ui::Items();
+			std::vector<Block> blocks;
+			blocks.reserve(items.size());
+			BuildLayoutBlocks(items, CurrentLayoutKey(), blocks);
+
+			bool preview = (tab == 2 && visualstab == 0);
+			bool target = false;
+			bool target_rage = false;
+			float* target_hitbox = nullptr;
+			const float* target_fov = nullptr;
+
+			if (!preview && tab == 0 && ragebottab == 0)
+			{
+				target = true;
+				target_rage = true;
+				target_hitbox = &cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox;
+				target_fov = &cvar.rage_fov;
+			}
+			else if (!preview && tab == 1 && (legitbottab == 0 || legitbottab == 1))
+			{
+				int weapon = Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section);
+
+				if (weapon)
+				{
+					target = true;
+
+					if (legitbottab == 0)
+					{
+						target_hitbox = &cvar.legit[weapon].hitbox;
+						target_fov = &cvar.legit[weapon].fov;
+					}
+					else
+					{
+						target_hitbox = &cvar.legit[weapon].trigger_hitbox;
+					}
+				}
+			}
+
+			if (preview)
+			{
+				float list_w = full_list_w - 250.0f - 16.0f;
+				DrawPreviewPanel(root_pos, list_x + list_w + 16.0f + slide_x, list_y, 250.0f, list_h);
+				RenderSingleColumn(blocks, list_x, list_y, list_w, list_h, slide_x);
+			}
+			else if (target)
+			{
+				float list_w = full_list_w - 250.0f - 16.0f;
+				DrawTargetPanel(root_pos, list_x + list_w + 16.0f + slide_x, list_y, 250.0f, list_h, target_hitbox, target_fov, target_rage);
+				RenderSingleColumn(blocks, list_x, list_y, list_w, list_h, slide_x);
+			}
+			else
+			{
+				RenderTwoColumns(blocks, list_x, list_y, full_list_w, list_h, slide_x);
+			}
+		}
 	}
 	ImGui::End();
-	ImGui::PopStyleVar(2);
+	ImGui::PopStyleColor();
+	ImGui::PopStyleVar(4);
 }
