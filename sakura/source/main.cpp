@@ -231,6 +231,10 @@ DWORD WINAPI Load()
 	if (!pmove)
 		AbortLoad("FindPlayerMove");
 
+	client_state = (client_state_t*)c_Offset.FindClientState();
+	if (!client_state)
+		AbortLoad("FindClientState");
+
 	Sakura::Message::User::Base = c_Offset.FindUserMsgBase();
 	if (!Sakura::Message::User::Base)
 		AbortLoad("FindUserMsgBase");
@@ -292,8 +296,6 @@ DWORD WINAPI Load()
 	Sakura::Lua::Reload();
 
 	Sakura::Sound::Init();
-
-	client_state = ((client_state_t*)*(unsigned int*)((unsigned int)(g_Engine.GetEntityByIndex) + 0x19));
 
 	Sakura::Log::File("Sakura initialized successfully (scripts: %i)", Sakura::Lua::ScriptsCount);
 

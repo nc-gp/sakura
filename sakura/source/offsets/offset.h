@@ -37,6 +37,7 @@ public:
 	void ReportFailure(const char* name, const char* moduleKey, const char* detail, const char* pattern = nullptr, const char* mask = nullptr, bool critical = true);
 	bool HasCriticalFailures() const;
 	void LogDiagnosticsSummary();
+	bool IsValidModulePointer(DWORD address) const;
 	DWORD ClBase, ClSize, ClEnd;
 	DWORD UiBase, UiSize, UiEnd;
 	DWORD HlBase, HlSize, HlEnd;
@@ -47,7 +48,7 @@ public:
 	ULONG __findmemoryclone(const ULONG start, const ULONG end, const ULONG clone, UINT size);
 	ULONG __findreference(const ULONG start, const ULONG end, const ULONG address);
 
-	DWORD FarProc(const DWORD Address, DWORD LB, DWORD HB);
+	DWORD FarProc(const DWORD Address, DWORD LB, DWORD HB) const;
 	BYTE HLType;
 
 	bool GlobalTime(); 

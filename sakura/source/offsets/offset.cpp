@@ -16,6 +16,61 @@ typedef unsigned* PCardinal;
 typedef unsigned** PPCardinal;
 typedef int** PPLongint;
 
+// Layout definitions for the hardcoded displacement/opcode slots used to resolve
+// engine tables. Different CS 1.6 builds shift these instruction operands.
+// Validated build profile:
+//   Steam CS 1.6 PatchVersion 1.1.2.7
+//   hw.dll     timestamp 0x5F3D8DCC checksum 0x00191EDD
+//   client.dll timestamp 0x5F28CDE0 checksum 0x00117869
+//   hl.exe     timestamp 0x5F28CD59 checksum 0x0001C2CB
+// The candidate marked [1.1.2.7] is the one accepted on that build.
+namespace OffsetLayout
+{
+	struct PointerLayout
+	{
+		DWORD offset;
+		const char* name;
+		bool legacyGlobal; // accept pointers in hw.dll or hl.exe instead of client.dll
+	};
+
+	constexpr DWORD kClientFuncsScreenFadeReferenceDelta = 0x13;
+
+	static const PointerLayout kEngineFuncsLayouts[] = {
+		{ 0x22, "Initialize+0x22 (legacy hw/hl)", true },
+		{ 0x1C, "Initialize+0x1C (new-patch client)", false },
+		{ 0x1D, "Initialize+0x1D (steam client) [1.1.2.7]", false },
+		{ 0x37, "Initialize+0x37 (hl-steam client)", false },
+	};
+
+	static const PointerLayout kStudioFuncsLayouts[] = {
+		{ 0x30, "HUD_GetStudioModelInterface+0x30 (legacy hw/hl)", true },
+		{ 0x1A, "HUD_GetStudioModelInterface+0x1A (new-patch/steam client) [1.1.2.7]", false },
+	};
+
+	constexpr DWORD kStudioModelRendererSlot = 0x05;
+	constexpr DWORD kFindInterfaceSearchWindow = 0x50;
+	constexpr UINT kFindInterfacePatternSize = 6;
+	constexpr INT kFindInterfaceResultOffset = 7;
+	constexpr DWORD kUserMsgSearchWindow = 0x32;
+	constexpr DWORD kUserMsgCallDisplacement = 3;
+	constexpr DWORD kUserMsgListDisplacement = 7;
+	constexpr DWORD kClientStateCommandsDisplacement = 0x3;
+	constexpr DWORD kClMoveStartDelta = 0x12;
+	constexpr DWORD kClMoveResultOffset = 0x2;
+	constexpr DWORD kNetchanReferenceDelta = 0x5B;
+	constexpr DWORD kSpeedReferenceDelta = 0x7;
+	constexpr DWORD kPlayerMoveReferenceDelta = 0x18;
+	constexpr DWORD kPreS_DynamicSoundDeltaA = 0x10;
+	constexpr DWORD kPreS_DynamicSoundDeltaB = 0x11;
+	constexpr DWORD kSkyTextureDeltaA = 0x26;
+	constexpr DWORD kSkyTextureDeltaB = 0x27;
+	constexpr DWORD kScreenshotPushDelta = 0x45;
+	constexpr DWORD kSnapshotPushDelta = 0x46;
+	constexpr DWORD kInterpolationPatchDelta = 0x18;
+	constexpr DWORD kInterpolationForcedUpSearchBack = 0x9;
+	constexpr DWORD kInterpolationForcedDownDelta = 0x5;
+}
+
 namespace
 {
 	std::string BytesToHex(const char* data, const size_t len)
@@ -113,6 +168,22 @@ bool AutoOffset::HasCriticalFailures() const
 		if (diag.critical)
 			return true;
 	}
+	return false;
+}
+
+bool AutoOffset::IsValidModulePointer(const DWORD address) const
+{
+	if (!address)
+		return false;
+
+	if (!FarProc(address, HwBase, HwEnd))
+		return true;
+	if (!FarProc(address, ClBase, ClEnd))
+		return true;
+	if (HlBase && !FarProc(address, HlBase, HlEnd))
+		return true;
+	if (UiBase && !FarProc(address, UiBase, UiEnd))
+		return true;
 	return false;
 }
 
@@ -264,7 +335,7 @@ DWORD AutoOffset::GetModuleSize(const DWORD Address)
 	return nt->OptionalHeader.SizeOfImage;
 }
 
-DWORD AutoOffset::FarProc(const DWORD Address, DWORD LB, DWORD HB)
+DWORD AutoOffset::FarProc(const DWORD Address, DWORD LB, DWORD HB) const
 {
 	return ((Address < LB) || (Address > HB));
 }
@@ -400,21 +471,24 @@ PVOID AutoOffset::ClientFuncs()
 		return nullptr;
 	}
 
+	const DWORD pointerSlot = OffsetLayout::kClientFuncsScreenFadeReferenceDelta;
 	DWORD Reference = FindReference(HwBase, HwEnd, Address);
 
-	if (FarProc(Reference, HwBase, HwEnd) || FarProc(Reference + 0x13, HwBase, HwEnd))
+	if (FarProc(Reference, HwBase, HwEnd) || FarProc(Reference + pointerSlot, HwBase, HwEnd))
 	{
 		ReportFailure("ClientFuncs", "hw", "Reference to 'ScreenFade' not found");
 		return nullptr;
 	}
 
-	PVOID ClientPtr = (PVOID)*(PDWORD)(Reference + 0x13); // all patch
+	PVOID ClientPtr = (PVOID)*(PDWORD)(Reference + pointerSlot); // all patch
 
 	if (FarProc((DWORD)ClientPtr, HwBase, HwEnd))
 	{
 		ReportFailure("ClientFuncs", "hw", "Invalid cl_clientfunc_t pointer resolved from 'ScreenFade' reference");
 		return nullptr;
 	}
+
+	Sakura::Log::File("[offset] ClientFuncs layout: ScreenFade reference +0x%X -> 0x%08X", pointerSlot, (DWORD)ClientPtr);
 
 	VirtualProtect(ClientPtr, sizeof(double), PAGE_READWRITE, &Old);
 
@@ -431,24 +505,37 @@ PVOID AutoOffset::EngineFuncs()
 		return nullptr;
 	}
 
-	PVOID EnginePtr = (cl_enginefunc_t*)*(DWORD*)((DWORD)g_pClient->Initialize + 0x22); // old patch
-	if (FarProc((DWORD)EnginePtr, HwBase, HwEnd) && FarProc((DWORD)EnginePtr, HlBase, HlEnd))
+	if (!IsValidModulePointer((DWORD)g_pClient->Initialize))
 	{
-		EnginePtr = (cl_enginefunc_t*)*(DWORD*)((DWORD)g_pClient->Initialize + 0x1C); // new patch
-		if (FarProc((DWORD)EnginePtr, ClBase, ClEnd))
+		ReportFailure("EngineFuncs", "client", "cl_clientfunc_t::Initialize points outside loaded game modules");
+		return nullptr;
+	}
+
+	PVOID EnginePtr = nullptr;
+	const char* selectedLayout = nullptr;
+
+	for (const OffsetLayout::PointerLayout& layout : OffsetLayout::kEngineFuncsLayouts)
+	{
+		const DWORD candidate = *(DWORD*)((DWORD)g_pClient->Initialize + layout.offset);
+		const bool valid = layout.legacyGlobal
+			? (!FarProc(candidate, HwBase, HwEnd) || (HlBase && !FarProc(candidate, HlBase, HlEnd)))
+			: !FarProc(candidate, ClBase, ClEnd);
+
+		if (valid)
 		{
-			EnginePtr = (cl_enginefunc_t*)*(DWORD*)((DWORD)g_pClient->Initialize + 0x1D); // steam
-			if (FarProc((DWORD)EnginePtr, ClBase, ClEnd))
-			{
-				EnginePtr = (cl_enginefunc_t*)*(DWORD*)((DWORD)g_pClient->Initialize + 0x37); // hl-steam
-				if (FarProc((DWORD)EnginePtr, ClBase, ClEnd))
-				{
-					ReportFailure("EngineFuncs", "client", "Could not resolve cl_enginefunc_t pointer from Initialize (+0x22/+0x1C/+0x1D/+0x37)");
-					return nullptr;
-				}
-			}
+			EnginePtr = (PVOID)candidate;
+			selectedLayout = layout.name;
+			break;
 		}
 	}
+
+	if (!EnginePtr)
+	{
+		ReportFailure("EngineFuncs", "client", "Could not resolve cl_enginefunc_t pointer from Initialize (tried +0x22/+0x1C/+0x1D/+0x37)");
+		return nullptr;
+	}
+
+	Sakura::Log::File("[offset] EngineFuncs layout: %s -> 0x%08X", selectedLayout, (DWORD)EnginePtr);
 
 	VirtualProtect(EnginePtr, sizeof(double), PAGE_READWRITE, &Old);
 
@@ -465,17 +552,37 @@ PVOID AutoOffset::StudioFuncs()
 		return nullptr;
 	}
 
-	PVOID StudioPtr = (engine_studio_api_t*)*(DWORD*)((DWORD)g_pClient->HUD_GetStudioModelInterface + 0x30); // old patch
-	if (FarProc((DWORD)StudioPtr, HwBase, HwEnd) && FarProc((DWORD)StudioPtr, HlBase, HlEnd))
+	if (!IsValidModulePointer((DWORD)g_pClient->HUD_GetStudioModelInterface))
 	{
-		StudioPtr = (engine_studio_api_t*)*(DWORD*)((DWORD)g_pClient->HUD_GetStudioModelInterface + 0x1A); // new patch / steam	
+		ReportFailure("StudioFuncs", "client", "cl_clientfunc_t::HUD_GetStudioModelInterface points outside loaded game modules");
+		return nullptr;
+	}
 
-		if (FarProc((DWORD)StudioPtr, ClBase, ClEnd))
+	PVOID StudioPtr = nullptr;
+	const char* selectedLayout = nullptr;
+
+	for (const OffsetLayout::PointerLayout& layout : OffsetLayout::kStudioFuncsLayouts)
+	{
+		const DWORD candidate = *(DWORD*)((DWORD)g_pClient->HUD_GetStudioModelInterface + layout.offset);
+		const bool valid = layout.legacyGlobal
+			? (!FarProc(candidate, HwBase, HwEnd) || (HlBase && !FarProc(candidate, HlBase, HlEnd)))
+			: !FarProc(candidate, ClBase, ClEnd);
+
+		if (valid)
 		{
-			ReportFailure("StudioFuncs", "client", "Could not resolve engine_studio_api_t pointer from HUD_GetStudioModelInterface (+0x30/+0x1A)");
-			return nullptr;
+			StudioPtr = (PVOID)candidate;
+			selectedLayout = layout.name;
+			break;
 		}
 	}
+
+	if (!StudioPtr)
+	{
+		ReportFailure("StudioFuncs", "client", "Could not resolve engine_studio_api_t pointer from HUD_GetStudioModelInterface (tried +0x30/+0x1A)");
+		return nullptr;
+	}
+
+	Sakura::Log::File("[offset] StudioFuncs layout: %s -> 0x%08X", selectedLayout, (DWORD)StudioPtr);
 
 	VirtualProtect(StudioPtr, sizeof(double), PAGE_READWRITE, &Old);
 
@@ -494,7 +601,7 @@ PUserMsg AutoOffset::FindUserMsgBase()
 	PCHAR pattern1 = "\x52\x50\xE8\xFF\xFF\xFF\xFF\x83";
 	PCHAR mask1 = "xxx????x";
 
-	DWORD raw = FindPattern(pattern1, mask1, Address, Address + 0x32, 3);
+	DWORD raw = FindPattern(pattern1, mask1, Address, Address + OffsetLayout::kUserMsgSearchWindow, OffsetLayout::kUserMsgCallDisplacement);
 
 	if (FarProc(raw, HwBase, HwEnd))
 	{
@@ -512,7 +619,7 @@ PUserMsg AutoOffset::FindUserMsgBase()
 
 	PCHAR pattern2 = "\xFF\xFF\xFF\x0C\x56\x8B\x35\xFF\xFF\xFF\xFF\x57";
 	PCHAR mask2 = "???xxxx????x";
-	UserMsgBase = FindPattern(pattern2, mask2, UserMsgBase, UserMsgBase + 0x32, 7);
+	UserMsgBase = FindPattern(pattern2, mask2, UserMsgBase, UserMsgBase + OffsetLayout::kUserMsgSearchWindow, OffsetLayout::kUserMsgListDisplacement);
 
 	if (FarProc(UserMsgBase, HwBase, HwEnd))
 	{
@@ -537,7 +644,7 @@ DWORD AutoOffset::CL_Move(void)
 
 	PCHAR pattern2 = "\xC3\x90";
 	PCHAR mask2 = "xx";
-	Address = FindPattern(pattern2, mask2, Address - 0x12, HwEnd, 0x2);
+	Address = FindPattern(pattern2, mask2, Address - OffsetLayout::kClMoveStartDelta, HwEnd, OffsetLayout::kClMoveResultOffset);
 
 	if (FarProc(Address, HwBase, HwEnd))
 	{
@@ -595,9 +702,24 @@ DWORD AutoOffset::FindClientState()
 		return 0;
 	}
 
-	Address = *(DWORD*)(Address + 3);
-	Address = (uintptr_t)(client_state_t*)(Address - offsetof(client_state_t, commands));
-	return Address;
+	const DWORD commandsAddress = *(DWORD*)(Address + OffsetLayout::kClientStateCommandsDisplacement);
+	if (FarProc(commandsAddress, HwBase, HwEnd))
+	{
+		ReportFailure("FindClientState", "hw", "Resolved client_state.commands pointer is out of range", pattern, mask);
+		return 0;
+	}
+
+	const DWORD state = commandsAddress - offsetof(client_state_t, commands);
+	if (FarProc(state, HwBase, HwEnd))
+	{
+		ReportFailure("FindClientState", "hw", "Resolved client_state pointer is out of range", pattern, mask);
+		return 0;
+	}
+
+	Sakura::Log::File("[offset] FindClientState layout: commands immediate +0x%X -> 0x%08X",
+		OffsetLayout::kClientStateCommandsDisplacement, state);
+
+	return state;
 }
 
 DWORD AutoOffset::FindClientStatic()
@@ -633,7 +755,7 @@ DWORD AutoOffset::FindNetchanTransmit()
 		return 0;
 	}
 
-	Address = Reference - 0x5B;
+	Address = Reference - OffsetLayout::kNetchanReferenceDelta;
 
 	if (FarProc(Address, HwBase, HwEnd))
 	{
@@ -686,7 +808,7 @@ DWORD AutoOffset::FindSpeed()
 		return 0;
 	}
 
-	PVOID SpeedPtr = (PVOID)*(DWORD*)(Reference - 7);
+	PVOID SpeedPtr = (PVOID)*(DWORD*)(Reference - OffsetLayout::kSpeedReferenceDelta);
 
 	if (FarProc((DWORD)SpeedPtr, HwBase, HwEnd))
 	{
@@ -710,13 +832,14 @@ PVOID AutoOffset::FindPlayerMove()
 
 	DWORD Reference = FindReference(HwBase, HwEnd, Address);
 
-	if (FarProc(Reference, HwBase, HwEnd) || FarProc(Reference + 0x18, HwBase, HwEnd))
+	const DWORD pointerSlot = OffsetLayout::kPlayerMoveReferenceDelta;
+	if (FarProc(Reference, HwBase, HwEnd) || FarProc(Reference + pointerSlot, HwBase, HwEnd))
 	{
 		ReportFailure("FindPlayerMove", "hw", "Reference to 'ScreenFade' not found");
 		return nullptr;
 	}
 
-	PVOID Ptr = (PVOID)*(PDWORD)(Reference + 0x18);
+	PVOID Ptr = (PVOID)*(PDWORD)(Reference + pointerSlot);
 
 	if (FarProc((DWORD)Ptr, HwBase, HwEnd))
 	{
@@ -735,7 +858,14 @@ DWORD AutoOffset::FindStudioModelRenderer(DWORD StudioDrawModel)
 		return 0;
 	}
 
-	PDWORD retAddress = (*(PDWORD*)((DWORD)StudioDrawModel + 0x05));
+	const DWORD slot = OffsetLayout::kStudioModelRendererSlot;
+	if (!IsValidModulePointer((DWORD)StudioDrawModel) || FarProc((DWORD)StudioDrawModel + slot, ClBase, ClEnd))
+	{
+		ReportFailure("FindStudioModelRenderer", "client", "StudioDrawModel pointer is out of client.dll range");
+		return 0;
+	}
+
+	PDWORD retAddress = (*(PDWORD*)((DWORD)StudioDrawModel + slot));
 
 	if (retAddress && !FarProc((DWORD)retAddress, ClBase, ClEnd))
 		return *retAddress;
@@ -765,20 +895,20 @@ void AutoOffset::PatchInterpolation()
 
 	DWORD Push = FindPush(HwBase, HwEnd, "cl_updaterate minimum is %f");
 	if (!FarProc(Push, HwBase, HwEnd))
-		patch_site(Push - 0x18, "cl_updaterate minimum", "Interpolation patch site out of range");
+		patch_site(Push - OffsetLayout::kInterpolationPatchDelta, "cl_updaterate minimum", "Interpolation patch site out of range");
 	else
 		ReportFailure("cl_updaterate minimum", "hw", "String 'cl_updaterate minimum is %f' not found", nullptr, nullptr, false);
 
 	Push = FindPush(HwBase, HwEnd, "cl_updaterate maximum is %f");
 	if (!FarProc(Push, HwBase, HwEnd))
-		patch_site(Push - 0x18, "cl_updaterate maximum", "Interpolation patch site out of range");
+		patch_site(Push - OffsetLayout::kInterpolationPatchDelta, "cl_updaterate maximum", "Interpolation patch site out of range");
 	else
 		ReportFailure("cl_updaterate maximum", "hw", "String 'cl_updaterate maximum is %f' not found", nullptr, nullptr, false);
 
 	Push = FindPush(HwBase, HwEnd, "ex_interp forced up to %i msec\n");
 	if (!FarProc(Push, HwBase, HwEnd))
 	{
-		DWORD Address = FindPattern("\x7D", Push - 0x9, Push, 0);
+		DWORD Address = FindPattern("\x7D", Push - OffsetLayout::kInterpolationForcedUpSearchBack, Push, 0);
 		patch_site(Address, "ex_interp forced up", "Interpolation patch site out of range");
 	}
 	else
@@ -786,7 +916,7 @@ void AutoOffset::PatchInterpolation()
 
 	Push = FindPush(HwBase, HwEnd, "ex_interp forced down to %i msec\n");
 	if (!FarProc(Push, HwBase, HwEnd))
-		patch_site(Push - 0x5, "ex_interp forced down", "Interpolation patch site out of range");
+		patch_site(Push - OffsetLayout::kInterpolationForcedDownDelta, "ex_interp forced down", "Interpolation patch site out of range");
 	else
 		ReportFailure("ex_interp forced down", "hw", "String 'ex_interp forced down to' not found", nullptr, nullptr, false);
 
@@ -804,7 +934,7 @@ DWORD AutoOffset::PreS_DynamicSound()
 		return 0;
 	}
 
-	const DWORD first = Push - 0x10;
+	const DWORD first = Push - OffsetLayout::kPreS_DynamicSoundDeltaA;
 	if (!FarProc(first, HwBase, HwEnd))
 	{
 		DWORD Address = Absolute(first);
@@ -812,7 +942,7 @@ DWORD AutoOffset::PreS_DynamicSound()
 			return Address;
 	}
 
-	const DWORD second = Push - 0x11;
+	const DWORD second = Push - OffsetLayout::kPreS_DynamicSoundDeltaB;
 	if (!FarProc(second, HwBase, HwEnd))
 	{
 		DWORD Address = Absolute(second);
@@ -858,9 +988,21 @@ DWORD AutoOffset::FindInterface(DWORD GetStudioModelInterfaceAddress)
 		return 0;
 	}
 
+	if (!IsValidModulePointer(GetStudioModelInterfaceAddress))
+	{
+		ReportFailure("FindInterface", "client", "HUD_GetStudioModelInterface points outside loaded game modules");
+		return 0;
+	}
+
 	BYTE studioPattern[] = { 0xbf,0xff,0xff,0xff,0xff,0xc7 };
-	PDWORD retAddress = (PDWORD)FindCodeAddress(GetStudioModelInterfaceAddress, GetStudioModelInterfaceAddress + 0x50, studioPattern, 6, 7, TRUE);
-	if (retAddress)
+	PDWORD retAddress = (PDWORD)FindCodeAddress(
+		GetStudioModelInterfaceAddress,
+		GetStudioModelInterfaceAddress + OffsetLayout::kFindInterfaceSearchWindow,
+		studioPattern,
+		OffsetLayout::kFindInterfacePatternSize,
+		OffsetLayout::kFindInterfaceResultOffset,
+		TRUE);
+	if (retAddress && IsValidModulePointer((DWORD)retAddress) && IsValidModulePointer(*retAddress))
 	{
 		return *retAddress;
 	}
@@ -879,15 +1021,15 @@ int* AutoOffset::FindSkyTexNumber()
 
 	PCHAR pattern1 = "\xD9\x05\xFF\xFF\xFF\xFF\xD8\x4D\xFF\xDE\xC1\xDC\x1D\xFF\xFF\xFF\xFF\xDF\xE0\xF6\xC4\xFF\x0F\xFF\xFF\xFF\xFF\xFF\x8B\x04\xB5\xFF\xFF\xFF\xFF\x8B\x0C\x85\xFF\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF";
 	PCHAR mask1 = "xx????xx?xxxx????xxxx?x?????xxx????xxx?????x????";
-	DWORD patternAddress = FindPattern(pattern1, mask1, HwBase, HwBase + HwSize, 0);
-	DWORD Address = patternAddress + 0x26;
+	DWORD patternAddress = FindPattern(pattern1, mask1, HwBase, HwEnd, 0);
+	DWORD Address = patternAddress + OffsetLayout::kSkyTextureDeltaA;
 
 	if (FarProc(Address, HwBase, HwEnd))
 	{
 		PCHAR pattern2 = "\xD9\x05\xFF\xFF\xFF\xFF\xD8\x4C\x24\xFF\xDE\xC1\xDC\x1D\xFF\xFF\xFF\xFF\xDF\xE0\xF6\xC4\xFF\x0F\xFF\xFF\xFF\xFF\xFF\x8B\x04\xB5\xFF\xFF\xFF\xFF\x8B\x0C\x85\xFF\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF";
 		PCHAR mask2 = "xx????xxx?xxxx????xxxx?x?????xxx????xxx?????x????";
 		patternAddress = FindPattern(pattern2, mask2, HwBase, HwEnd, 0);
-		Address = patternAddress + 0x27;
+		Address = patternAddress + OffsetLayout::kSkyTextureDeltaB;
 
 		if (FarProc(Address, HwBase, HwEnd))
 		{
@@ -899,7 +1041,7 @@ int* AutoOffset::FindSkyTexNumber()
 
 	cached = (int*)*(DWORD*)(Address);
 
-	if (!cached || (FarProc((DWORD)cached, HwBase, HwEnd) && FarProc((DWORD)cached, HlBase, HlEnd) && FarProc((DWORD)cached, ClBase, ClEnd)))
+	if (!cached || !IsValidModulePointer((DWORD)cached))
 	{
 		cached = nullptr;
 		failed = true;
@@ -919,7 +1061,7 @@ DWORD AutoOffset::FindScreenshot()
 		return 0;
 	}
 
-	DWORD Address = Push - 0x45;
+	DWORD Address = Push - OffsetLayout::kScreenshotPushDelta;
 
 	if (FarProc(Address, HwBase, HwEnd))
 	{
@@ -940,7 +1082,7 @@ DWORD AutoOffset::FindSnapshot()
 		return 0;
 	}
 
-	DWORD Address = Push - 0x46;
+	DWORD Address = Push - OffsetLayout::kSnapshotPushDelta;
 
 	if (FarProc(Address, HwBase, HwEnd))
 	{

@@ -63,7 +63,7 @@ Optional assets (for example skin textures under `assets\skins\...`) are not shi
 - **Game:** Counter-Strike 1.6, 32-bit `hl.exe` (GoldSrc). Steam and legacy/non-Steam builds are both targeted by the offset scanner; it looks for `hw.dll`, `client.dll`, `GameUI.dll`, `vgui.dll`, `vgui2.dll` and has fallback byte patterns for old-patch / new-patch / Steam layouts.
 - **Renderer:** OpenGL only. The cheat refuses to load with any other renderer ("Please run game in OpenGL renderer mode").
 - **Process:** 32-bit only. There is no x64 build (the solution only has x86/Win32 configurations).
-- **Exact tested build numbers** are not recorded in the repository yet. When you verify a build on a specific CS 1.6 version, note the `hl.exe`/`hw.dll`/`client.dll` versions in this file.
+- **Documented offset profile:** Steam CS 1.6 `PatchVersion=1.1.2.7` (from `cstrike/steam.inf`): `hw.dll` PE timestamp `0x5F3D8DCC`, checksum `0x00191EDD`; `client.dll` timestamp `0x5F28CDE0`, checksum `0x00117869`; `hl.exe` timestamp `0x5F28CD59`, checksum `0x0001C2CB`. On this build the resolver selects `Initialize+0x1D` and `HUD_GetStudioModelInterface+0x1A` (logged at load). Record new build fingerprints here after verifying them in-game.
 
 ## Notes
 
