@@ -45,14 +45,32 @@ namespace
 			from.w + (to.w - from.w) * amount);
 	}
 
-	float Animate(const float current, const float target, const float speed)
+	// Same easing used by the in-game menu so both windows feel identical.
+	float AnimApproach(const float current, const float target, const float speed)
 	{
-		float step = ImGui::GetIO().DeltaTime * speed;
+		float dt = ImGui::GetIO().DeltaTime;
 
-		if (step > 1.0f)
-			step = 1.0f;
+		if (dt > 0.05f)
+			dt = 0.05f;
 
-		return current + (target - current) * step;
+		const float k = 1.0f - expf(-speed * dt);
+		float value = current + (target - current) * k;
+
+		if (fabsf(target - value) < 0.0006f)
+			value = target;
+
+		return value;
+	}
+
+	float EaseOutCubic(float t)
+	{
+		if (t < 0.0f)
+			t = 0.0f;
+		if (t > 1.0f)
+			t = 1.0f;
+
+		const float u = 1.0f - t;
+		return 1.0f - u * u * u;
 	}
 
 	ImVec2 TextSize(ImFont* font, const char* text)
@@ -117,7 +135,13 @@ namespace
 		return running;
 	}
 
-	void Toggle(const char* label, bool* value, const float width)
+	struct ToggleState
+	{
+		float value = 0.0f;
+		float hover = 0.0f;
+	};
+
+	void Toggle(const char* label, bool* value, const float width, const float alpha)
 	{
 		ImGui::PushID(label);
 
@@ -130,46 +154,61 @@ namespace
 
 		const bool hovered = ImGui::IsItemHovered();
 
-		static std::unordered_map<std::string, float> animations;
+		static std::unordered_map<const void*, ToggleState> states;
 
-		float& animation = animations[label];
+		ToggleState& state = states[value];
 
-		animation = Animate(animation, *value ? 1.0f : 0.0f, 14.0f);
+		state.value = AnimApproach(state.value, *value ? 1.0f : 0.0f, 20.0f);
+		state.hover = AnimApproach(state.hover, hovered ? 1.0f : 0.0f, 16.0f);
 
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
 
-		Text(drawList, uiFont, ImVec2(position.x, position.y + 5.0f), hovered ? Theme::Text : Theme::TextDim, label);
+		if (state.hover > 0.001f)
+			drawList->AddRectFilled(position, ImVec2(position.x + width, position.y + 26.0f),
+				ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.03f * state.hover * alpha)), 6.0f);
+
+		const ImVec4 labelColor = Lerp(Theme::TextDim, Theme::Text, state.hover);
+		Text(drawList, uiFont, ImVec2(position.x + 8.0f, position.y + 5.0f), Alpha(labelColor, alpha), label);
 
 		const ImVec2 trackPos(position.x + width - 40.0f, position.y + 4.0f);
 		const ImVec2 trackEnd(trackPos.x + 40.0f, trackPos.y + 18.0f);
 
-		drawList->AddRectFilled(trackPos, trackEnd,
-			ImGui::GetColorU32(Lerp(Theme::SwitchOff, Theme::Accent, animation)), 9.0f);
+		ImVec4 trackColor = Lerp(Theme::SwitchOff, Theme::Accent, state.value);
 
-		const float knobX = trackPos.x + 9.0f + (trackEnd.x - 9.0f - (trackPos.x + 9.0f)) * animation;
+		if (state.hover > 0.001f)
+			trackColor = Lerp(trackColor, ImVec4(1.0f, 1.0f, 1.0f, 1.0f), 0.06f * state.hover);
 
-		drawList->AddCircleFilled(ImVec2(knobX, trackPos.y + 9.0f), 9.0f,
-			ImGui::GetColorU32(Alpha(Theme::Accent, 0.18f * animation)));
+		drawList->AddRectFilled(trackPos, trackEnd, ImGui::GetColorU32(Alpha(trackColor, alpha)), 9.0f);
 
-		drawList->AddCircleFilled(ImVec2(knobX, trackPos.y + 9.0f), 6.5f, IM_COL32(255, 255, 255, 255));
+		const float knobX = trackPos.x + 9.0f + (trackEnd.x - 9.0f - (trackPos.x + 9.0f)) * state.value;
+		const ImVec2 knobCenter(knobX, trackPos.y + 9.0f);
+
+		if (state.value > 0.01f)
+			drawList->AddCircleFilled(knobCenter, 10.5f,
+				ImGui::GetColorU32(Alpha(Theme::Accent, 0.14f * state.value * alpha)), 20);
+
+		drawList->AddCircleFilled(knobCenter, 6.5f, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, alpha)), 16);
 
 		ImGui::PopID();
 	}
 
-	void DrawFlower(ImDrawList* drawList, const ImVec2 center, const float radius, const float petalRadius)
+	void DrawFlower(ImDrawList* drawList, const ImVec2 center, const float radius, const float petalRadius,
+		const float rotation, const float scale, const float alpha)
 	{
-		const ImU32 petal = ImGui::GetColorU32(Theme::Accent);
+		const ImU32 petal = ImGui::GetColorU32(Alpha(Theme::Accent, alpha));
+		const float r = radius * scale;
+		const float pr = petalRadius * scale;
 
 		for (int i = 0; i < 8; ++i)
 		{
-			const float angle = (float)i * (3.14159265f / 4.0f);
+			const float angle = rotation + (float)i * (3.14159265f / 4.0f);
 
 			drawList->AddCircleFilled(
-				ImVec2(center.x + cosf(angle) * radius, center.y + sinf(angle) * radius),
-				petalRadius, petal, 24);
+				ImVec2(center.x + cosf(angle) * r, center.y + sinf(angle) * r),
+				pr, petal, 24);
 		}
 
-		drawList->AddCircleFilled(center, petalRadius * 0.78f, ImGui::GetColorU32(Theme::BackgroundTop), 24);
+		drawList->AddCircleFilled(center, pr * 0.78f, ImGui::GetColorU32(Alpha(Theme::BackgroundTop, alpha)), 24);
 	}
 }
 
@@ -233,8 +272,6 @@ void Sakura::Inject()
 
 void Sakura::Menu::Draw()
 {
-	const float deltaTime = ImGui::GetIO().DeltaTime;
-
 	ImGui::SetNextWindowPos(ImVec2(0, 0));
 	ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
 
@@ -248,17 +285,22 @@ void Sakura::Menu::Draw()
 	const ImVec2 size = ImGui::GetWindowSize();
 	const float centerX = position.x + size.x * 0.5f;
 
-	// startup fade-in
+	// startup fade + slide, mirroring the in-game menu open animation
 	static float appear = 0.0f;
 
-	appear = Animate(appear, 1.0f, 6.0f);
+	appear = AnimApproach(appear, 1.0f, 16.0f);
+
+	if (1.0f - appear < 0.002f)
+		appear = 1.0f;
 
 	const float alpha = appear;
+	const float openEase = EaseOutCubic(appear);
+	const float slideY = (1.0f - openEase) * 14.0f;
 
 	// background
 	drawList->AddRectFilledMultiColor(position, ImVec2(position.x + size.x, position.y + size.y),
-		ImGui::GetColorU32(Theme::BackgroundTop), ImGui::GetColorU32(Theme::BackgroundTop),
-		ImGui::GetColorU32(Theme::BackgroundBottom), ImGui::GetColorU32(Theme::BackgroundBottom));
+		ImGui::GetColorU32(Alpha(Theme::BackgroundTop, alpha)), ImGui::GetColorU32(Alpha(Theme::BackgroundTop, alpha)),
+		ImGui::GetColorU32(Alpha(Theme::BackgroundBottom, alpha)), ImGui::GetColorU32(Alpha(Theme::BackgroundBottom, alpha)));
 
 	// close button
 	const ImVec2 closeCenter(position.x + size.x - 26.0f, position.y + 26.0f);
@@ -268,26 +310,33 @@ void Sakura::Menu::Draw()
 	if (ImGui::InvisibleButton("##close", ImVec2(24.0f, 24.0f)))
 		PostQuitMessage(0);
 
-	const ImVec4 closeColor = ImGui::IsItemHovered() ? Theme::Accent : Theme::TextDim;
+	static float closeHover = 0.0f;
+
+	closeHover = AnimApproach(closeHover, ImGui::IsItemHovered() ? 1.0f : 0.0f, 16.0f);
+
+	const ImVec4 closeColor = Lerp(Theme::TextDim, Theme::Accent, closeHover);
 
 	drawList->AddLine(ImVec2(closeCenter.x - 6.5f, closeCenter.y - 6.5f), ImVec2(closeCenter.x + 6.5f, closeCenter.y + 6.5f), ImGui::GetColorU32(Alpha(closeColor, alpha)), 2.0f);
 	drawList->AddLine(ImVec2(closeCenter.x + 6.5f, closeCenter.y - 6.5f), ImVec2(closeCenter.x - 6.5f, closeCenter.y + 6.5f), ImGui::GetColorU32(Alpha(closeColor, alpha)), 2.0f);
 
 	// logo + title
-	DrawFlower(drawList, ImVec2(centerX, position.y + 74.0f), 20.0f, 13.0f);
+	const float flowerRotation = (1.0f - openEase) * 1.5f;
+	const float flowerScale = 0.82f + 0.18f * openEase;
+
+	DrawFlower(drawList, ImVec2(centerX, position.y + 74.0f + slideY), 20.0f, 13.0f, flowerRotation, flowerScale, alpha);
 
 	const char* title = "Sakura";
 	const ImVec2 titleSize = TextSize(titleFont, title);
 
-	Text(drawList, titleFont, ImVec2(centerX - titleSize.x * 0.5f, position.y + 110.0f), Alpha(Theme::Text, alpha), title);
+	Text(drawList, titleFont, ImVec2(centerX - titleSize.x * 0.5f, position.y + 110.0f + slideY), Alpha(Theme::Text, alpha), title);
 
 	const char* subtitle = "Counter-Strike 1.6, v1.103";
 	const ImVec2 subtitleSize = TextSize(uiFont, subtitle);
 
-	Text(drawList, uiFont, ImVec2(centerX - subtitleSize.x * 0.5f, position.y + 158.0f), Alpha(Theme::TextDim, alpha), subtitle);
+	Text(drawList, uiFont, ImVec2(centerX - subtitleSize.x * 0.5f, position.y + 158.0f + slideY), Alpha(Theme::TextDim, alpha), subtitle);
 
 	// status card
-	const ImVec2 cardMin(position.x + 30.0f, position.y + 200.0f);
+	const ImVec2 cardMin(position.x + 30.0f, position.y + 200.0f + slideY);
 	const ImVec2 cardMax(position.x + size.x - 30.0f, cardMin.y + 96.0f);
 
 	drawList->AddRectFilled(cardMin, cardMax, ImGui::GetColorU32(Alpha(Theme::Panel, alpha)), 12.0f);
@@ -321,25 +370,50 @@ void Sakura::Menu::Draw()
 		cardSub = "Start Counter-Strike 1.6 first.";
 	}
 
+	// slide card content in whenever the status changes (menu page-slide feel)
+	static char shownCardValue[64] = {};
+	static float cardEase = 1.0f;
+
+	if (strcmp(shownCardValue, cardValue) != 0)
+	{
+		snprintf(shownCardValue, sizeof(shownCardValue), "%s", cardValue);
+		cardEase = 0.0f;
+	}
+	else
+	{
+		cardEase = AnimApproach(cardEase, 1.0f, 14.0f);
+	}
+
+	const float cardSlide = (1.0f - EaseOutCubic(cardEase)) * 10.0f;
+
+	static ImVec4 shownValueColor = Theme::Success;
+
+	float colorDt = ImGui::GetIO().DeltaTime;
+
+	if (colorDt > 0.05f)
+		colorDt = 0.05f;
+
+	shownValueColor = Lerp(shownValueColor, cardValueColor, 1.0f - expf(-12.0f * colorDt));
+
 	const float cardTextY = cardMin.y + 20.0f;
 
-	Text(drawList, uiFont, ImVec2(cardMin.x + 20.0f, cardTextY), Alpha(Theme::Text, alpha), cardTitle);
+	Text(drawList, uiFont, ImVec2(cardMin.x + 20.0f + cardSlide, cardTextY), Alpha(Theme::Text, alpha), cardTitle);
 
 	const ImVec2 cardValueSize = TextSize(uiFont, cardValue);
 
-	Text(drawList, uiFont, ImVec2(cardMax.x - 20.0f - cardValueSize.x, cardTextY), Alpha(cardValueColor, alpha), cardValue);
+	Text(drawList, uiFont, ImVec2(cardMax.x - 20.0f - cardValueSize.x + cardSlide, cardTextY), Alpha(shownValueColor, alpha), cardValue);
 
-	Text(drawList, uiFont, ImVec2(cardMin.x + 20.0f, cardTextY + 32.0f), Alpha(Theme::TextDim, alpha), cardSub);
+	Text(drawList, uiFont, ImVec2(cardMin.x + 20.0f + cardSlide, cardTextY + 32.0f), Alpha(Theme::TextDim, alpha), cardSub);
 
 	// toggles
-	ImGui::SetCursorScreenPos(ImVec2(position.x + 30.0f, position.y + 322.0f));
-	Toggle("Inject when the game starts", &autoInject, size.x - 60.0f);
+	ImGui::SetCursorScreenPos(ImVec2(position.x + 30.0f, position.y + 322.0f + slideY));
+	Toggle("Inject when the game starts", &autoInject, size.x - 60.0f, alpha);
 
-	ImGui::SetCursorScreenPos(ImVec2(position.x + 30.0f, position.y + 362.0f));
-	Toggle("Close after injecting", &autoClose, size.x - 60.0f);
+	ImGui::SetCursorScreenPos(ImVec2(position.x + 30.0f, position.y + 362.0f + slideY));
+	Toggle("Close after injecting", &autoClose, size.x - 60.0f, alpha);
 
 	// inject button
-	const ImVec2 buttonMin(position.x + 30.0f, position.y + size.y - 72.0f);
+	const ImVec2 buttonMin(position.x + 30.0f, position.y + size.y - 72.0f + slideY);
 	const ImVec2 buttonMax(position.x + size.x - 30.0f, buttonMin.y + 46.0f);
 
 	ImGui::SetCursorScreenPos(buttonMin);
@@ -349,18 +423,26 @@ void Sakura::Menu::Draw()
 	const bool pressed = ImGui::IsItemClicked();
 
 	static float hoverAmount = 0.0f;
+	static float pressAmount = 0.0f;
 
-	hoverAmount = Animate(hoverAmount, hovered ? 1.0f : 0.0f, 12.0f);
+	hoverAmount = AnimApproach(hoverAmount, hovered ? 1.0f : 0.0f, 16.0f);
+	pressAmount = AnimApproach(pressAmount, ImGui::IsItemActive() ? 1.0f : 0.0f, 26.0f);
 
-	drawList->AddRectFilled(buttonMin, buttonMax,
-		ImGui::GetColorU32(Alpha(Lerp(Theme::Accent, ImVec4(1.0f, 0.68f, 0.82f, 1.0f), hoverAmount), alpha)), 10.0f);
+	if (hoverAmount > 0.001f)
+		drawList->AddRectFilled(ImVec2(buttonMin.x - 3.0f, buttonMin.y - 3.0f), ImVec2(buttonMax.x + 3.0f, buttonMax.y + 3.0f),
+			ImGui::GetColorU32(Alpha(Theme::Accent, 0.12f * hoverAmount * alpha)), 13.0f);
+
+	ImVec4 buttonColor = Lerp(Theme::Accent, ImVec4(1.0f, 0.68f, 0.82f, 1.0f), hoverAmount);
+	buttonColor = Lerp(buttonColor, Theme::AccentDark, 0.25f * pressAmount);
+
+	drawList->AddRectFilled(buttonMin, buttonMax, ImGui::GetColorU32(Alpha(buttonColor, alpha)), 10.0f);
 
 	const char* buttonText = "Inject";
 	const ImVec2 buttonTextSize = TextSize(uiFont, buttonText);
 
 	Text(drawList, uiFont,
 		ImVec2(buttonMin.x + (buttonMax.x - buttonMin.x - buttonTextSize.x) * 0.5f,
-			buttonMin.y + (buttonMax.y - buttonMin.y - buttonTextSize.y) * 0.5f),
+			buttonMin.y + (buttonMax.y - buttonMin.y - buttonTextSize.y) * 0.5f + pressAmount * 1.0f),
 		Alpha(ImVec4(0.10f, 0.07f, 0.10f, 1.0f), alpha), buttonText);
 
 	if (pressed)
