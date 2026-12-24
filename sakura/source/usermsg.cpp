@@ -175,13 +175,21 @@ pfnUserMsgHook Sakura::Message::User::HookMsg(char* messageName, pfnUserMsgHook 
 
 	if (!Ptr || Ptr->pfn == 0)
 	{
-		c_Offset.Error("Couldn't find '%s' message.", messageName);
+		char detail[160];
+		snprintf(detail, sizeof(detail), "Couldn't find user message '%s'", messageName ? messageName : "(null)");
+		c_Offset.ReportFailure("Message::User::HookMsg", "hw", detail);
 		return nullptr;
 	}
 
 	pfnUserMsgHook Original = Ptr->pfn;
 
-	Sakura::Hooks::Patch(&Ptr->pfn, &pfn, sizeof(pfn), messageName);
+	if (!Sakura::Hooks::Patch(&Ptr->pfn, &pfn, sizeof(pfn), messageName))
+	{
+		char detail[160];
+		snprintf(detail, sizeof(detail), "Failed to patch user message '%s'", messageName ? messageName : "(null)");
+		c_Offset.ReportFailure("Message::User::HookMsg", "hw", detail);
+		return Original;
+	}
 
 	return Original;
 }

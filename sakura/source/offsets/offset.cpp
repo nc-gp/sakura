@@ -16,8 +16,137 @@ typedef unsigned* PCardinal;
 typedef unsigned** PPCardinal;
 typedef int** PPLongint;
 
+namespace
+{
+	std::string BytesToHex(const char* data, const size_t len)
+	{
+		if (!data || len == 0)
+			return {};
+
+		std::string out;
+		char buf[4];
+
+		for (size_t i = 0; i < len; ++i)
+		{
+			snprintf(buf, sizeof(buf), "%02X", (unsigned char)data[i]);
+			if (i)
+				out += ' ';
+			out += buf;
+		}
+		return out;
+	}
+
+	std::string ModulePathFromBase(const DWORD base)
+	{
+		char path[MAX_PATH] = {};
+		if (base && GetModuleFileNameA((HMODULE)base, path, MAX_PATH))
+			return path;
+		return {};
+	}
+
+	void ReadModuleBuildInfo(const DWORD base, DWORD& timestamp, DWORD& checksum)
+	{
+		timestamp = 0;
+		checksum = 0;
+
+		if (!base)
+			return;
+
+		auto dos = (PIMAGE_DOS_HEADER)base;
+		if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 || dos->e_lfanew > 0x10000)
+			return;
+
+		auto nt = (PIMAGE_NT_HEADERS)(base + dos->e_lfanew);
+		if (nt->Signature != IMAGE_NT_SIGNATURE)
+			return;
+
+		timestamp = nt->FileHeader.TimeDateStamp;
+		checksum = nt->OptionalHeader.CheckSum;
+	}
+}
+
+std::string AutoOffset::ResolveModuleInfo(const char* moduleKey, DWORD& base, DWORD& size)
+{
+	base = 0;
+	size = 0;
+	const std::string key = moduleKey ? moduleKey : "";
+
+	if (key == "hw") { base = HwBase; size = HwSize; }
+	else if (key == "client") { base = ClBase; size = ClSize; }
+	else if (key == "gameui") { base = UiBase; size = UiSize; }
+	else if (key == "hl") { base = HlBase; size = HlSize; }
+
+	const std::string path = ModulePathFromBase(base);
+	if (!path.empty())
+		return path;
+	return key.empty() ? std::string("<unknown>") : key;
+}
+
+void AutoOffset::ReportFailure(const char* name, const char* moduleKey, const char* detail, const char* pattern, const char* mask, bool critical)
+{
+	OffsetDiagnostic diag;
+	diag.name = name ? name : "(unknown)";
+	diag.detail = detail ? detail : "";
+	diag.critical = critical;
+	diag.module = ResolveModuleInfo(moduleKey, diag.moduleBase, diag.moduleSize);
+	ReadModuleBuildInfo(diag.moduleBase, diag.moduleTimestamp, diag.moduleChecksum);
+
+	if (pattern && pattern[0])
+		diag.pattern = BytesToHex(pattern, strlen(pattern));
+	if (mask && mask[0])
+		diag.mask = mask;
+
+	Diagnostics.push_back(diag);
+
+	Sakura::Log::File("[offset] %s %s: %s | module=%s base=0x%08X size=0x%X timestamp=0x%08X checksum=0x%08X",
+		critical ? "FAIL" : "WARN", diag.name.c_str(), diag.detail.c_str(), diag.module.c_str(),
+		diag.moduleBase, diag.moduleSize, diag.moduleTimestamp, diag.moduleChecksum);
+
+	if (!diag.pattern.empty() || !diag.mask.empty())
+		Sakura::Log::File("[offset]   name=%s pattern=[%s] mask=[%s]", diag.name.c_str(), diag.pattern.c_str(), diag.mask.c_str());
+}
+
+bool AutoOffset::HasCriticalFailures() const
+{
+	for (const OffsetDiagnostic& diag : Diagnostics)
+	{
+		if (diag.critical)
+			return true;
+	}
+	return false;
+}
+
+void AutoOffset::LogDiagnosticsSummary()
+{
+	int critical = 0;
+	int nonCritical = 0;
+
+	for (const OffsetDiagnostic& diag : Diagnostics)
+	{
+		if (diag.critical)
+			critical++;
+		else
+			nonCritical++;
+	}
+
+	Sakura::Log::File("[offset] summary: %d critical, %d non-critical", critical, nonCritical);
+
+	const char* renderer = HLType == RENDERTYPE_HARDWARE ? "hardware" :
+		HLType == RENDERTYPE_SOFTWARE ? "software" :
+		HLType == RENDERTYPE_D3D ? "d3d" : "undefined";
+
+	Sakura::Log::File("[env] renderer=%s hw=%s base=0x%08X size=0x%X client=%s base=0x%08X size=0x%X hl=%s base=0x%08X size=0x%X gameui=%s base=0x%08X size=0x%X",
+		renderer,
+		ModulePathFromBase(HwBase).c_str(), HwBase, HwSize,
+		ModulePathFromBase(ClBase).c_str(), ClBase, ClSize,
+		ModulePathFromBase(HlBase).c_str(), HlBase, HlSize,
+		ModulePathFromBase(UiBase).c_str(), UiBase, UiSize);
+}
+
 bool AutoOffset::GetRendererInfo()
 {
+	RendererError.clear();
+
 	DWORD GameUI = (DWORD)GetModuleHandle("GameUI.dll");
 	DWORD vgui = (DWORD)GetModuleHandle("vgui.dll");
 	DWORD vgui2 = (DWORD)GetModuleHandle("vgui2.dll");
@@ -31,12 +160,12 @@ bool AutoOffset::GetRendererInfo()
 		if (HwBase == NULL)
 		{
 			HwBase = (DWORD)GetModuleHandle(NULL); // Non-Steam?
-			if (HwBase == NULL) // Invalid module handle.
+			if (HwBase == NULL)
 			{
-				Error("Invalid module handle, probably due to non-steam version of Counter-Strike 1.6.");
+				RendererError = "Invalid module handle: hw.dll, sw.dll and hl.exe are all missing";
+				return false;
 			}
-			else
-				HLType = RENDERTYPE_UNDEFINED;
+			HLType = RENDERTYPE_UNDEFINED;
 		}
 		else
 			HLType = RENDERTYPE_SOFTWARE;
@@ -49,7 +178,7 @@ bool AutoOffset::GetRendererInfo()
 			HLType = RENDERTYPE_D3D;
 	}
 
-	HwSize = (DWORD)GetModuleSize(HwBase);
+	HwSize = GetModuleSize(HwBase);
 
 	if (HwSize == 0)
 	{
@@ -58,19 +187,23 @@ bool AutoOffset::GetRendererInfo()
 		case RENDERTYPE_HARDWARE: HwSize = 0x122A000; break;
 		case RENDERTYPE_UNDEFINED: HwSize = 0x2116000; break;
 		case RENDERTYPE_SOFTWARE: HwSize = 0xB53000; break;
-		default:Error("Invalid renderer type");
+		default:
+			RendererError = "Unsupported renderer type or unknown module size";
+			return false;
 		}
 	}
 
 	HwEnd = HwBase + HwSize - 1;
 
 	ClBase = (DWORD)GetModuleHandle("client.dll");
-	
-	if (ClBase != NULL) {
-		ClSize = (DWORD)GetModuleSize(ClBase);
+
+	if (ClBase != NULL)
+	{
+		ClSize = GetModuleSize(ClBase);
 		ClEnd = ClBase + ClSize - 1;
 	}
-	else {
+	else
+	{
 		ClBase = HwBase;
 		ClEnd = HwEnd;
 		ClSize = HwSize;
@@ -79,39 +212,56 @@ bool AutoOffset::GetRendererInfo()
 	if (GameUI != NULL)
 	{
 		UiBase = GameUI;
-		UiSize = (DWORD)GetModuleSize(UiBase);
+		UiSize = GetModuleSize(UiBase);
 		UiEnd = UiBase + UiSize - 1;
+	}
+	else
+	{
+		UiBase = 0;
+		UiSize = 0;
+		UiEnd = 0;
 	}
 
 	HlBase = (DWORD)GetModuleHandle(NULL);
-	HlSize = (DWORD)GetModuleSize(HlBase);
-	HlEnd = HlBase + HlSize - 1;
+	HlSize = HlBase ? GetModuleSize(HlBase) : 0;
+	HlEnd = HlBase + (HlSize ? HlSize - 1 : 0);
 
-	return (HwBase && ClBase && GameUI && vgui && vgui2 && HlBase);
+	std::string missing;
+	if (!HwBase) missing += "hw.dll/sw.dll/hl.exe ";
+	if (!ClBase) missing += "client.dll ";
+	if (!GameUI) missing += "GameUI.dll ";
+	if (!vgui) missing += "vgui.dll ";
+	if (!vgui2) missing += "vgui2.dll ";
+	if (!HlBase) missing += "hl.exe ";
+
+	if (!missing.empty())
+	{
+		RendererError = "Missing required module(s): " + missing;
+		return false;
+	}
+
+	return true;
 }
 
 unsigned AutoOffset::Absolute(DWORD Addr)
 {
-	return Cardinal(Addr) + *(PCardinal)(Addr)+4;
-}
-
-void AutoOffset::Error(char* fmt, ...)
-{
-	va_list va_alist;
-	char buf[256];
-	va_start(va_alist, fmt);
-	vsprintf_s(buf, fmt, va_alist);
-	va_end(va_alist);
-
-	MessageBox(0, buf, "Error", MB_OK | MB_ICONERROR);
-	Sakura::Log::File("Error: %s", buf);
-
-	ExitProcess(0);
+	return Cardinal(Addr) + *(PCardinal)(Addr) + 4;
 }
 
 DWORD AutoOffset::GetModuleSize(const DWORD Address)
 {
-	return PIMAGE_NT_HEADERS(Address + (DWORD)PIMAGE_DOS_HEADER(Address)->e_lfanew)->OptionalHeader.SizeOfImage;
+	if (!Address)
+		return 0;
+
+	auto dos = (PIMAGE_DOS_HEADER)Address;
+	if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 || dos->e_lfanew > 0x10000)
+		return 0;
+
+	auto nt = (PIMAGE_NT_HEADERS)(Address + dos->e_lfanew);
+	if (nt->Signature != IMAGE_NT_SIGNATURE)
+		return 0;
+
+	return nt->OptionalHeader.SizeOfImage;
 }
 
 DWORD AutoOffset::FarProc(const DWORD Address, DWORD LB, DWORD HB)
@@ -215,8 +365,16 @@ DWORD FindPush(DWORD start, DWORD end, PCHAR Message)
 {
 	char bPushAddrPattern[] = { 0x68 , 0x00 , 0x00 , 0x00 , 0x00 , 0x00 };
 	DWORD Address = FindPattern(Message, start, end, 0);
+
+	if (Address < start || Address > end)
+		return 0;
+
 	*(PDWORD)& bPushAddrPattern[1] = Address;
 	Address = FindPattern((PCHAR)bPushAddrPattern, start, end, 0);
+
+	if (Address < start || Address > end)
+		return 0;
+
 	return Address;
 }
 
@@ -235,12 +393,30 @@ PVOID AutoOffset::ClientFuncs()
 	DWORD Old = NULL;
 	PCHAR String = "ScreenFade";
 	DWORD Address = (DWORD)FindMemoryClone(HwBase, HwEnd, String, 11);
-	PVOID ClientPtr = (PVOID)*(PDWORD)(FindReference(HwBase, HwEnd, Address) + 0x13); // all patch
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("ClientFuncs", "hw", "String 'ScreenFade' not found");
+		return nullptr;
+	}
+
+	DWORD Reference = FindReference(HwBase, HwEnd, Address);
+
+	if (FarProc(Reference, HwBase, HwEnd) || FarProc(Reference + 0x13, HwBase, HwEnd))
+	{
+		ReportFailure("ClientFuncs", "hw", "Reference to 'ScreenFade' not found");
+		return nullptr;
+	}
+
+	PVOID ClientPtr = (PVOID)*(PDWORD)(Reference + 0x13); // all patch
 
 	if (FarProc((DWORD)ClientPtr, HwBase, HwEnd))
-		Error("Couldn't find Client functions.");
+	{
+		ReportFailure("ClientFuncs", "hw", "Invalid cl_clientfunc_t pointer resolved from 'ScreenFade' reference");
+		return nullptr;
+	}
 
-	VirtualProtect(ClientPtr,sizeof(double),PAGE_READWRITE,&Old);
+	VirtualProtect(ClientPtr, sizeof(double), PAGE_READWRITE, &Old);
 
 	return ClientPtr;
 }
@@ -248,6 +424,13 @@ PVOID AutoOffset::ClientFuncs()
 PVOID AutoOffset::EngineFuncs()
 {
 	DWORD Old = NULL;
+
+	if (!g_pClient || !g_pClient->Initialize)
+	{
+		ReportFailure("EngineFuncs", "client", "cl_clientfunc_t::Initialize is null");
+		return nullptr;
+	}
+
 	PVOID EnginePtr = (cl_enginefunc_t*)*(DWORD*)((DWORD)g_pClient->Initialize + 0x22); // old patch
 	if (FarProc((DWORD)EnginePtr, HwBase, HwEnd) && FarProc((DWORD)EnginePtr, HlBase, HlEnd))
 	{
@@ -260,13 +443,14 @@ PVOID AutoOffset::EngineFuncs()
 				EnginePtr = (cl_enginefunc_t*)*(DWORD*)((DWORD)g_pClient->Initialize + 0x37); // hl-steam
 				if (FarProc((DWORD)EnginePtr, ClBase, ClEnd))
 				{
-					Error("Couldn't find Engine functions.");
+					ReportFailure("EngineFuncs", "client", "Could not resolve cl_enginefunc_t pointer from Initialize (+0x22/+0x1C/+0x1D/+0x37)");
+					return nullptr;
 				}
 			}
 		}
 	}
 
-	VirtualProtect(EnginePtr,sizeof(double),PAGE_READWRITE,&Old);
+	VirtualProtect(EnginePtr, sizeof(double), PAGE_READWRITE, &Old);
 
 	return EnginePtr;
 }
@@ -274,115 +458,159 @@ PVOID AutoOffset::EngineFuncs()
 PVOID AutoOffset::StudioFuncs()
 {
 	DWORD Old = NULL;
+
+	if (!g_pClient || !g_pClient->HUD_GetStudioModelInterface)
+	{
+		ReportFailure("StudioFuncs", "client", "cl_clientfunc_t::HUD_GetStudioModelInterface is null");
+		return nullptr;
+	}
+
 	PVOID StudioPtr = (engine_studio_api_t*)*(DWORD*)((DWORD)g_pClient->HUD_GetStudioModelInterface + 0x30); // old patch
 	if (FarProc((DWORD)StudioPtr, HwBase, HwEnd) && FarProc((DWORD)StudioPtr, HlBase, HlEnd))
 	{
 		StudioPtr = (engine_studio_api_t*)*(DWORD*)((DWORD)g_pClient->HUD_GetStudioModelInterface + 0x1A); // new patch / steam	
 
 		if (FarProc((DWORD)StudioPtr, ClBase, ClEnd))
-			Error("Couldn't find Studio functions.");
+		{
+			ReportFailure("StudioFuncs", "client", "Could not resolve engine_studio_api_t pointer from HUD_GetStudioModelInterface (+0x30/+0x1A)");
+			return nullptr;
+		}
 	}
 
-	VirtualProtect(StudioPtr,sizeof(double),PAGE_READWRITE,&Old);
+	VirtualProtect(StudioPtr, sizeof(double), PAGE_READWRITE, &Old);
 
 	return StudioPtr;
 }
 
 PUserMsg AutoOffset::FindUserMsgBase()
 {
+	if (!g_Engine.pfnHookUserMsg)
+	{
+		ReportFailure("FindUserMsgBase", "hw", "g_Engine.pfnHookUserMsg is null");
+		return nullptr;
+	}
+
 	DWORD Address = (DWORD)g_Engine.pfnHookUserMsg;
+	PCHAR pattern1 = "\x52\x50\xE8\xFF\xFF\xFF\xFF\x83";
+	PCHAR mask1 = "xxx????x";
 
-	DWORD UserMsgBase = Absolute(FindPattern("\x52\x50\xE8\xFF\xFF\xFF\xFF\x83", "xxx????x", Address, Address + 0x32, 3));
+	DWORD raw = FindPattern(pattern1, mask1, Address, Address + 0x32, 3);
+
+	if (FarProc(raw, HwBase, HwEnd))
+	{
+		ReportFailure("FindUserMsgBase", "hw", "First user-message signature not found near pfnHookUserMsg", pattern1, mask1);
+		return nullptr;
+	}
+
+	DWORD UserMsgBase = Absolute(raw);
 
 	if (FarProc(UserMsgBase, HwBase, HwEnd))
-		Error("Couldn't find User message base.");
+	{
+		ReportFailure("FindUserMsgBase", "hw", "First signature resolved out of range", pattern1, mask1);
+		return nullptr;
+	}
 
-	UserMsgBase = FindPattern("\xFF\xFF\xFF\x0C\x56\x8B\x35\xFF\xFF\xFF\xFF\x57", "???xxxx????x", UserMsgBase, UserMsgBase + 0x32, 7);
+	PCHAR pattern2 = "\xFF\xFF\xFF\x0C\x56\x8B\x35\xFF\xFF\xFF\xFF\x57";
+	PCHAR mask2 = "???xxxx????x";
+	UserMsgBase = FindPattern(pattern2, mask2, UserMsgBase, UserMsgBase + 0x32, 7);
 
 	if (FarProc(UserMsgBase, HwBase, HwEnd))
-		Error("Couldn't find User message base.");
+	{
+		ReportFailure("FindUserMsgBase", "hw", "Second user-message signature not found", pattern2, mask2);
+		return nullptr;
+	}
 
 	return PUserMsg(**(PDWORD*)UserMsgBase);
 }
 
 DWORD AutoOffset::CL_Move(void)
 {
-	DWORD Address = FindPattern(
-		"\x56\x57\x33\xFF\x3B\xC7\x0F\x84\x00\x00\x00\x00\x83\xF8\x01\x0F\x84\x00\x00\x00\x00\x83\xF8\x02\x0F\x84\x00\x00\x00\x00\x83\xF8\x03\x75\x22",
-		/*xxxxxxx????xxxxx????xxxxx????xxxxx*/XorStr<0xC3, 35, 0x8D75FE5A>("\xBB\xBC\xBD\xBE\xBF\xB0\xB1\xF5\xF4\xF3\xF2\xB6\xB7\xA8\xA9\xAA\xEC\xEB\xEA\xE9\xAF\xA0\xA1\xA2\xA3\xE3\xE2\xE1\xE0\x98\x99\x9A\x9B\x9C" + 0x8D75FE5A).s,
-		HwBase, HwEnd, 0);
+	PCHAR pattern1 = "\x56\x57\x33\xFF\x3B\xC7\x0F\x84\x00\x00\x00\x00\x83\xF8\x01\x0F\x84\x00\x00\x00\x00\x83\xF8\x02\x0F\x84\x00\x00\x00\x00\x83\xF8\x03\x75\x22";
+	PCHAR mask1 = "xxxxxxx????xxxxx????xxxxx????xxxxx";
+	DWORD Address = FindPattern(pattern1, mask1, HwBase, HwEnd, 0);
 
-	if (FarProc((DWORD)Address, HwBase, HwEnd))
-		Error(/*Couldn't find CL_Move.*/XorStr<0x5D, 23, 0x7FE973E9>("\x1E\x31\x2A\x0C\x05\x0C\x44\x10\x45\x00\x0E\x06\x0D\x4A\x28\x20\x32\x23\x00\x06\x14\x5C" + 0x7FE973E9).s);
-	else 
+	if (FarProc(Address, HwBase, HwEnd))
 	{
-		Address = FindPattern(
-			"\xC3\x90",
-			/*xx*/XorStr<0xB7, 3, 0x8514882F>("\xCF\xC0" + 0x8514882F).s,
-			Address - 0x12, HwEnd, 0x2);
+		ReportFailure("CL_Move", "hw", "First signature not found", pattern1, mask1);
+		return 0;
+	}
 
-		if (FarProc((DWORD)Address, HwBase, HwEnd))
-			Error(/*Couldn't find CL_Move. 2*/XorStr<0xEA, 25, 0x7B00429C>("\xA9\x84\x99\x81\x8A\x81\xD7\x85\xD2\x95\x9D\x9B\x92\xD7\xBB\xB5\xA5\xB6\x93\x8B\x9B\xD1\x20\x33" + 0x7B00429C).s);
+	PCHAR pattern2 = "\xC3\x90";
+	PCHAR mask2 = "xx";
+	Address = FindPattern(pattern2, mask2, Address - 0x12, HwEnd, 0x2);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("CL_Move.2", "hw", "Second signature not found", pattern2, mask2);
+		return 0;
 	}
 
 	return Address;
 }
 
-void AutoOffset::GlobalTime()
+bool AutoOffset::GlobalTime()
 {
-	dwSendPacketPointer = FindPattern(
-		"\x75\x13\xD9\x05\x00\x00\x00\x00\xD8\x1D\x00\x00\x00\x00\xDF\xE0\xF6\xC4\x00\x00\x00\xD9\x05\x00\x00\x00\x00\xDC\x1D\x00\x00\x00\x00\xDF\xE0\xF6\xC4\x41",
-		"xxxx????xx????xxxx???xx????xx????xxxxx",
-		HwBase, HwEnd, 0x1b) + 2;
+	PCHAR pattern = "\x75\x13\xD9\x05\x00\x00\x00\x00\xD8\x1D\x00\x00\x00\x00\xDF\xE0\xF6\xC4\x00\x00\x00\xD9\x05\x00\x00\x00\x00\xDC\x1D\x00\x00\x00\x00\xDF\xE0\xF6\xC4\x41";
+	PCHAR mask = "xxxx????xx????xxxx???xx????xx????xxxxx";
+
+	dwSendPacketPointer = FindPattern(pattern, mask, HwBase, HwEnd, 0x1b) + 2;
 
 	if (FarProc(dwSendPacketPointer, HwBase, HwEnd))
-		Error("Couldn't find Global time.");
+	{
+		dwSendPacketPointer = 0;
+		ReportFailure("GlobalTime", "hw", "sendPacket/GlobalTime signature not found", pattern, mask);
+		return false;
+	}
 
 	dwSendPacketBackup = *((uintptr_t *)(dwSendPacketPointer));
 
 	EnablePageWrite(dwSendPacketPointer, sizeof(DWORD));
+	return true;
 }
 
 DWORD AutoOffset::FindUpdateScreen()
 {
-	// \x55\x8B\xEC\x83\xEC\x10\xA1\xFF\xFF\xFF\xFF\x56\x33\xF6\x3B\xC6\x0F xxxxxxx????xxxxxx
-	// \x55\x8B\xEC\x83\xEC\x10\xA1\xFF\xFF\xFF\xFF\x56\x33\xF6\x3B\xC6\x0F\x85\xFF\xFF\xFF\xFF original xxxxxxx????xxxxxxx?????
-	DWORD Address = FindPattern(
-		"\x55\x8B\xEC\x83\xEC\x10\xA1\xFF\xFF\xFF\xFF\x56\x33\xF6\x3B\xC6\x0F\x85\xFF\xFF\xFF\xFF",
-		"xxxxxxx????xxxxxxx?????",
-		HwBase, HwEnd, 0);
+	PCHAR pattern = "\x55\x8B\xEC\x83\xEC\x10\xA1\xFF\xFF\xFF\xFF\x56\x33\xF6\x3B\xC6\x0F\x85\xFF\xFF\xFF\xFF";
+	PCHAR mask = "xxxxxxx????xxxxxxx?????";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
 
 	if (FarProc(Address, HwBase, HwEnd))
-		Error("Couldn't find Update screen.");
+	{
+		ReportFailure("FindUpdateScreen", "hw", "SCR_UpdateScreen signature not found", pattern, mask);
+		return 0;
+	}
 
 	return Address;
 }
 
 DWORD AutoOffset::FindClientState()
 {
-	DWORD Address = FindPattern(
-		"\x8D\x34\x95\xFF\xFF\xFF\xFF\x56\xC7\x46\x38\x00\x00\x80\xBF\x89\x7E\x40\x89\x7E\x44\x89\x7E\x48",
-		"xxx????xxxxxxxxxxxxxxxxx",
-		HwBase, HwEnd, 0);
+	PCHAR pattern = "\x8D\x34\x95\xFF\xFF\xFF\xFF\x56\xC7\x46\x38\x00\x00\x80\xBF\x89\x7E\x40\x89\x7E\x44\x89\x7E\x48";
+	PCHAR mask = "xxx????xxxxxxxxxxxxxxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
 	
 	if (FarProc(Address, HwBase, HwEnd))
-		Error("Couldn't find Client state.");
+	{
+		ReportFailure("FindClientState", "hw", "client_state signature not found", pattern, mask);
+		return 0;
+	}
 
 	Address = *(DWORD*)(Address + 3);
-
 	Address = (uintptr_t)(client_state_t*)(Address - offsetof(client_state_t, commands));
-
 	return Address;
 }
 
 DWORD AutoOffset::FindClientStatic()
 {
-	DWORD Address = FindPattern("\x55\x8B\xEC\xB8\x00\x00\x00\x00\xE8\x00\x00\x00\x00\x53\x8B\x5D\x08\x8D\x8D\x00\x00\x00\x00\x33\xC0\x89\x4D\xE0\x8A\x4B\x60\x56\x57\xF6\xC1\x02\x89\x45\xCC\xC7\x45\x00\x00\x00\x00\x00\xC7\x45\x00\x00\x00\x00\x00\x89\x45\xE8\x66\x89\x45\xDC\x74\x29\x83\xEC\x14\x8D\x73\x04\xB9\x00\x00\x00\x00\x8B\xFC\xF3\xA5\xE8\x00\x00\x00\x00\x50\x68\x00\x00\x00\x00\xE8\x00\x00\x00\x00\x83\xC4\x1C\x5F\x5E\x5B\x8B\xE5\x5D\xC3",
-		"xxxx????x????xxxxxx????xxxxxxxxxxxxxxxxxx?????xx?????xxxxxxxxxxxxxxxx????xxxxx????xx????x????xxxxxxxxxx",
-		HwBase, HwEnd, 0);
+	PCHAR pattern = "\x55\x8B\xEC\xB8\x00\x00\x00\x00\xE8\x00\x00\x00\x00\x53\x8B\x5D\x08\x8D\x8D\x00\x00\x00\x00\x33\xC0\x89\x4D\xE0\x8A\x4B\x60\x56\x57\xF6\xC1\x02\x89\x45\xCC\xC7\x45\x00\x00\x00\x00\x00\xC7\x45\x00\x00\x00\x00\x00\x89\x45\xE8\x66\x89\x45\xDC\x74\x29\x83\xEC\x14\x8D\x73\x04\xB9\x00\x00\x00\x00\x8B\xFC\xF3\xA5\xE8\x00\x00\x00\x00\x50\x68\x00\x00\x00\x00\xE8\x00\x00\x00\x00\x83\xC4\x1C\x5F\x5E\x5B\x8B\xE5\x5D\xC3";
+	PCHAR mask = "xxxx????x????xxxxxx????xxxxxxxxxxxxxxxxxx?????xx?????xxxxxxxxxxxxxxxx????xxxxx????xx????x????xxxxxxxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
 
 	if (FarProc(Address, HwBase, HwEnd))
-		Error("Couldn't find Client static.");
+	{
+		ReportFailure("FindClientStatic", "hw", "client_static signature not found", pattern, mask);
+		return 0;
+	}
 
 	return Address;
 }
@@ -390,10 +618,28 @@ DWORD AutoOffset::FindClientStatic()
 DWORD AutoOffset::FindNetchanTransmit()
 {
 	DWORD Address = FindPattern("%s:Outgoing message overflow", HwBase, HwEnd, 0);
-	Address = FindReference(HwBase, HwEnd, Address) - 0x5B;
 
 	if (FarProc(Address, HwBase, HwEnd))
-		Error("Couldn't find Netchan transmit.");
+	{
+		ReportFailure("FindNetchanTransmit", "hw", "Outgoing-message-overflow string not found");
+		return 0;
+	}
+
+	DWORD Reference = FindReference(HwBase, HwEnd, Address);
+
+	if (FarProc(Reference, HwBase, HwEnd))
+	{
+		ReportFailure("FindNetchanTransmit", "hw", "Reference to outgoing-message-overflow string not found");
+		return 0;
+	}
+
+	Address = Reference - 0x5B;
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("FindNetchanTransmit", "hw", "Resolved Netchan_TransmitBits address out of range");
+		return 0;
+	}
 
 	int limit = 0;
 
@@ -425,34 +671,77 @@ DWORD AutoOffset::FindNetchanTransmit()
 DWORD AutoOffset::FindSpeed()
 {
 	DWORD Address = FindPattern("Texture load: %6.1fms", HwBase, HwEnd, 0);
-	PVOID SpeedPtr = (PVOID)*(DWORD*)(FindReference(HwBase, HwEnd, Address) - 7);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("FindSpeed", "hw", "String 'Texture load: %6.1fms' not found");
+		return 0;
+	}
+
+	DWORD Reference = FindReference(HwBase, HwEnd, Address);
+
+	if (FarProc(Reference, HwBase, HwEnd))
+	{
+		ReportFailure("FindSpeed", "hw", "Reference to 'Texture load' string not found");
+		return 0;
+	}
+
+	PVOID SpeedPtr = (PVOID)*(DWORD*)(Reference - 7);
 
 	if (FarProc((DWORD)SpeedPtr, HwBase, HwEnd))
-		Error("Couldn't find Speed.");
-	else
-		EnablePageWrite((DWORD)SpeedPtr, sizeof(double));
+	{
+		ReportFailure("FindSpeed", "hw", "Resolved speed pointer out of range");
+		return 0;
+	}
 
+	EnablePageWrite((DWORD)SpeedPtr, sizeof(double));
 	return (DWORD)SpeedPtr;
 }
 
 PVOID AutoOffset::FindPlayerMove()
 {
 	DWORD Address = FindPattern("ScreenFade", HwBase, HwEnd, 0);
-	PVOID Ptr = (PVOID)*(PDWORD)(FindReference(HwBase, HwEnd, Address) + 0x18);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("FindPlayerMove", "hw", "String 'ScreenFade' not found");
+		return nullptr;
+	}
+
+	DWORD Reference = FindReference(HwBase, HwEnd, Address);
+
+	if (FarProc(Reference, HwBase, HwEnd) || FarProc(Reference + 0x18, HwBase, HwEnd))
+	{
+		ReportFailure("FindPlayerMove", "hw", "Reference to 'ScreenFade' not found");
+		return nullptr;
+	}
+
+	PVOID Ptr = (PVOID)*(PDWORD)(Reference + 0x18);
 
 	if (FarProc((DWORD)Ptr, HwBase, HwEnd))
-		Error("Couldn't find Player move.");
+	{
+		ReportFailure("FindPlayerMove", "hw", "Resolved playermove pointer out of range");
+		return nullptr;
+	}
 
 	return Ptr;
 }
 
 DWORD AutoOffset::FindStudioModelRenderer(DWORD StudioDrawModel)
 {
+	if (!StudioDrawModel)
+	{
+		ReportFailure("FindStudioModelRenderer", "client", "StudioDrawModel pointer is null");
+		return 0;
+	}
+
 	PDWORD retAddress = (*(PDWORD*)((DWORD)StudioDrawModel + 0x05));
 
-	if (retAddress) return *retAddress;
+	if (retAddress && !FarProc((DWORD)retAddress, ClBase, ClEnd))
+		return *retAddress;
 
-	Error("Couldn't find Studio model renderer.");
+	ReportFailure("FindStudioModelRenderer", "client", "Studio model renderer pattern not found");
+	return 0;
 }
 
 void AutoOffset::PatchInterpolation()
@@ -464,50 +753,88 @@ void AutoOffset::PatchInterpolation()
 
 	const BYTE jump = 0xEB;
 
-	DWORD Address = FindPush(HwBase, HwEnd, "cl_updaterate minimum is %f") - 0x18;
+	auto patch_site = [&](const DWORD address, const char* name, const char* detail) -> bool
+	{
+		if (FarProc(address, HwBase, HwEnd))
+		{
+			ReportFailure(name, "hw", detail, nullptr, nullptr, false);
+			return false;
+		}
+		return Sakura::Hooks::Patch((void*)address, &jump, sizeof(jump), name);
+	};
 
-	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "cl_updaterate minimum");
+	DWORD Push = FindPush(HwBase, HwEnd, "cl_updaterate minimum is %f");
+	if (!FarProc(Push, HwBase, HwEnd))
+		patch_site(Push - 0x18, "cl_updaterate minimum", "Interpolation patch site out of range");
+	else
+		ReportFailure("cl_updaterate minimum", "hw", "String 'cl_updaterate minimum is %f' not found", nullptr, nullptr, false);
 
-	Address = FindPush(HwBase, HwEnd, "cl_updaterate maximum is %f") - 0x18;
+	Push = FindPush(HwBase, HwEnd, "cl_updaterate maximum is %f");
+	if (!FarProc(Push, HwBase, HwEnd))
+		patch_site(Push - 0x18, "cl_updaterate maximum", "Interpolation patch site out of range");
+	else
+		ReportFailure("cl_updaterate maximum", "hw", "String 'cl_updaterate maximum is %f' not found", nullptr, nullptr, false);
 
-	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "cl_updaterate maximum");
+	Push = FindPush(HwBase, HwEnd, "ex_interp forced up to %i msec\n");
+	if (!FarProc(Push, HwBase, HwEnd))
+	{
+		DWORD Address = FindPattern("\x7D", Push - 0x9, Push, 0);
+		patch_site(Address, "ex_interp forced up", "Interpolation patch site out of range");
+	}
+	else
+		ReportFailure("ex_interp forced up", "hw", "String 'ex_interp forced up to' not found", nullptr, nullptr, false);
 
-	Address = FindPush(HwBase, HwEnd, "ex_interp forced up to %i msec\n");
-	Address = FindPattern("\x7D", Address - 0x9, Address, 0);
-
-	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "ex_interp forced up");
-
-	Address = FindPush(HwBase, HwEnd, "ex_interp forced down to %i msec\n") - 0x5;
-
-	Sakura::Hooks::Patch((void*)Address, &jump, sizeof(jump), "ex_interp forced down");
+	Push = FindPush(HwBase, HwEnd, "ex_interp forced down to %i msec\n");
+	if (!FarProc(Push, HwBase, HwEnd))
+		patch_site(Push - 0x5, "ex_interp forced down", "Interpolation patch site out of range");
+	else
+		ReportFailure("ex_interp forced down", "hw", "String 'ex_interp forced down to' not found", nullptr, nullptr, false);
 
 	patched = true;
 }
 
 DWORD AutoOffset::PreS_DynamicSound()
 {
-	DWORD Address = Absolute(FindPush(HwBase, HwEnd, "CL_Parse_Sound: ent = %i, cl.max_edicts %i") - 0x10);
+	PCHAR signature = "CL_Parse_Sound: ent = %i, cl.max_edicts %i";
+	DWORD Push = FindPush(HwBase, HwEnd, signature);
 
-	if (FarProc(Address, HwBase, HwEnd))
+	if (FarProc(Push, HwBase, HwEnd))
 	{
-		Address = Absolute(FindPush(HwBase, HwEnd, "CL_Parse_Sound: ent = %i, cl.max_edicts %i") - 0x11);
-
-		if (FarProc(Address, HwBase, HwEnd))
-			Error("Couldn't find DynamicSound.");
-
-		return Address;
+		ReportFailure("PreS_DynamicSound", "hw", "String 'CL_Parse_Sound: ent = ...' not found");
+		return 0;
 	}
 
-	return Address;
+	const DWORD first = Push - 0x10;
+	if (!FarProc(first, HwBase, HwEnd))
+	{
+		DWORD Address = Absolute(first);
+		if (!FarProc(Address, HwBase, HwEnd))
+			return Address;
+	}
+
+	const DWORD second = Push - 0x11;
+	if (!FarProc(second, HwBase, HwEnd))
+	{
+		DWORD Address = Absolute(second);
+		if (!FarProc(Address, HwBase, HwEnd))
+			return Address;
+	}
+
+	ReportFailure("PreS_DynamicSound", "hw", "DynamicSound call site resolved out of range");
+	return 0;
 }
 
 DWORD AutoOffset::Steam_GSInitiateGameConnection()
 {
-	DWORD Address = FindPattern("%c%c%c%cconnect %i %i \"%s\" \"%s\"\n", HwBase, HwEnd, 0);
+	PCHAR pattern = "\xE8\xFF\xFF\xFF\xFF\x83\xC4\x1C\x8B\xF8";
+	PCHAR mask = "x????xxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
 
-	Address = FindPattern((PCHAR)"\xE8\xFF\xFF\xFF\xFF\x83\xC4\x1C\x8B\xF8",
-		(PCHAR)"x????xxxxx",
-		HwBase, HwEnd, 0);
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("Steam_GSInitiateGameConnection", "hw", "Call signature not found; SteamID changer hook disabled", pattern, mask, false);
+		return 0;
+	}
 
 	return Address;
 }
@@ -525,54 +852,101 @@ DWORD FindCodeAddress(DWORD dwStart, DWORD dwEnd, LPBYTE bCode, UINT CodeSize, I
 
 DWORD AutoOffset::FindInterface(DWORD GetStudioModelInterfaceAddress)
 {
+	if (!GetStudioModelInterfaceAddress)
+	{
+		ReportFailure("FindInterface", "client", "HUD_GetStudioModelInterface pointer is null");
+		return 0;
+	}
+
 	BYTE studioPattern[] = { 0xbf,0xff,0xff,0xff,0xff,0xc7 };
 	PDWORD retAddress = (PDWORD)FindCodeAddress(GetStudioModelInterfaceAddress, GetStudioModelInterfaceAddress + 0x50, studioPattern, 6, 7, TRUE);
 	if (retAddress)
 	{
 		return *retAddress;
 	}
-	Error("Couldn't find Interface.");
+
+	ReportFailure("FindInterface", "client", "r_studio_interface_t pattern not found near HUD_GetStudioModelInterface");
+	return 0;
 }
 
 int* AutoOffset::FindSkyTexNumber()
 {
-	static DWORD Address;
-	if (!Address)
+	static int* cached = nullptr;
+	static bool failed = false;
+
+	if (cached || failed)
+		return cached;
+
+	PCHAR pattern1 = "\xD9\x05\xFF\xFF\xFF\xFF\xD8\x4D\xFF\xDE\xC1\xDC\x1D\xFF\xFF\xFF\xFF\xDF\xE0\xF6\xC4\xFF\x0F\xFF\xFF\xFF\xFF\xFF\x8B\x04\xB5\xFF\xFF\xFF\xFF\x8B\x0C\x85\xFF\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF";
+	PCHAR mask1 = "xx????xx?xxxx????xxxx?x?????xxx????xxx?????x????";
+	DWORD patternAddress = FindPattern(pattern1, mask1, HwBase, HwBase + HwSize, 0);
+	DWORD Address = patternAddress + 0x26;
+
+	if (FarProc(Address, HwBase, HwEnd))
 	{
-		Address = FindPattern("\xD9\x05\xFF\xFF\xFF\xFF\xD8\x4D\xFF\xDE\xC1\xDC\x1D\xFF\xFF\xFF\xFF\xDF\xE0\xF6\xC4\xFF\x0F\xFF\xFF\xFF\xFF\xFF\x8B\x04\xB5\xFF\xFF\xFF\xFF\x8B\x0C\x85\xFF\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF",
-			"xx????xx?xxxx????xxxx?x?????xxx????xxx?????x????",
-			HwBase, HwBase + HwSize, 0) + 0x26;
+		PCHAR pattern2 = "\xD9\x05\xFF\xFF\xFF\xFF\xD8\x4C\x24\xFF\xDE\xC1\xDC\x1D\xFF\xFF\xFF\xFF\xDF\xE0\xF6\xC4\xFF\x0F\xFF\xFF\xFF\xFF\xFF\x8B\x04\xB5\xFF\xFF\xFF\xFF\x8B\x0C\x85\xFF\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF";
+		PCHAR mask2 = "xx????xxx?xxxx????xxxx?x?????xxx????xxx?????x????";
+		patternAddress = FindPattern(pattern2, mask2, HwBase, HwEnd, 0);
+		Address = patternAddress + 0x27;
 
-		if (FarProc((DWORD)Address, HwBase, HwEnd))
+		if (FarProc(Address, HwBase, HwEnd))
 		{
-			Address = FindPattern("\xD9\x05\xFF\xFF\xFF\xFF\xD8\x4C\x24\xFF\xDE\xC1\xDC\x1D\xFF\xFF\xFF\xFF\xDF\xE0\xF6\xC4\xFF\x0F\xFF\xFF\xFF\xFF\xFF\x8B\x04\xB5\xFF\xFF\xFF\xFF\x8B\x0C\x85\xFF\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF",
-				"xx????xxx?xxxx????xxxx?x?????xxx????xxx?????x????",
-				HwBase, HwEnd, 0) + 0x27;
-
-			if (FarProc((DWORD)Address, HwBase, HwEnd))
-				Error("Couldn't find Sky texture.");
+			failed = true;
+			ReportFailure("FindSkyTexNumber", "hw", "Sky texture signature not found; sky replacement disabled", pattern1, mask1, false);
+			return nullptr;
 		}
 	}
 
-	return (int*)*(DWORD*)(Address);
+	cached = (int*)*(DWORD*)(Address);
+
+	if (!cached || (FarProc((DWORD)cached, HwBase, HwEnd) && FarProc((DWORD)cached, HlBase, HlEnd) && FarProc((DWORD)cached, ClBase, ClEnd)))
+	{
+		cached = nullptr;
+		failed = true;
+		ReportFailure("FindSkyTexNumber", "hw", "Resolved sky texture table pointer is null or out of range; sky replacement disabled", nullptr, nullptr, false);
+	}
+
+	return cached;
 }
 
 DWORD AutoOffset::FindScreenshot()
 {
-	DWORD Address = FindPush(HwBase, HwEnd, "HalfLife__.tga") - 0x45;
+	DWORD Push = FindPush(HwBase, HwEnd, "HalfLife__.tga");
+
+	if (FarProc(Push, HwBase, HwEnd))
+	{
+		ReportFailure("FindScreenshot", "hw", "String 'HalfLife__.tga' not found");
+		return 0;
+	}
+
+	DWORD Address = Push - 0x45;
 
 	if (FarProc(Address, HwBase, HwEnd))
-		Error("Couldn't find Screenshot.");
+	{
+		ReportFailure("FindScreenshot", "hw", "Screenshot call site out of range");
+		return 0;
+	}
 
 	return Address;
 }
 
 DWORD AutoOffset::FindSnapshot()
 {
-	DWORD Address = FindPush(HwBase, HwEnd, "%s%04d.bmp") - 0x46;
+	DWORD Push = FindPush(HwBase, HwEnd, "%s%04d.bmp");
+
+	if (FarProc(Push, HwBase, HwEnd))
+	{
+		ReportFailure("FindSnapshot", "hw", "String '%s%04d.bmp' not found");
+		return 0;
+	}
+
+	DWORD Address = Push - 0x46;
 
 	if (FarProc(Address, HwBase, HwEnd))
-		Error("Couldn't find Snapshot.");
+	{
+		ReportFailure("FindSnapshot", "hw", "Snapshot call site out of range");
+		return 0;
+	}
 
 	return Address;
 }

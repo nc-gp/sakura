@@ -108,10 +108,13 @@ void APIENTRY Hooked_glColor4f(GLfloat red, GLfloat green, GLfloat blue, GLfloat
 	pglColor4f(red, green, blue, alpha);
 }
 
-void Sakura::OpenGL::Hook()
+bool Sakura::OpenGL::Hook()
 {
-	if (g_Studio.IsHardware() != 1)
-		c_Offset.Error("Please run game in OpenGL renderer mode");
+	if (!g_Studio.IsHardware || g_Studio.IsHardware() != 1)
+	{
+		c_Offset.ReportFailure("OpenGL", "env", "Please run game in OpenGL renderer mode");
+		return false;
+	}
 
 	const char* szOpenGLModuleName = "opengl32.dll";
 
@@ -120,8 +123,15 @@ void Sakura::OpenGL::Hook()
 	pglColor4f = (decltype(pglColor4f))DetourFindFunction(szOpenGLModuleName, "glColor4f");
 	pglVertex3fv = (decltype(pglVertex3fv))DetourFindFunction(szOpenGLModuleName, "glVertex3fv");
 
+	if (!pwglSwapBuffers || !pglClear || !pglColor4f || !pglVertex3fv)
+	{
+		c_Offset.ReportFailure("OpenGL", "env", "Required OpenGL entry points not found in opengl32.dll");
+		return false;
+	}
+
 	Sakura::Hooks::Attach(&(PVOID&)pwglSwapBuffers, Hooked_wglSwapBuffers, "wglSwapBuffers");
 	Sakura::Hooks::Attach(&(PVOID&)pglClear, Hooked_glClear, "glClear");
 	Sakura::Hooks::Attach(&(PVOID&)pglColor4f, Hooked_glColor4f, "glColor4f");
 	Sakura::Hooks::Attach(&(PVOID&)pglVertex3fv, Hooked_glVertex3fv, "glVertex3fv");
+	return true;
 }

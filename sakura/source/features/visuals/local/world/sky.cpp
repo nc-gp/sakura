@@ -7,6 +7,9 @@ bool Sakura::Sky::skyChange = true;
 void Sakura::Sky::RemoveTexture()
 {
 	int* gSkyTexNumber = c_Offset.FindSkyTexNumber();
+	if (!gSkyTexNumber)
+		return;
+
 	for (unsigned int i = 0; i < 6; i++)
 	{
 		gSkyTexNumber[i] = Sakura::Sky::skyTextureIndex[i];
@@ -42,6 +45,9 @@ void Sakura::Sky::ChangeTexture()
 	if (!Sakura::Sky::skyChange)
 	{
 		int* gSkyTexNumber = c_Offset.FindSkyTexNumber();
+		if (!gSkyTexNumber)
+			return;
+
 		for (unsigned int i = 0; i < 6; i++)
 		{
 			if (!skyTextureIndex[i])

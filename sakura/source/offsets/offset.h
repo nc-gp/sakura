@@ -1,18 +1,42 @@
 #ifndef _OFFSET_
 #define _OFFSET_
 
+#include <string>
+#include <vector>
+
 #define RENDERTYPE_UNDEFINED	0
 #define RENDERTYPE_SOFTWARE		1
 #define RENDERTYPE_HARDWARE		2
 #define RENDERTYPE_D3D			3
 
+struct OffsetDiagnostic
+{
+	std::string name;
+	std::string detail;
+	std::string module;
+	std::string pattern;
+	std::string mask;
+	DWORD moduleBase = 0;
+	DWORD moduleSize = 0;
+	DWORD moduleTimestamp = 0;
+	DWORD moduleChecksum = 0;
+	bool critical = true;
+};
+
 class AutoOffset
 {
 private:
 	DWORD dwOldPageProtection;
+	std::string ResolveModuleInfo(const char* moduleKey, DWORD& base, DWORD& size);
 
 public:
 	DWORD HwBase, HwSize, HwEnd;
+	std::vector<OffsetDiagnostic> Diagnostics;
+	std::string RendererError;
+
+	void ReportFailure(const char* name, const char* moduleKey, const char* detail, const char* pattern = nullptr, const char* mask = nullptr, bool critical = true);
+	bool HasCriticalFailures() const;
+	void LogDiagnosticsSummary();
 	DWORD ClBase, ClSize, ClEnd;
 	DWORD UiBase, UiSize, UiEnd;
 	DWORD HlBase, HlSize, HlEnd;
@@ -26,9 +50,8 @@ public:
 	DWORD FarProc(const DWORD Address, DWORD LB, DWORD HB);
 	BYTE HLType;
 
-	void GlobalTime(); 
+	bool GlobalTime(); 
 	DWORD FindUpdateScreen();
-	void Error(char* fmt, ...);
 	void PatchInterpolation(void);
 	unsigned Absolute(DWORD Addr);
 
