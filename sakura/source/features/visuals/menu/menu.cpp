@@ -767,13 +767,83 @@ static void CollectCurrentPage()
 
 static std::string CurrentLayoutKey()
 {
-	if (tab == 0 && ragebottab == 0) return "Rage/Aimbot";
-	if (tab == 0 && ragebottab == 1) return "Rage/Anti aim";
-	if (tab == 1 && legitbottab == 0) return "Legit/Aimbot";
-	if (tab == 1 && legitbottab == 1) return "Legit/Triggerbot";
-	if (tab == 2 && visualstab == 0 && g_visual_sub == 0) return "Visuals/Player/ESP";
-	if (tab == 2 && visualstab == 1 && g_visual_sub == 0) return "Visuals/Local/Character";
-	if (tab == 3 && misctab == 0) return "Misc/Movement";
+	if (tab == 0)
+	{
+		switch (ragebottab)
+		{
+		case 0: return "Rage/Aimbot";
+		case 1: return "Rage/Anti aim";
+		case 2: return "Rage/Fake lag";
+		case 3: return "Rage/Speedhack";
+		}
+	}
+	else if (tab == 1)
+	{
+		switch (legitbottab)
+		{
+		case 0: return "Legit/Aimbot";
+		case 1: return "Legit/Triggerbot";
+		case 2: return "Legit/Perfect silent";
+		case 3: return "Legit/Recoil";
+		case 4: return "Legit/Knifebot";
+		}
+	}
+	else if (tab == 2)
+	{
+		if (visualstab == 0)
+		{
+			switch (g_visual_sub)
+			{
+			case 0: return "Visuals/Player/ESP";
+			case 1: return "Visuals/Player/Sound ESP";
+			case 2: return "Visuals/Player/Chams";
+			case 3: return "Visuals/Player/Glow";
+			case 4: return "Visuals/Player/Light";
+			case 5: return "Visuals/Player/Deathmark";
+			}
+		}
+		else if (visualstab == 1)
+		{
+			switch (g_visual_sub)
+			{
+			case 0: return "Visuals/Local/Character";
+			case 1: return "Visuals/Local/Real position";
+			case 2: return "Visuals/Local/Weapon";
+			case 3: return "Visuals/Local/Bullet trace";
+			case 4: return "Visuals/Local/Grenades";
+			case 5: return "Visuals/Local/Anti screenshot";
+			case 6: return "Visuals/Local/Additions";
+			}
+		}
+		else if (visualstab == 2)
+		{
+			switch (g_visual_sub)
+			{
+			case 0: return "Visuals/World/ESP";
+			case 1: return "Visuals/World/Light";
+			case 2: return "Visuals/World/Chams";
+			case 3: return "Visuals/World/Map";
+			}
+		}
+		else if (visualstab == 3) return "Visuals/Radar";
+		else if (visualstab == 4) return "Visuals/Skins";
+		else if (visualstab == 5) return "Visuals/Removals";
+		else if (visualstab == 6) return "Visuals/Sound";
+		else if (visualstab == 7) return "Visuals/Menu";
+	}
+	else if (tab == 3)
+	{
+		switch (misctab)
+		{
+		case 0: return "Misc/Movement";
+		case 1: return "Misc/Keys";
+		case 2: return "Misc/Players";
+		case 3: return "Misc/Network";
+		case 4: return "Misc/Route";
+		case 5: return "Misc/Alerts";
+		case 6: return "Misc/Config";
+		}
+	}
 	return "";
 }
 
@@ -889,6 +959,266 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 			{ "Third person", { "Third person back", "Third person up" } },
 		} },
 	};
+	static const std::vector<GroupDef> rage_fakelag = {
+		{ "General", {
+			{ "Enable", {} }, { "Fakelag While Shooting", {} },
+		} },
+		{ "Choking", {
+			{ "Fakelag Type", {} }, { "Fakelag Limit", {} }, { "Fakelag Variance", {} },
+		} },
+		{ "Movement", {
+			{ "Fakelag Move", {} },
+		} },
+	};
+	static const std::vector<GroupDef> rage_speedhack = {
+		{ "Main", {
+			{ "Enable", {} }, { "Auto Direction", {} }, { "Auto Jump", {} },
+		} },
+		{ "Tuning", {
+			{ "Speed", {} },
+		} },
+	};
+	static const std::vector<GroupDef> legit_perfect_silent = {
+		{ "Main", {
+			{ "Enable", {} }, { "Draw FOV", {} },
+		} },
+		{ "Conditions", {
+			{ "Enable no spread", {} }, { "FOV", {} },
+		} },
+	};
+	static const std::vector<GroupDef> legit_recoil = {
+		{ "Compensation", {
+			{ "Pitch", {} }, { "Yaw", {} },
+		} },
+		{ "Adjustment", {
+			{ "Additional Fov Percent", {} }, { "Additional Smooth Percent", {} }, { "After Shoots", {} },
+		} },
+		{ "Accuracy", {
+			{ "Accuracy Boost", {} },
+		} },
+	};
+	static const std::vector<GroupDef> legit_knifebot = {
+		{ "Main", {
+			{ "Enable", {} }, { "Knife Team", {} }, { "Knife Attack Method", {} }, { "Hitbox", {} },
+		} },
+		{ "Targeting", {
+			{ "Field Of View", {} }, { "Slash Distance", {} }, { "Stab Distance", {} },
+		} },
+		{ "Extras", {
+			{ "Silent", { "Perfect Silent" } }, { "Bypass Trace", {} }, { "Draw Aim", {} },
+		} },
+	};
+	static const std::vector<GroupDef> player_sound_esp = {
+		{ "Main", {
+			{ "Enable sound esp", {} },
+		} },
+		{ "Appearance", {
+			{ "Segments", {} }, { "Segment thickness", {} }, { "Radius", {} },
+		} },
+	};
+	static const std::vector<GroupDef> player_chams = {
+		{ "Main", {
+			{ "Chams", {} }, { "Chams Wall", {} },
+		} },
+		{ "Wireframe", {
+			{ "Chams Wireframe", { "Wireframe Type", "Wireframe point size", "Wireframe line width" } },
+		} },
+	};
+	static const std::vector<GroupDef> player_glow = {
+		{ "Main", {
+			{ "Enable glow", { "Glow thickness" } },
+		} },
+	};
+	static const std::vector<GroupDef> player_light = {
+		{ "Main", {
+			{ "Enable light", {} }, { "Enable dlight", {} },
+		} },
+		{ "Dynamic light", {
+			{ "DLight Impulse", {} }, { "DLight Radius", {} }, { "DLight Impulse Fading speed", {} },
+		} },
+	};
+	static const std::vector<GroupDef> player_deathmark = {
+		{ "Main", {
+			{ "Enable", {} }, { "Glow", {} },
+		} },
+		{ "Appearance", {
+			{ "Stays", {} }, { "Transparency", {} },
+		} },
+	};
+	static const std::vector<GroupDef> local_real_position = {
+		{ "Main", {
+			{ "Enable", {} }, { "Light", {} },
+		} },
+		{ "Chams", {
+			{ "Chams", {} }, { "Chams Wireframe", { "Wireframe Type", "Wireframe point size", "Wireframe line width" } },
+		} },
+	};
+	static const std::vector<GroupDef> local_weapon = {
+		{ "Look", {
+			{ "Light", {} }, { "Glow", { "Glow Thickness" } }, { "HitBox", {} },
+		} },
+		{ "Weapon", {
+			{ "Field of View", {} }, { "No animation", {} },
+		} },
+		{ "Chams", {
+			{ "Chams", {} }, { "Chams Wireframe", { "Chams Wireframe Type", "Wireframe point size", "Wireframe line width" } },
+		} },
+	};
+	static const std::vector<GroupDef> local_bullet_trace = {
+		{ "Main", {
+			{ "Enable bullet trace", { "Bullet Trace Thickness", "Bullet Trace Life" } },
+		} },
+	};
+	static const std::vector<GroupDef> local_grenades = {
+		{ "Main", {
+			{ "Enable grenade trajectory", { "Trace type" } },
+		} },
+	};
+	static const std::vector<GroupDef> local_anti_screenshot = {
+		{ "Main", {
+			{ "Enable anti screenshot", { "Minmodels command" } },
+		} },
+	};
+	static const std::vector<GroupDef> local_additions = {
+		{ "Screen", {
+			{ "Draw FOV", {} }, { "Crosshair", {} }, { "Colored hud", {} },
+		} },
+		{ "Spread", {
+			{ "Visual no spread", { "Visual no spread strength" } },
+		} },
+	};
+	static const std::vector<GroupDef> world_esp = {
+		{ "On the object", {
+			{ "Box", { "Box Type", "Box fill opacity" } }, { "Model Name", {} }, { "Owner Name", {} }, { "Bone", {} }, { "Hitbox", {} },
+		} },
+	};
+	static const std::vector<GroupDef> world_light = {
+		{ "Main", {
+			{ "Light", {} },
+		} },
+	};
+	static const std::vector<GroupDef> world_chams = {
+		{ "Main", {
+			{ "Chams", {} }, { "Chams Wall", {} },
+		} },
+		{ "Wireframe", {
+			{ "Chams Wireframe", { "Chams Wireframe Type", "Wireframe point size", "Wireframe line width" } },
+		} },
+	};
+	static const std::vector<GroupDef> world_map = {
+		{ "Light", {
+			{ "Light", {} },
+		} },
+		{ "Fog", {
+			{ "Fog", { "Fog density" } },
+		} },
+	};
+	static const std::vector<GroupDef> radar = {
+		{ "Main", {
+			{ "Enable radar", { "Zoom", "Point size" } },
+		} },
+	};
+	static const std::vector<GroupDef> skins = {
+		{ "World", {
+			{ "Sky", {} }, { "World", {} }, { "Chicken", {} },
+		} },
+		{ "Player", {
+			{ "Player", {} }, { "Player Weapon", {} }, { "Player Backweapon", {} }, { "Player Backpack", {} }, { "Player Thighpack", {} },
+		} },
+		{ "View model", {
+			{ "View Model Weapon", {} }, { "View Model Hands", {} }, { "Bullet Shell", {} },
+		} },
+		{ "Actions", {
+			{ "Reload Textures", {} }, { "Reload Sky Texture", {} },
+		} },
+	};
+	static const std::vector<GroupDef> removals = {
+		{ "Screen", {
+			{ "No Flash", {} }, { "No Smoke", {} }, { "No Scope", {} }, { "Hud Clear", {} }, { "Block motd", {} },
+		} },
+		{ "Models", {
+			{ "No Hands", {} }, { "No teammates", {} },
+		} },
+	};
+	static const std::vector<GroupDef> sound = {
+		{ "Fire sounds", {
+			{ "Fire sounds volume|toggle", { "Fire sounds volume|slider", "Fire sounds pitch" } },
+		} },
+		{ "Kill sound", {
+			{ "Enable kill sound", { "Kill sound volume" } },
+		} },
+	};
+	static const std::vector<GroupDef> visuals_menu = {
+		{ "Weather", {
+			{ "Enable raining", { "Raining type", "Raining count", "Raining speed multipler" } },
+		} },
+		{ "Menu", {
+			{ "Menu background opacity", {} },
+		} },
+	};
+	static const std::vector<GroupDef> misc_keys = {
+		{ "Menu", {
+			{ "Menu Key", {} },
+		} },
+		{ "Movement", {
+			{ "Bhop Key", {} }, { "Fastrun Key", {} }, { "Gstrafe Key", {} }, { "Jumpbug Key", {} }, { "Strafe Key", {} }, { "Strafe Toggle Key", {} }, { "Speedhack Key", {} }, { "Thirdperson Key", {} },
+		} },
+		{ "Combat", {
+			{ "Legit Fire Key", {} }, { "Triggerbot Key", {} }, { "Rage Auto Fire Key", {} },
+		} },
+	};
+	static const std::vector<GroupDef> misc_players = {
+		{ "Player list", {
+			{ "Don't draw on OFF", {} }, { "Attack all", {} }, { "Attack on first - don't attack off", {} }, { "Attack only on", {} }, { "Clear players", {} }, { "@custom", {} },
+		} },
+		{ "Name stealer", {
+			{ "Enable", {} }, { "Ignore off players on list", {} }, { "Ignore spectators", {} }, { "Time between steal", {} },
+		} },
+		{ "Chat spammer", {
+			{ "Enable", {} }, { "Chat spammer time", {} }, { "Message", {} },
+		} },
+	};
+	static const std::vector<GroupDef> misc_network = {
+		{ "Backtrack", {
+			{ "Enable", {} }, { "Light", {} }, { "Latency", {} }, { "Chams", {} }, { "Chams Wireframe", { "Chams Wireframe Type", "Wireframe point size", "Wireframe line width" } },
+		} },
+		{ "Anti AFK", {
+			{ "Enable anti afk", { "Time", "Yaw degree" } },
+		} },
+		{ "SID changer", {
+			{ "Steam ID Method", {} }, { "@custom", {} }, { "SID:", {} },
+		} },
+	};
+	static const std::vector<GroupDef> misc_route = {
+		{ "Main", {
+			{ "Enable", {} }, { "Draw Route", {} }, { "Visual While Rushing", {} },
+		} },
+		{ "Path", {
+			{ "Direction Steps", {} }, { "Jump Steps", {} }, { "Route Mode", {} },
+		} },
+		{ "Actions", {
+			{ "Start", {} }, { "Stop", {} }, { "Add Point", {} }, { "Clear", {} }, { "Save", {} }, { "Load", {} },
+		} },
+	};
+	static const std::vector<GroupDef> misc_alerts = {
+		{ "Main", {
+			{ "Enable", {} }, { "No background", {} }, { "Weapon name on pickup", {} },
+		} },
+		{ "Placement", {
+			{ "Fade time", {} }, { "X Position", {} }, { "Y Position", {} }, { "Center", {} },
+		} },
+	};
+	static const std::vector<GroupDef> misc_config = {
+		{ "Config", {
+			{ "@custom", {} }, { "Config name", {} }, { "Create", {} }, { "Load config", {} }, { "Save Config", {} }, { "Reload Config", {} }, { "Make Config Default", {} }, { "Auto config save", {} },
+		} },
+		{ "Actions", {
+			{ "Reload Lua", {} }, { "Unload", {} },
+		} },
+		{ "Info", {
+			{ "@custom", {} },
+		} },
+	};
 	if (key == "Visuals/Player/ESP") return esp;
 	if (key == "Rage/Aimbot") return rage_aimbot;
 	if (key == "Rage/Anti aim") return rage_antiaim;
@@ -896,6 +1226,37 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	if (key == "Legit/Triggerbot") return legit_trigger;
 	if (key == "Misc/Movement") return movement;
 	if (key == "Visuals/Local/Character") return character;
+	if (key == "Rage/Fake lag") return rage_fakelag;
+	if (key == "Rage/Speedhack") return rage_speedhack;
+	if (key == "Legit/Perfect silent") return legit_perfect_silent;
+	if (key == "Legit/Recoil") return legit_recoil;
+	if (key == "Legit/Knifebot") return legit_knifebot;
+	if (key == "Visuals/Player/Sound ESP") return player_sound_esp;
+	if (key == "Visuals/Player/Chams") return player_chams;
+	if (key == "Visuals/Player/Glow") return player_glow;
+	if (key == "Visuals/Player/Light") return player_light;
+	if (key == "Visuals/Player/Deathmark") return player_deathmark;
+	if (key == "Visuals/Local/Real position") return local_real_position;
+	if (key == "Visuals/Local/Weapon") return local_weapon;
+	if (key == "Visuals/Local/Bullet trace") return local_bullet_trace;
+	if (key == "Visuals/Local/Grenades") return local_grenades;
+	if (key == "Visuals/Local/Anti screenshot") return local_anti_screenshot;
+	if (key == "Visuals/Local/Additions") return local_additions;
+	if (key == "Visuals/World/ESP") return world_esp;
+	if (key == "Visuals/World/Light") return world_light;
+	if (key == "Visuals/World/Chams") return world_chams;
+	if (key == "Visuals/World/Map") return world_map;
+	if (key == "Visuals/Radar") return radar;
+	if (key == "Visuals/Skins") return skins;
+	if (key == "Visuals/Removals") return removals;
+	if (key == "Visuals/Sound") return sound;
+	if (key == "Visuals/Menu") return visuals_menu;
+	if (key == "Misc/Keys") return misc_keys;
+	if (key == "Misc/Players") return misc_players;
+	if (key == "Misc/Network") return misc_network;
+	if (key == "Misc/Route") return misc_route;
+	if (key == "Misc/Alerts") return misc_alerts;
+	if (key == "Misc/Config") return misc_config;
 	return empty_spec;
 }
 
@@ -914,6 +1275,21 @@ static int RequiredTypeFromSuffix(const std::string& suffix)
 static int TakeFromPool(std::vector<int>& pool, const std::vector<Ui::Item>& items, const std::string& spec)
 {
 	std::string raw = spec;
+
+	if (raw == "@custom")
+	{
+		for (size_t k = 0; k < pool.size(); ++k)
+		{
+			int idx = pool[k];
+			if (items[idx].type == Ui::ItemType::Custom)
+			{
+				pool.erase(pool.begin() + k);
+				return idx;
+			}
+		}
+		return -1;
+	}
+
 	int req_type = -1;
 	size_t bar = raw.find('|');
 	if (bar != std::string::npos)
