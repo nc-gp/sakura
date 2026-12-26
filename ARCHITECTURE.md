@@ -99,6 +99,7 @@ The studio gates are `__declspec(naked)` x86 asm stubs (32-bit only; keep their 
 | Target | Replacement | Purpose |
 | --- | --- | --- |
 | `opengl32.dll!wglSwapBuffers` | `Hooked_wglSwapBuffers` | Drives the ImGui overlay/menu frame and presents |
+| `opengl32.dll!glBegin` | `Hooked_glBegin` | Tracks smoke quads for no-smoke vertex suppression |
 | `opengl32.dll!glClear` | `Hooked_glClear` | Adjusts depth clear behavior |
 | `opengl32.dll!glColor4f` | `Hooked_glColor4f` | Applies chams colors/overrides |
 | `opengl32.dll!glVertex3fv` | `Hooked_glVertex3fv` | Suppresses smoke primitives when no-smoke is enabled |
@@ -113,7 +114,7 @@ The studio gates are `__declspec(naked)` x86 asm stubs (32-bit only; keep their 
 - **User-message callbacks:** pointers in the engine user-message list for `ResetHUD`, `TeamInfo`, `DeathMsg`, `ScoreAttrib`, `ServerName`, `SetFOV`, `MOTD` and `Damage`. A missing signature is a critical diagnostic and aborts load.
 - **SteamID changer:** relative call displacement at the `Steam_GSInitiateGameConnection` call site (optional; skipped if the signature is unavailable or renderer is undefined).
 - **Interpolation patches:** updates the `cl_updaterate` / `ex_interp` patch sites (optional; each missing site is logged and skipped).
-- **Engine GL proc slots:** `OpenGL::Hook()` scans `hw.dll` for the SDL GL loader's `glColor4f` setup sequence and patches both cached pointer slots to `Hooked_glColor4f`, restoring the originals on unload. This is required on Steam builds where `hw.dll` resolves GL functions via `SDL_GL_GetProcAddress` and calls the stored driver pointer instead of `opengl32.dll!glColor4f`.
+- **Engine GL proc slots:** `OpenGL::Hook()` scans `hw.dll` for the SDL GL loader sequences of `glBegin`, `glClear`, `glColor4f` and `glVertex3fv` and patches both cached pointer slots for each to the matching hook, restoring the originals on unload. This is required on Steam builds where `hw.dll` resolves GL functions via `SDL_GL_GetProcAddress` and calls the stored driver pointers instead of the `opengl32.dll` exports.
 
 `Hooks::RestoreAll()` detaches all Detours hooks and restores byte patches in reverse order. Table swaps are restored by `Unload()` or `RestoreGameTables()` on abort.
 

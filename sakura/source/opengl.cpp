@@ -199,19 +199,16 @@ namespace
 
 void APIENTRY Hooked_glBegin(GLenum mode)
 {
-	if (cvar.visual_nosmoke)
+	bSmoke = false;
+
+	if (cvar.visual_nosmoke && mode == GL_QUADS)
 	{
-		if (mode == GL_QUADS)
-		{
-				GLfloat smokecol[4];
+		GLfloat smokecol[4];
 
-				glGetFloatv(GL_CURRENT_COLOR, smokecol);
+		glGetFloatv(GL_CURRENT_COLOR, smokecol);
 
-				if ((smokecol[0] == smokecol[1]) && (smokecol[0] == smokecol[2]) && (smokecol[0] != 0.0) && smokecol[0] != 1.0)
-					bSmoke = true;
-				else
-					bSmoke = false;
-		}
+		if ((smokecol[0] == smokecol[1]) && (smokecol[0] == smokecol[2]) && (smokecol[0] != 0.0) && smokecol[0] != 1.0)
+			bSmoke = true;
 	}
 
 	pglBegin(mode);
@@ -308,22 +305,29 @@ bool Sakura::OpenGL::Hook()
 	const char* szOpenGLModuleName = "opengl32.dll";
 
 	pwglSwapBuffers = (decltype(pwglSwapBuffers))DetourFindFunction(szOpenGLModuleName, "wglSwapBuffers");
+	pglBegin = (decltype(pglBegin))DetourFindFunction(szOpenGLModuleName, "glBegin");
 	pglClear = (decltype(pglClear))DetourFindFunction(szOpenGLModuleName, "glClear");
 	pglColor4f = (decltype(pglColor4f))DetourFindFunction(szOpenGLModuleName, "glColor4f");
 	pglVertex3fv = (decltype(pglVertex3fv))DetourFindFunction(szOpenGLModuleName, "glVertex3fv");
 
-	if (!pwglSwapBuffers || !pglClear || !pglColor4f || !pglVertex3fv)
+	if (!pwglSwapBuffers || !pglBegin || !pglClear || !pglColor4f || !pglVertex3fv)
 	{
 		c_Offset.ReportFailure("OpenGL", "env", "Required OpenGL entry points not found in opengl32.dll");
 		return false;
 	}
 
 	Sakura::Hooks::Attach(&(PVOID&)pwglSwapBuffers, Hooked_wglSwapBuffers, "wglSwapBuffers");
+	Sakura::Hooks::Attach(&(PVOID&)pglBegin, Hooked_glBegin, "glBegin");
 	Sakura::Hooks::Attach(&(PVOID&)pglClear, Hooked_glClear, "glClear");
 	Sakura::Hooks::Attach(&(PVOID&)pglColor4f, Hooked_glColor4f, "glColor4f");
 	Sakura::Hooks::Attach(&(PVOID&)pglVertex3fv, Hooked_glVertex3fv, "glVertex3fv");
 
+	// Steam hw.dll resolves these via SDL_GL_GetProcAddress and calls the
+	// cached driver pointers, bypassing the opengl32.dll export detours.
+	PatchEngineProcSlots("glBegin", reinterpret_cast<PVOID>(Hooked_glBegin));
+	PatchEngineProcSlots("glClear", reinterpret_cast<PVOID>(Hooked_glClear));
 	PatchEngineProcSlots("glColor4f", reinterpret_cast<PVOID>(Hooked_glColor4f));
+	PatchEngineProcSlots("glVertex3fv", reinterpret_cast<PVOID>(Hooked_glVertex3fv));
 
 	return true;
 }
