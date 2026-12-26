@@ -1,0 +1,35 @@
+# Changelog
+
+Notable changes to Sakura. Entries are grouped by the rework milestones rather than individual commits; see `git log` for full history.
+
+## Unreleased
+
+### Added
+
+- `ARCHITECTURE.md` documenting source layout, load/abort flow, hook inventory, frame data flow, config format, Lua runtime and threading.
+- `LUA_API.md` plus `examples/lua/menu_window.lua` and `examples/lua/keybind_handler.lua`.
+- Structured offset diagnostics with module path/base/size and PE timestamp/checksum fingerprints; startup now validates required offsets/tables and aborts load cleanly instead of killing `hl.exe`.
+- Versioned INI configs (`[SAKURA] Version=1`), renamed-key migration, ignored-key logging and malformed-value protection.
+- Per-script Lua settings persistence (`scripts/settings/<script>.ini`), including example ESP enable/names/distance and bunnyhop.
+- `.gitattributes`, `.editorconfig` and this changelog.
+
+### Changed
+
+- ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
+- Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.
+- Rewrote `README.md` as a player/developer guide with a documentation index; updated `BUILDING.md` with runtime layout and smoke-test steps.
+
+### Fixed
+
+- Lua settings were loaded into a temporary copy during reload and never reached the registered script; saved settings could overwrite earlier keys.
+- Offset resolution no longer shows a `MessageBox`/`ExitProcess(0)` on missing signatures.
+- Removed hidden hardcoded offsets; engine/studio layout candidates are named, validated and logged.
+
+## Earlier rework milestones
+
+- Menu grouped layouts, animations/theming polish and loader animation alignment.
+- Small TODO fixes: bhop scroll pulse, local copy for `HUD_ProcessPlayerState`, renderer fallback module sizes, complete unload symmetry.
+- Build hardening: standalone project includes, removed misleading x64 configurations, loader links `d3d11.lib` from the Windows SDK, `BUILDING.md` added.
+- Config robustness: bounded config names, fixed config counting, clamped selected config index.
+- Safety fixes: bounded log/string formatting, Lua error format-string fix, user-message lookup and hook guard fixes.
+- Lua `CreateBeamPoint` optional-argument wrapper and beam lifetime clamp; anti-screenshot duplicate snapshot fix; Perfect Silent FOV fix.

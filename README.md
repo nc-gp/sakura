@@ -22,6 +22,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Developers | Module map, load/abort flow, hook inventory, frame flow, config format, Lua runtime, threading |
 | [LUA_API.md](LUA_API.md) | Script authors | Callbacks, namespaces, types, constants, persistence and limitations |
 | [examples/lua/](examples/lua/) | Script authors | Copy-ready example scripts |
+| [CHANGELOG.md](CHANGELOG.md) | Everyone | Notable changes and rework milestones |
 | [TODO.md](TODO.md) | Contributors | Current backlog and risk notes |
 
 ## Features
