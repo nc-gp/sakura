@@ -19,7 +19,7 @@ public:
 	void Clear();
 
 private:
-	int m_iLastIncomingSequence;
+	int m_iLastIncomingSequence = 0;
 	SequenceList m_sequences;
 };
 

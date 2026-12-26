@@ -91,7 +91,8 @@ Trace of one frame (useful mental model):
 
 ### Modernization
 - [ ] **Dependency policy (S/M).** Pinned: Detours, ImGui `1.89.5 WIP`, Lua `5.4.5`, LuaBridge 0.2.2b-era. Add `.gitmodules` notes / `DEPENDENCIES.md`, decide upgrade cadence; test ImGui upgrade separately since menu_widgets.cpp is a fork of ImGui internals (`menu_widgets.cpp` contains copied ImGui widget code marked FIXME-OPT).
-- [ ] **Static analysis baseline (S).** Enable MSVC `/W4` (many warnings are disabled in `client.h`), run `/analyze` once, save findings as issues. Remove blanket warning disables gradually.
+- [x] **Static analysis baseline (S).** Done: enabled MSVC `/W4` for `sakura.vcxproj` and `loader.vcxproj`, ran `/analyze`, recorded baseline counts and issues in `STATIC_ANALYSIS.md`, and fixed the first batch (autoroute bounds, null checks, uninitialized pointer, snapshot handle double-close, loader proc validation, etc.).
+- [ ] **Clean up remaining static-analysis /W4 warnings (M).** Work through `STATIC_ANALYSIS.md` follow-ups: remaining `C26495` value-struct member initialization, `/W4` C4100/C4389/shadowing/C4239 cleanups, vendor warning isolation, then gradually remove blanket `#pragma warning(disable:...)` entries from `client.h`.
 - [ ] **Lightweight CI (M).** A GitHub Actions Windows runner can build `sakura.dll` (x86 Release; Win SDK has everything except legacy DXSDK). Loader will build after the DXSDK fix. Runtime tests need the game and stay manual.
 - [ ] **Tests for pure logic (M).** Progress: Vector/Vector2D math tests exist in `tests/offset_tests.cpp`. Remaining: QAngle/angle helpers, config INI round-trip, SteamID/CRC helpers, Lua wrapper helpers.
 - [x] **Define thread model (S).** Done: documented in `ARCHITECTURE.md` (game thread runs hooks/features/ImGui; `Load()` worker performs init and waits on `Sakura::Unloading`; no asynchronous config/Lua/logging work).

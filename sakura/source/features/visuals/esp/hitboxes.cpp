@@ -260,7 +260,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 		static cvar_t* cl_min_t = g_Engine.pfnGetCvarPointer("cl_min_t");
 		static cvar_t* cl_min_ct = g_Engine.pfnGetCvarPointer("cl_min_ct");
 
-		model_s* m_pRenderModel;
+		model_s* m_pRenderModel = nullptr;
 
 		if (cl_minmodels && cl_minmodels->value)
 		{

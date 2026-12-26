@@ -47,6 +47,16 @@ void TraceThickness(float* start, float* end, const float thickness, strace_t* t
 	startleaf = GetLeafFromPoint(start);
 	endleaf = GetLeafFromPoint(end);
 
+	if (!startleaf || !endleaf)
+	{
+		tr->hitsky = true;
+		tr->startsolid = true;
+		tr->finished = false;
+		tr->fraction = 0.0f;
+		VectorCopy(start, tr->endpos);
+		return;
+	}
+
 	if (startleaf->contents == CONTENTS_SOLID)
 	{
 		tr->startsolid = true;
@@ -90,6 +100,15 @@ void TraceThickness(float* start, float* end, const float thickness, strace_t* t
 		VectorAdd(position, step, position);
 		prevleaf = endleaf;
 		endleaf = GetLeafFromPoint(position);
+
+		if (!endleaf)
+		{
+			tr->hitsky = true;
+			tr->finished = false;
+			tr->fraction = 0.0f;
+			VectorCopy(position, tr->endpos);
+			return;
+		}
 
 		if (prevleaf != endleaf && endleaf->contents == CONTENTS_SOLID)
 			count++;

@@ -35,6 +35,7 @@
 | [examples/lua/](examples/lua/) | Script authors | Copy-ready example scripts |
 | [CHANGELOG.md](CHANGELOG.md) | Everyone | Notable changes and rework milestones |
 | [TODO.md](TODO.md) | Contributors | Current backlog and risk notes |
+| [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) | Developers | MSVC `/W4` and code-analysis baseline, findings and follow-up issues |
 
 ## Features
 

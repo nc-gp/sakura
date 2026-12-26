@@ -100,9 +100,9 @@ namespace
 	bool IsGameRunning()
 	{
 		static bool running = false;
-		static DWORD lastCheck = 0;
+		static ULONGLONG lastCheck = 0;
 
-		const DWORD now = GetTickCount();
+		const ULONGLONG now = GetTickCount64();
 
 		if (now - lastCheck < 1000)
 			return running;

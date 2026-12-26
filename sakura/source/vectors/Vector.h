@@ -6,7 +6,7 @@ typedef float vec_t;
 class Vector2D
 {
 public:
-	inline Vector2D(void) {}
+	inline Vector2D(void) : x(0.0f), y(0.0f) {}
 	inline Vector2D(float X, float Y) { x = X; y = Y; }
 	inline Vector2D operator+(const Vector2D& v)	const { return Vector2D(x + v.x, y + v.y); }
 	inline Vector2D operator-(const Vector2D& v)	const { return Vector2D(x - v.x, y - v.y); }

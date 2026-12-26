@@ -51,6 +51,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_tests.ps1
 
 The test project is also part of `sakura.sln`; building the solution builds it, and running the executable returns non-zero on failure. Pass the `offset.cpp` path as the first argument if you run the executable from outside the repository root.
 
+## Static analysis
+
+Both projects compile with MSVC warning level 4 (`/W4`). To run the full MSVC code-analysis pass explicitly:
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" `
+    sakura.sln /t:Rebuild /p:Configuration=Release /p:Platform=x86 `
+    /p:RunCodeAnalysis=true /m /nologo /v:minimal
+```
+
+See [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) for the baseline counts, fixed findings and remaining cleanup issues.
+
 ## Output layout
 
 Both projects write into **`sakura\sakura\`** (gitignored):

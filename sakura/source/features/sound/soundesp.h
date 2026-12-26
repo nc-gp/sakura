@@ -3,19 +3,19 @@
 
 typedef void(*PreS_DynamicSound_t)(int, DWORD, char*, float*, float, float, int, int);
 
-typedef struct
+struct player_sound_index_t
 {
-	int index;
+	int index = 0;
 	Vector origin;
-	DWORD timestamp;
-} player_sound_index_t;
+	DWORD timestamp = 0;
+};
 extern std::deque<player_sound_index_t> Sound_Index;
 
-typedef struct
+struct player_sound_no_index_t
 {
 	Vector origin;
-	DWORD timestamp;
-} player_sound_no_index_t;
+	DWORD timestamp = 0;
+};
 extern std::deque<player_sound_no_index_t> Sound_No_Index;
 
 namespace Sakura

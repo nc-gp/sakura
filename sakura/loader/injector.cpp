@@ -58,28 +58,28 @@ bool Injector::GetOsApi(OS_API* osApi)
             return false;
     }
 
-    *(PDWORD)(&osApi->CreateToolhelp32Snapshot) = (DWORD)GetProcAddress(kernel32, "CreateToolhelp32Snapshot");
-    *(PDWORD)(&osApi->Process32First) = (DWORD)GetProcAddress(kernel32, "Process32First");
-    *(PDWORD)(&osApi->Process32Next) = (DWORD)GetProcAddress(kernel32, "Process32Next");
-    *(PDWORD)(&osApi->Module32First) = (DWORD)GetProcAddress(kernel32, "Module32First");
-    *(PDWORD)(&osApi->Module32Next) = (DWORD)GetProcAddress(kernel32, "Module32Next");
-    *(PDWORD)(&osApi->Thread32First) = (DWORD)GetProcAddress(kernel32, "Thread32First");
-    *(PDWORD)(&osApi->Thread32Next) = (DWORD)GetProcAddress(kernel32, "Thread32Next");
-    *(PDWORD)(&osApi->OpenProcess) = (DWORD)GetProcAddress(kernel32, "OpenProcess");
-    *(PDWORD)(&osApi->OpenThread) = (DWORD)GetProcAddress(kernel32, "OpenThread");
-    *(PDWORD)(&osApi->VirtualAllocEx) = (DWORD)GetProcAddress(kernel32, "VirtualAllocEx");
-    *(PDWORD)(&osApi->VirtualFreeEx) = (DWORD)GetProcAddress(kernel32, "VirtualFreeEx");
+    osApi->CreateToolhelp32Snapshot = reinterpret_cast<decltype(osApi->CreateToolhelp32Snapshot)>(GetProcAddress(kernel32, "CreateToolhelp32Snapshot"));
+    osApi->Process32First = reinterpret_cast<decltype(osApi->Process32First)>(GetProcAddress(kernel32, "Process32First"));
+    osApi->Process32Next = reinterpret_cast<decltype(osApi->Process32Next)>(GetProcAddress(kernel32, "Process32Next"));
+    osApi->Module32First = reinterpret_cast<decltype(osApi->Module32First)>(GetProcAddress(kernel32, "Module32First"));
+    osApi->Module32Next = reinterpret_cast<decltype(osApi->Module32Next)>(GetProcAddress(kernel32, "Module32Next"));
+    osApi->Thread32First = reinterpret_cast<decltype(osApi->Thread32First)>(GetProcAddress(kernel32, "Thread32First"));
+    osApi->Thread32Next = reinterpret_cast<decltype(osApi->Thread32Next)>(GetProcAddress(kernel32, "Thread32Next"));
+    osApi->OpenProcess = reinterpret_cast<decltype(osApi->OpenProcess)>(GetProcAddress(kernel32, "OpenProcess"));
+    osApi->OpenThread = reinterpret_cast<decltype(osApi->OpenThread)>(GetProcAddress(kernel32, "OpenThread"));
+    osApi->VirtualAllocEx = reinterpret_cast<decltype(osApi->VirtualAllocEx)>(GetProcAddress(kernel32, "VirtualAllocEx"));
+    osApi->VirtualFreeEx = reinterpret_cast<decltype(osApi->VirtualFreeEx)>(GetProcAddress(kernel32, "VirtualFreeEx"));
 
     if (osVer.IsWin98)
     {
-        *(PDWORD)(&osApi->OpenThread) = (DWORD)OpenThread9x;
-        *(PDWORD)(&osApi->VirtualAllocEx) = (DWORD)VirtualAllocEx9x;
-        *(PDWORD)(&osApi->VirtualFreeEx) = (DWORD)VirtualFreeEx9x;
+        osApi->OpenThread = OpenThread9x;
+        osApi->VirtualAllocEx = VirtualAllocEx9x;
+        osApi->VirtualFreeEx = VirtualFreeEx9x;
     }
     else if (osVer.IsWinMe)
     {
-        *(PDWORD)(&osApi->VirtualAllocEx) = (DWORD)VirtualAllocEx9x;
-        *(PDWORD)(&osApi->VirtualFreeEx) = (DWORD)VirtualFreeEx9x;
+        osApi->VirtualAllocEx = VirtualAllocEx9x;
+        osApi->VirtualFreeEx = VirtualFreeEx9x;
     }
 
     return (osApi->CreateToolhelp32Snapshot
@@ -106,7 +106,7 @@ bool Injector::GetProcessInfo(const char* exeName, PROCESS_INFORMATION* processI
     if (snapshotProcess == INVALID_HANDLE_VALUE)
         return false;
 
-    PROCESSENTRY32 PE32;
+    PROCESSENTRY32 PE32 = {};
     PE32.dwSize = sizeof(PROCESSENTRY32);
 
     bool isExist = false;
@@ -116,12 +116,10 @@ bool Injector::GetProcessInfo(const char* exeName, PROCESS_INFORMATION* processI
         {
             if (IsSameName(PE32.szExeFile, exeName))
             {
-                CloseHandle(snapshotProcess);
                 isExist = true;
-
                 break;
             }
-        } while (isExist == false && OsApi.Process32Next(snapshotProcess, &PE32));
+        } while (OsApi.Process32Next(snapshotProcess, &PE32));
     }
 
     CloseHandle(snapshotProcess);
@@ -133,7 +131,7 @@ bool Injector::GetProcessInfo(const char* exeName, PROCESS_INFORMATION* processI
     if (snapshotThread == INVALID_HANDLE_VALUE)
         return false;
 
-    THREADENTRY32 TE32;
+    THREADENTRY32 TE32 = {};
     TE32.dwSize = sizeof(THREADENTRY32);
 
     isExist = false;
@@ -143,12 +141,10 @@ bool Injector::GetProcessInfo(const char* exeName, PROCESS_INFORMATION* processI
         {
             if (TE32.th32OwnerProcessID == PE32.th32ProcessID)
             {
-                CloseHandle(snapshotThread);
                 isExist = true;
-
                 break;
             }
-        } while (isExist == false && OsApi.Thread32Next(snapshotThread, &TE32));
+        } while (OsApi.Thread32Next(snapshotThread, &TE32));
     }
 
     CloseHandle(snapshotThread);
@@ -480,8 +476,12 @@ LPVOID WINAPI VirtualAllocEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, 
     HINSTANCE kernel32 = GetModuleHandle("kernel32.dll");
     if (kernel32 == NULL)
         kernel32 = LoadLibrary("kernel32.dll");
+    if (kernel32 == NULL)
+        return NULL;
 
-    *(PDWORD)(&pVirtualAlloc) = (DWORD)GetProcAddress(kernel32, "VirtualAlloc");
+    pVirtualAlloc = reinterpret_cast<decltype(pVirtualAlloc)>(GetProcAddress(kernel32, "VirtualAlloc"));
+    if (pVirtualAlloc == NULL)
+        return NULL;
 
     return pVirtualAlloc(lpAddress, dwSize, flAllocationType | 0x8000000, flProtect);
 }
@@ -493,8 +493,12 @@ BOOL WINAPI VirtualFreeEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, DWO
     HINSTANCE kernel32 = GetModuleHandle("kernel32.dll");
     if (kernel32 == NULL)
         kernel32 = LoadLibrary("kernel32.dll");
+    if (kernel32 == NULL)
+        return FALSE;
 
-    *(PDWORD)(&pVirtualFree) = (DWORD)GetProcAddress(kernel32, "VirtualFree");
+    pVirtualFree = reinterpret_cast<decltype(pVirtualFree)>(GetProcAddress(kernel32, "VirtualFree"));
+    if (pVirtualFree == NULL)
+        return FALSE;
 
     return pVirtualFree(lpAddress, dwSize, dwFreeType);
 }

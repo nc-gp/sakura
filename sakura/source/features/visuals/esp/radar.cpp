@@ -235,6 +235,9 @@ void DrawOverviewEntities()
 	if (!cvar.radar)
 		return;
 
+	if (!pmove)
+		return;
+
 	Vector Org = RadarOrg;
 	Vector Angle = RadarAngle;
 	cl_entity_s* localEnt = pmove ? g_Engine.GetEntityByIndex(pmove->player_index + 1) : nullptr;

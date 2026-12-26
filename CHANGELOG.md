@@ -13,6 +13,8 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Per-script Lua settings persistence (`scripts/settings/<script>.ini`), including example ESP enable/names/distance and bunnyhop.
 - `.gitattributes`, `.editorconfig` and this changelog.
 - Standalone x86 unit tests for scan helpers, Vector math and all configured offset patterns/masks.
+- Static-analysis baseline in `STATIC_ANALYSIS.md` (MSVC `/W4` + `/analyze`) and loader/source safety fixes from the first pass.
+- Static player-hull ESP box option (`Static box`, `visual_box_static`) and triggerbot improvements on `feature/triggerbot-improvements`.
 
 ### Changed
 
@@ -25,6 +27,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Lua settings were loaded into a temporary copy during reload and never reached the registered script; saved settings could overwrite earlier keys.
 - Offset resolution no longer shows a `MessageBox`/`ExitProcess(0)` on missing signatures.
 - Removed hidden hardcoded offsets; engine/studio layout candidates are named, validated and logged.
+- Autoroute bounds validation, missing `pmove`/leaf/loader-handle null checks, and loader snapshot handle cleanup.
 
 ## Earlier rework milestones
 

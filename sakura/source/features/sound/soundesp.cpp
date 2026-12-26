@@ -90,6 +90,9 @@ void Sakura::Esp::DrawSoundIndex()
 	if (!cvar.visual_sound_steps)
 		return;
 
+	if (!pmove)
+		return;
+
 	const DWORD now = GetTickCount();
 	cl_entity_s* localEnt = pmove ? g_Engine.GetEntityByIndex(pmove->player_index + 1) : nullptr;
 

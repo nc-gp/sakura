@@ -10,8 +10,8 @@ public:
 
 	
 	bool find(const char* str);
-	int          num;
-	const char*  str;
+	int          num = 0;
+	const char*  str = nullptr;
 
 	// iteration. use with for(;;)
 	void it_start  ();
@@ -19,7 +19,7 @@ public:
 	void it_next   ();
 
 private:
-	void* data;
+	void* data = nullptr;
 
 public:
 	StringFinder();

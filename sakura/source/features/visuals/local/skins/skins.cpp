@@ -537,11 +537,12 @@ void ReplaceTextureIndex(char* texturename, int textureindex, int restoreindex, 
 
 void SetSkins()
 {
-	static char CurrentServerName[256];
-	if (strcmp(CurrentServerName, sServerName))
+	static char CurrentServerName[256] = {};
+	if (strcmp(CurrentServerName, sServerName) != 0)
 	{
 		iBackWeapons = -1;
-		strncpy_s(CurrentServerName, sServerName, _TRUNCATE);
+		strncpy_s(CurrentServerName, sizeof(CurrentServerName), sServerName, _TRUNCATE);
+		CurrentServerName[sizeof(CurrentServerName) - 1] = '\0';
 	}
 
 	static char CurrentMap[256];

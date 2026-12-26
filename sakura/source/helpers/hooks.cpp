@@ -14,7 +14,7 @@ namespace
 
 	struct PatchEntry
 	{
-		void* address;
+		void* address = nullptr;
 		std::vector<BYTE> original;
 		std::string name;
 	};

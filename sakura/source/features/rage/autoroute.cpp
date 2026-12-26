@@ -144,12 +144,25 @@ void AutoRoute::CreateMove(usercmd_s* usercmd)
 		}
 		case ROUTE_START:
 		{
-			GotoRoutePoint(route_line[iRouteLine].point[iRoutePoint].origin, usercmd);
-			route_mode = ROUTE_FROM;
+			if (iRouteLine >= 0 && iRouteLine < routecount && iRoutePoint >= 0 && iRoutePoint < route_line[iRouteLine].count && route_line[iRouteLine].count <= routepointcount)
+			{
+				GotoRoutePoint(route_line[iRouteLine].point[iRoutePoint].origin, usercmd);
+				route_mode = ROUTE_FROM;
+			}
+			else
+			{
+				route_mode = ROUTE_NONE;
+			}
 		}
 		break;
 		case ROUTE_FROM:
 		{
+			if (iRouteLine < 0 || iRouteLine >= routecount || route_line[iRouteLine].count <= 0 || route_line[iRouteLine].count > routepointcount || iRoutePoint < 0 || iRoutePoint >= route_line[iRouteLine].count)
+			{
+				route_mode = ROUTE_NONE;
+				return;
+			}
+
 			if (((route_direction == ROUTE_ASC) && (iRoutePoint == route_line[iRouteLine].count - 1)) || ((route_direction == ROUTE_DESC) && (iRoutePoint == 0)))
 			{
 				FindFowardRoute(iRouteLine);
@@ -207,8 +220,15 @@ void AutoRoute::CreateMove(usercmd_s* usercmd)
 				}
 				break;
 				}
-				iRoutePoint = i;
-				GotoRoutePoint(route_line[iRouteLine].point[iRoutePoint].origin, usercmd);
+				if (i >= 0 && i < route_line[iRouteLine].count)
+				{
+					iRoutePoint = i;
+					GotoRoutePoint(route_line[iRouteLine].point[iRoutePoint].origin, usercmd);
+				}
+				else
+				{
+					route_mode = ROUTE_NONE;
+				}
 			}
 			return;
 		}
@@ -889,10 +909,15 @@ void ContinueRoute()
 		autoroute.bContinueAutoRoute = true;
 	else
 		autoroute.bContinueAutoRoute = false;
-	static char CurrentMap[256];
-	if (strcmp(CurrentMap, g_Engine.pfnGetLevelName()))
+	const char* levelName = g_Engine.pfnGetLevelName();
+	if (!levelName)
+		return;
+
+	static char CurrentMap[256] = {};
+	if (strcmp(CurrentMap, levelName) != 0)
 	{
 		autoroute.LoadRoute("");
-		strcpy(CurrentMap, g_Engine.pfnGetLevelName());
+		strncpy_s(CurrentMap, sizeof(CurrentMap), levelName, _TRUNCATE);
+		CurrentMap[sizeof(CurrentMap) - 1] = '\0';
 	}
 }
