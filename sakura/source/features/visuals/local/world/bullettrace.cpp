@@ -9,25 +9,10 @@ namespace
 		float* vecSrc, float* vecDirShooting, float* vecSpread, float flDistance,
 		int iBulletType, int iTracerFreq, int* tracerCount, int iPenetration);
 
-	typedef void (*EV_PlayerTrace_t)(float* start, float* end, int traceFlags, int ignore_pe, pmtrace_t* tr);
-
 	EV_HLDM_FireBullets_t EV_HLDM_FireBullets_s = nullptr;
-	EV_PlayerTrace_t pEV_PlayerTrace = nullptr;
 
 	bool g_fireBulletsHookActive = false;
 	bool g_enemyHookActive[33] = {};
-
-	struct CapturedBulletTrace
-	{
-		Vector start;
-		Vector end;
-	};
-
-	constexpr int kMaxCapturedBulletTraces = 32;
-	CapturedBulletTrace g_capturedTraces[kMaxCapturedBulletTraces];
-	int g_capturedTraceCount = 0;
-
-	bool g_captureActive = false;
 
 	bool IsLocalPlayerIndex(const int idx)
 	{
@@ -41,54 +26,117 @@ namespace
 		return pmove && idx == pmove->player_index + 1;
 	}
 
-	void StoreCapturedTrace(const float* start, const float* end)
+	Vector TraceBulletPath(const float* vecSrc, const float* vecDirShooting, const float* right, const float* up, const float* vecSpread, const float flDistance)
 	{
-		if (!start || !end || g_capturedTraceCount >= kMaxCapturedBulletTraces)
-			return;
+		Vector source(vecSrc[0], vecSrc[1], vecSrc[2]);
+		Vector direction(vecDirShooting[0], vecDirShooting[1], vecDirShooting[2]);
+		const Vector rightVec(right[0], right[1], right[2]);
+		const Vector upVec(up[0], up[1], up[2]);
 
-		const float delta = fabsf(end[0] - start[0]) + fabsf(end[1] - start[1]) + fabsf(end[2] - start[2]);
-		if (delta < 0.01f)
-			return;
+		direction = direction + rightVec * vecSpread[0] + upVec * vecSpread[1];
+		Vector end = source + direction * flDistance;
 
-		CapturedBulletTrace& trace = g_capturedTraces[g_capturedTraceCount++];
-		trace.start = Vector(start[0], start[1], start[2]);
-		trace.end = Vector(end[0], end[1], end[2]);
+		pmtrace_t* trace = nullptr;
+		if (pmove && pmove->PM_TraceLine)
+			trace = pmove->PM_TraceLine(source, end, PM_TRACELINE_ANYVISIBLE, pmove->usehull, -1);
+		else if (g_Engine.PM_TraceLine)
+			trace = g_Engine.PM_TraceLine(source, end, PM_TRACELINE_ANYVISIBLE, pmove ? pmove->usehull : 0, -1);
+
+		return trace ? Vector(trace->endpos) : end;
 	}
 
-	void Hooked_EV_PlayerTrace(float* start, float* end, int traceFlags, int ignore_pe, pmtrace_t* tr)
+	float FindPlayerHitFraction(const Vector& start, const Vector& end, const int shooterIdx)
 	{
-		pEV_PlayerTrace(start, end, traceFlags, ignore_pe, tr);
+		const Vector delta = end - start;
+		const int maxClients = g_Engine.GetMaxClients ? g_Engine.GetMaxClients() : 32;
+		const int shooterTeam = (shooterIdx >= 0 && shooterIdx < 33) ? g_Player[shooterIdx].iTeam : 0;
 
-		if (!g_captureActive || !tr)
-			return;
+		float bestFraction = 1.0f;
 
-		StoreCapturedTrace(start, tr->endpos);
-	}
-
-	void SpawnLocalBeams(const int beamIndex)
-	{
-		if (g_capturedTraceCount <= 0)
+		for (int i = 1; i <= maxClients; i++)
 		{
-			// Fallback matching oxware's calculation when the trace capture path is unavailable.
-			return;
+			if (i == shooterIdx)
+				continue;
+
+			if (!Sakura::Player::IsAlive(i))
+				continue;
+
+			if (g_Player[i].iTeam == 0 || g_Player[i].iTeam == shooterTeam)
+				continue;
+
+			cl_entity_s* ent = g_Engine.GetEntityByIndex(i);
+			if (!ent || !ent->player)
+				continue;
+
+			Vector mins = ent->curstate.mins;
+			Vector maxs = ent->curstate.maxs;
+			if (mins.IsZero() || maxs.IsZero())
+			{
+				mins = Vector(-16.0f, -16.0f, -36.0f);
+				maxs = Vector(16.0f, 16.0f, 36.0f);
+			}
+
+			const Vector boxMin(ent->origin.x + mins.x, ent->origin.y + mins.y, ent->origin.z + mins.z);
+			const Vector boxMax(ent->origin.x + maxs.x, ent->origin.y + maxs.y, ent->origin.z + maxs.z);
+
+			float tMin = 0.0f;
+			float tMax = bestFraction;
+			bool miss = false;
+
+			for (int axis = 0; axis < 3; axis++)
+			{
+				const float origin = start[axis];
+				const float direction = delta[axis];
+				const float bmin = boxMin[axis];
+				const float bmax = boxMax[axis];
+
+				if (fabsf(direction) < 0.0001f)
+				{
+					if (origin < bmin || origin > bmax)
+					{
+						miss = true;
+						break;
+					}
+					continue;
+				}
+
+				float t1 = (bmin - origin) / direction;
+				float t2 = (bmax - origin) / direction;
+				if (t1 > t2)
+				{
+					const float swap = t1;
+					t1 = t2;
+					t2 = swap;
+				}
+
+				if (t1 > tMin)
+					tMin = t1;
+				if (t2 < tMax)
+					tMax = t2;
+
+				if (tMin > tMax)
+				{
+					miss = true;
+					break;
+				}
+			}
+
+			if (!miss && tMin >= 0.0f && tMin < bestFraction)
+				bestFraction = tMin;
 		}
 
-		for (int i = 0; i < g_capturedTraceCount; i++)
+		return bestFraction;
+	}
+
+	void SpawnBeam(const int beamIndex, Vector start, Vector end, const bool local, const int idx)
+	{
+		if (local)
 		{
-			Vector start = g_capturedTraces[i].start;
-			Vector end = g_capturedTraces[i].end;
 			g_Engine.pEfxAPI->R_BeamPoints(start, end, beamIndex, cvar.visual_bullet_trace_local_liveness, cvar.visual_bullet_trace_local_thickness, 0, cvar.visual_bullet_trace_local_color[3], 2, 0, 0, cvar.visual_bullet_trace_local_color[0], cvar.visual_bullet_trace_local_color[1], cvar.visual_bullet_trace_local_color[2]);
 		}
-	}
-
-	void SpawnEnemyBeams(const int beamIndex, const int idx)
-	{
-		const ImRGBA color = Sakura::Colors::GetTeamColor(idx);
-
-		for (int i = 0; i < g_capturedTraceCount; i++)
+		else
 		{
-			Vector start = g_capturedTraces[i].start;
-			Vector end = g_capturedTraces[i].end;
+			const ImRGBA color = Sakura::Colors::GetTeamColor(idx);
 			g_Engine.pEfxAPI->R_BeamPoints(start, end, beamIndex, 0.001f, 0.9f, 0, 32, 2, 0, 0, color.r, color.g, color.b);
 		}
 	}
@@ -102,48 +150,55 @@ namespace
 		const bool captureLocal = local && cvar.visual_bullet_trace_local != 0.0f && visuals;
 		const bool captureEnemy = !local && cvar.visual_bullet_trace != 0.0f && visuals;
 
-		g_captureActive = captureLocal || (captureEnemy && pEV_PlayerTrace != nullptr);
-		g_capturedTraceCount = 0;
+		Vector beamStart, beamEnd;
+		bool haveBulletPath = false;
+
+		// Calculate and trace the bullet path before calling the original function,
+		// matching oxware's approach. The original mutates vecSrc during penetration
+		// handling and restores prediction state on return.
+		if ((captureLocal || captureEnemy) && vecSrc && vecDirShooting && right && up && vecSpread && g_Engine.pEfxAPI && g_Engine.pEventAPI)
+		{
+			const Vector source(vecSrc);
+			Vector impact = TraceBulletPath(vecSrc, vecDirShooting, right, up, vecSpread, flDistance);
+
+			// PM_TraceLine only reports world hits; clip the visual line at the
+			// first enemy hitbox so headshots/body shots do not extend past the
+			// target to the wall or ground behind them.
+			const float hitFraction = FindPlayerHitFraction(source, impact, idx);
+			if (hitFraction < 1.0f)
+			{
+				impact = Vector(
+					source.x + (impact.x - source.x) * hitFraction,
+					source.y + (impact.y - source.y) * hitFraction,
+					source.z + (impact.z - source.z) * hitFraction);
+			}
+
+			beamStart = source;
+			beamEnd = impact;
+			haveBulletPath = true;
+
+			static int debugLogCount = 0;
+			if (debugLogCount < 4)
+			{
+				Sakura::Log::File("[bullet] idx=%d local=%d hitT=%.3f start=(%.1f %.1f %.1f) end=(%.1f %.1f %.1f)",
+					idx, local ? 1 : 0, hitFraction, beamStart.x, beamStart.y, beamStart.z, beamEnd.x, beamEnd.y, beamEnd.z);
+				debugLogCount++;
+			}
+		}
 
 		EV_HLDM_FireBullets_s(idx, forward, right, up, cShots, vecSrc, vecDirShooting, vecSpread, flDistance, iBulletType, iTracerFreq, tracerCount, iPenetration);
 
-		g_captureActive = false;
-
-		if (captureEnemy && g_capturedTraceCount > 0 && idx >= 1 && idx < 33)
-			g_enemyHookActive[idx] = true;
-
-		if ((!captureLocal && !captureEnemy) || !g_Engine.pEfxAPI || !g_Engine.pEventAPI)
+		if (!haveBulletPath)
 			return;
 
 		const int beamIndex = g_Engine.pEventAPI->EV_FindModelIndex("sprites/laserbeam.spr");
 		if (beamIndex <= 0)
 			return;
 
-		if (g_capturedTraceCount > 0)
-		{
-			if (local)
-				SpawnLocalBeams(beamIndex);
-			else
-				SpawnEnemyBeams(beamIndex, idx);
-			return;
-		}
+		if (!local && idx >= 1 && idx < 33)
+			g_enemyHookActive[idx] = true;
 
-		if (local && vecSrc && vecDirShooting && right && up && vecSpread)
-		{
-			Vector source(vecSrc);
-			Vector direction(vecDirShooting);
-			const Vector rightVec(right);
-			const Vector upVec(up);
-			direction = direction + rightVec * vecSpread[0] + upVec * vecSpread[1];
-			Vector end = source + direction * flDistance;
-
-			pmtrace_t tr = {};
-			g_Engine.pEventAPI->EV_SetTraceHull(2);
-			g_Engine.pEventAPI->EV_PlayerTrace(source, end, PM_GLASS_IGNORE, -1, &tr);
-
-			Vector impact(tr.endpos);
-			g_Engine.pEfxAPI->R_BeamPoints(source, impact, beamIndex, cvar.visual_bullet_trace_local_liveness, cvar.visual_bullet_trace_local_thickness, 0, cvar.visual_bullet_trace_local_color[3], 2, 0, 0, cvar.visual_bullet_trace_local_color[0], cvar.visual_bullet_trace_local_color[1], cvar.visual_bullet_trace_local_color[2]);
-		}
+		SpawnBeam(beamIndex, beamStart, beamEnd, local, idx);
 	}
 }
 
@@ -159,22 +214,6 @@ bool BulletTrace::Hook()
 		return false;
 
 	g_fireBulletsHookActive = true;
-
-	if (g_pEngine && g_pEngine->pEventAPI && g_pEngine->pEventAPI->EV_PlayerTrace)
-	{
-		pEV_PlayerTrace = g_pEngine->pEventAPI->EV_PlayerTrace;
-		PVOID detour = reinterpret_cast<PVOID>(Hooked_EV_PlayerTrace);
-
-		if (!Sakura::Hooks::Patch(&g_pEngine->pEventAPI->EV_PlayerTrace, &detour, sizeof(detour), "event_api.EV_PlayerTrace"))
-		{
-			pEV_PlayerTrace = nullptr;
-			Sakura::Log::File("[bullet] failed to patch event_api.EV_PlayerTrace; using fallback local trace");
-		}
-	}
-	else
-	{
-		Sakura::Log::File("[bullet] event_api.EV_PlayerTrace unavailable; using fallback local trace");
-	}
 
 	Sakura::Log::File("[bullet] EV_HLDM_FireBullets hook installed at 0x%08X", fireBulletsAddress);
 	return true;
