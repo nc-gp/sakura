@@ -12,6 +12,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Versioned INI configs (`[SAKURA] Version=1`), renamed-key migration, ignored-key logging and malformed-value protection.
 - Per-script Lua settings persistence (`scripts/settings/<script>.ini`), including example ESP enable/names/distance and bunnyhop.
 - `.gitattributes`, `.editorconfig` and this changelog.
+- Standalone x86 unit tests for scan helpers, Vector math and all configured offset patterns/masks.
 
 ### Changed
 

@@ -36,6 +36,21 @@ Or open `sakura.sln` in Visual Studio 2022, choose **Release | x86** (the platfo
 
 Both projects are 32-bit only because Counter-Strike 1.6 is a 32-bit process. The solution defines only `x86` configurations (mapped to the Win32 project platform); there is no x64 build.
 
+## Unit tests
+
+The standalone 32-bit test executable checks the scan helpers (`FindPattern`, `Absolute`, `FindReference`), Vector math and every configured pattern/mask pair found in `sakura\source\offsets\offset.cpp` (including patterns with embedded `\x00` bytes). No game process is needed.
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" `
+    tests\offset_tests.vcxproj /p:Configuration=Release /p:Platform=Win32 /m /v:m
+
+& .\tests\bin\Release\offset_tests.exe
+# or build + run in one step (bypasses the default PowerShell execution policy for this run):
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_tests.ps1
+```
+
+The test project is also part of `sakura.sln`; building the solution builds it, and running the executable returns non-zero on failure. Pass the `offset.cpp` path as the first argument if you run the executable from outside the repository root.
+
 ## Output layout
 
 Both projects write into **`sakura\sakura\`** (gitignored):

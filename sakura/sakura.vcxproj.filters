@@ -301,6 +301,9 @@
     <ClCompile Include="source\offsets\offset.cpp">
       <Filter>source\offsets</Filter>
     </ClCompile>
+    <ClCompile Include="source\offsets\pattern_scan.cpp">
+      <Filter>source\offsets</Filter>
+    </ClCompile>
     <ClCompile Include="source\helpers\trace.cpp">
       <Filter>source\helpers</Filter>
     </ClCompile>
@@ -721,6 +724,9 @@
       <Filter>source\vectors</Filter>
     </ClInclude>
     <ClInclude Include="source\offsets\offset.h">
+      <Filter>source\offsets</Filter>
+    </ClInclude>
+    <ClInclude Include="source\offsets\pattern_scan.h">
       <Filter>source\offsets</Filter>
     </ClInclude>
     <ClInclude Include="source\helpers\trace.h">

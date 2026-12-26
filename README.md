@@ -123,7 +123,7 @@ No open known bugs are tracked in the repository right now. See [TODO.md](TODO.m
 
 ## Developer guide
 
-- Build instructions, standalone project builds, output layout and the tested CS 1.6 offset profile: [BUILDING.md](BUILDING.md).
+- Build instructions, unit tests, output layout and the tested CS 1.6 offset profile: [BUILDING.md](BUILDING.md).
 - Codebase structure, startup/abort flow, hook inventory and frame flow: [ARCHITECTURE.md](ARCHITECTURE.md).
 - Lua API and example scripts: [LUA_API.md](LUA_API.md) and [examples/lua/](examples/lua/).
 

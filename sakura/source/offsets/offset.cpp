@@ -1,4 +1,7 @@
 #include "../client.h"
+#include "pattern_scan.h"
+
+using Sakura::PatternScan::FindPattern;
 
 AutoOffset c_Offset;
 
@@ -316,7 +319,7 @@ bool AutoOffset::GetRendererInfo()
 
 unsigned AutoOffset::Absolute(DWORD Addr)
 {
-	return Cardinal(Addr) + *(PCardinal)(Addr) + 4;
+	return Sakura::PatternScan::Absolute(Addr);
 }
 
 DWORD AutoOffset::GetModuleSize(const DWORD Address)
@@ -342,30 +345,17 @@ DWORD AutoOffset::FarProc(const DWORD Address, DWORD LB, DWORD HB) const
 
 BOOL AutoOffset::__comparemem(const UCHAR *buff1, const UCHAR *buff2, UINT size)
 {
-	for (UINT i = 0; i < size; i++, buff1++, buff2++)
-	{
-		if ((*buff1 != *buff2) && (*buff2 != 0xFF))
-			return FALSE;
-	}
-	return TRUE;
+	return (Sakura::PatternScan::CompareMemory)(buff1, buff2, size);
 }
 
 ULONG AutoOffset::__findmemoryclone(const ULONG start, const ULONG end, const ULONG clone, UINT size)
 {
-	for (ULONG ul = start; (ul + size) < end; ul++)
-	{
-		if (CompareMemory(ul, clone, size))
-			return ul;
-	}
-	return NULL;
+	return (Sakura::PatternScan::FindMemoryClone)(start, end, clone, size);
 }
 
 ULONG AutoOffset::__findreference(const ULONG start, const ULONG end, const ULONG address)
 {
-	UCHAR Pattern[5];
-	Pattern[0] = 0x68;
-	*(ULONG*)&Pattern[1] = address;
-	return FindMemoryClone(start, end, Pattern, sizeof(Pattern)-1);
+	return (Sakura::PatternScan::FindReference)(start, end, address);
 }
 
 bool AutoOffset::EnablePageWrite(DWORD addr, DWORD size)
@@ -380,57 +370,8 @@ bool AutoOffset::RestorePageProtection(DWORD addr, DWORD size)
 	return ret;
 }
 
-DWORD FindPattern(PCHAR pattern, PCHAR mask, DWORD start, DWORD end, DWORD offset)
-{
-	int patternLength = lstrlenA(pattern);
-	bool found = false;
-	for (DWORD i = start; i < end - patternLength; i++)
-	{
-		found = true;
-		for (unsigned int idx = 0; idx < patternLength; idx++)
-		{
-			if (mask[idx] == 'x' && pattern[idx] != *(PCHAR)(i + idx))
-			{
-				found = false;
-				break;
-			}
-		}
-		if (found)
-		{
-			return i + offset;
-		}
-	}
-	return 0;
-}
-
-DWORD FindPattern(PCHAR pattern, DWORD start, DWORD end, DWORD offset)
-{
-	if (start > end)
-	{
-		DWORD reverse = end;
-		end = start;
-		start = reverse;
-	}
-	size_t patternLength = strlen(pattern);
-	bool found = false;
-	for (DWORD i = start; i < end - patternLength; i++)
-	{
-		found = true;
-
-		for (size_t idx = 0; idx < patternLength; idx++)
-		{
-			if (pattern[idx] != *(PCHAR)(i + idx))
-			{
-				found = false;
-				break;
-			}
-		}
-
-		if (found)
-			return i + offset;
-	}
-	return 0;
-}
+// FindPattern helpers moved to pattern_scan.cpp so they can be unit-tested
+// without linking the client/runtime globals.
 
 DWORD FindPush(DWORD start, DWORD end, PCHAR Message)
 {
@@ -633,7 +574,7 @@ PUserMsg AutoOffset::FindUserMsgBase()
 DWORD AutoOffset::CL_Move(void)
 {
 	PCHAR pattern1 = "\x56\x57\x33\xFF\x3B\xC7\x0F\x84\x00\x00\x00\x00\x83\xF8\x01\x0F\x84\x00\x00\x00\x00\x83\xF8\x02\x0F\x84\x00\x00\x00\x00\x83\xF8\x03\x75\x22";
-	PCHAR mask1 = "xxxxxxx????xxxxx????xxxxx????xxxxx";
+	PCHAR mask1 = "xxxxxxxx????xxxxx????xxxxx????xxxxx";
 	DWORD Address = FindPattern(pattern1, mask1, HwBase, HwEnd, 0);
 
 	if (FarProc(Address, HwBase, HwEnd))
@@ -678,7 +619,7 @@ bool AutoOffset::GlobalTime()
 DWORD AutoOffset::FindUpdateScreen()
 {
 	PCHAR pattern = "\x55\x8B\xEC\x83\xEC\x10\xA1\xFF\xFF\xFF\xFF\x56\x33\xF6\x3B\xC6\x0F\x85\xFF\xFF\xFF\xFF";
-	PCHAR mask = "xxxxxxx????xxxxxxx?????";
+	PCHAR mask = "xxxxxxx????xxxxxxx????";
 	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
 
 	if (FarProc(Address, HwBase, HwEnd))

@@ -850,6 +850,10 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
+    <ClCompile Include="source\offsets\pattern_scan.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\opengl.cpp">
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
@@ -1049,6 +1053,7 @@
     <ClInclude Include="source\helpers\trace.h" />
     <ClInclude Include="source\helpers\weapons.h" />
     <ClInclude Include="source\offsets\offset.h" />
+    <ClInclude Include="source\offsets\pattern_scan.h" />
     <ClInclude Include="source\opengl.h" />
     <ClInclude Include="source\other\smth\defs.h" />
     <ClInclude Include="source\other\smth\gl3winit.h" />

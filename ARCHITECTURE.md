@@ -36,6 +36,7 @@ sakura/
       lua/                  Lua 5.4 state setup, LuaBridge bindings, script loading
   loader/                   injector executable (DX11 ImGui)
 examples/lua/               example scripts to copy into scripts/
+tests/                      standalone x86 tests for scan helpers, Vector math and offset patterns
 ```
 
 Third-party sources are vendored as submodules: `detours`, `imgui`, `lua`, `luabridge`.
