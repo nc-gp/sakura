@@ -148,7 +148,7 @@ void Sakura::Chams::Studio()
 		}
 
 		isViewModel = Sakura::Player::Local::IsAlive() && ent == g_Local.ViewModel;
-		isWorld = ent->model && strstr(ent->model->name, /*/w_*/XorStr<0xC1, 4, 0x46E892EF>("\xEE\xB5\x9C" + 0x46E892EF).s) && ent != g_Local.ViewModel;
+		isWorld = ent->model && strstr(ent->model->name, /*/w_*/"/w_") && ent != g_Local.ViewModel;
 	}
 
 	if (isPlayer && !(cvar.visual_idhook_only && IdHook::FirstKillPlayer[ent->index] == IDHOOK_PLAYER_OFF))

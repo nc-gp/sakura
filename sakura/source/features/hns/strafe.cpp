@@ -266,7 +266,7 @@ void DrawKzWindows()
 	ImVec2 windowpos;
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.25f));
 	ImGui::SetNextWindowPos(ImVec2(20, (ImGui::GetIO().DisplaySize.y / 2) - ImGui::GetIO().DisplaySize.y / 20 * 1), ImGuiCond_Once);
-	ImGui::Begin(/*kz*/XorStr<0x1C, 3, 0x85263541>("\x77\x67" + 0x85263541).s, NULL, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
+	ImGui::Begin(/*kz*/"kz", NULL, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
 	{
 		ImVec4 col_default_text = ImGui::GetStyleColorVec4(ImGuiCol_Text);
 		ImVec4 col = col_default_text;
@@ -283,20 +283,20 @@ void DrawKzWindows()
 
 		if (flJumpmesstime > GetTickCount())
 		{
-			ImGui::Text(/*Display Time:   %.1f*/XorStr<0x0B, 21, 0xBF337B20>("\x4F\x65\x7E\x7E\x63\x71\x68\x32\x47\x7D\x78\x73\x2D\x38\x39\x3A\x3E\x32\x2C\x78" + 0xBF337B20).s, (flJumpmesstime - GetTickCount()) / 1000);
-			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Fps:            %.1f*/XorStr<0x0F, 21, 0x8B186DF7>("\x49\x60\x62\x28\x33\x34\x35\x36\x37\x38\x39\x3A\x3B\x3C\x3D\x3E\x3A\x0E\x10\x44" + 0x8B186DF7).s, InterpFps);
-			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Jump Off Edge:  %.1f*/XorStr<0x94, 21, 0x2239080C>("\xDE\xE0\xFB\xE7\xB8\xD6\xFC\xFD\xBC\xD8\xFA\xF8\xC5\x9B\x82\x83\x81\x8B\x97\xC1" + 0x2239080C).s, JumpOff);
-			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Jump Distance:  %.1f*/XorStr<0x8B, 21, 0x33B81E82>("\xC1\xF9\xE0\xFE\xAF\xD4\xF8\xE1\xE7\xF5\xFB\xF5\xF2\xA2\xB9\xBA\xBE\xB2\xAC\xF8" + 0x33B81E82).s, flJumpdist);
-			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Start speed:    %.1f*/XorStr<0xE9, 21, 0x529406AE>("\xBA\x9E\x8A\x9E\x99\xCE\x9C\x80\x94\x97\x97\xCE\xD5\xD6\xD7\xD8\xDC\xD4\xCA\x9A" + 0x529406AE).s, PreStrafe);
+			ImGui::Text(/*Display Time:   %.1f*/"Display Time:   %.1f", (flJumpmesstime - GetTickCount()) / 1000);
+			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Fps:            %.1f*/"Fps:            %.1f", InterpFps);
+			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Jump Off Edge:  %.1f*/"Jump Off Edge:  %.1f", JumpOff);
+			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Jump Distance:  %.1f*/"Jump Distance:  %.1f", flJumpdist);
+			ImGui::TextColored(ImVec4(1.f, 0.f, 1.f, 1.f), /*Start speed:    %.1f*/"Start speed:    %.1f", PreStrafe);
 		}
-		ImGui::TextColored(col, /*Damage Predict: %.1f*/XorStr<0x1D, 21, 0x4F78E196>("\x59\x7F\x72\x41\x46\x47\x03\x74\x57\x43\x43\x41\x4A\x5E\x11\x0C\x08\x00\x1E\x56" + 0x4F78E196).s, Damage());
-		ImGui::TextColored(col2, /*Damage In Fall: %.1f*/XorStr<0x16, 21, 0x883B6354>("\x52\x76\x75\x78\x7D\x7E\x3C\x54\x70\x3F\x66\x40\x4E\x4F\x1E\x05\x03\x09\x19\x4F" + 0x883B6354).s, Damage2());
-		ImGui::Text(/*Height:         %.1f*/XorStr<0x47, 21, 0xF990AF3F>("\x0F\x2D\x20\x2D\x23\x38\x77\x6E\x6F\x70\x71\x72\x73\x74\x75\x76\x72\x76\x68\x3C" + 0xF990AF3F).s, g_Local.flHeightorigin);
-		ImGui::Text(/*Ground Angle:   %.1f*/XorStr<0x56, 21, 0x89D13536>("\x11\x25\x37\x2C\x34\x3F\x7C\x1C\x30\x38\x0C\x04\x58\x43\x44\x45\x43\x49\x59\x0F" + 0x89D13536).s, g_Local.flGroundangle);
-		ImGui::Text(/*Speed:          %.1f*/XorStr<0xCF, 21, 0x2CBEA599>("\x9C\xA0\xB4\xB7\xB7\xEE\xF5\xF6\xF7\xF8\xF9\xFA\xFB\xFC\xFD\xFE\xFA\xCE\xD0\x84" + 0x2CBEA599).s, pmove->velocity.Length2D());
-		ImGui::Text(/*Speed Max:      %.1f*/XorStr<0x95, 21, 0x0F78A9B9>("\xC6\xE6\xF2\xFD\xFD\xBA\xD6\xFD\xE5\xA4\xBF\x80\x81\x82\x83\x84\x80\x88\x96\xCE" + 0x0F78A9B9).s, fMaxPspeed);
-		ImGui::Text(/*Speed In Fall:  %.1f*/XorStr<0xB1, 21, 0xE1D4154E>("\xE2\xC2\xD6\xD1\xD1\x96\xFE\xD6\x99\xFC\xDA\xD0\xD1\x84\x9F\xE0\xE4\xEC\xF2\xA2" + 0xE1D4154E).s, pmove->flFallVelocity);
-		ImGui::TextColored(ImVec4(1.f, 0.f, EdgeDistance(), 1.f), /*Edge Distance:  %.1f*/XorStr<0xB7, 21, 0x39A0BD20>("\xF2\xDC\xDE\xDF\x9B\xF8\xD4\xCD\xCB\xA1\xAF\xA1\xA6\xFE\xE5\xE6\xE2\xE6\xF8\xAC" + 0x39A0BD20).s, EdgeDistance());
+		ImGui::TextColored(col, /*Damage Predict: %.1f*/"Damage Predict: %.1f", Damage());
+		ImGui::TextColored(col2, /*Damage In Fall: %.1f*/"Damage In Fall: %.1f", Damage2());
+		ImGui::Text(/*Height:         %.1f*/"Height:         %.1f", g_Local.flHeightorigin);
+		ImGui::Text(/*Ground Angle:   %.1f*/"Ground Angle:   %.1f", g_Local.flGroundangle);
+		ImGui::Text(/*Speed:          %.1f*/"Speed:          %.1f", pmove->velocity.Length2D());
+		ImGui::Text(/*Speed Max:      %.1f*/"Speed Max:      %.1f", fMaxPspeed);
+		ImGui::Text(/*Speed In Fall:  %.1f*/"Speed In Fall:  %.1f", pmove->flFallVelocity);
+		ImGui::TextColored(ImVec4(1.f, 0.f, EdgeDistance(), 1.f), /*Edge Distance:  %.1f*/"Edge Distance:  %.1f", EdgeDistance());
 
 		windowpos.x = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x + 5;
 		windowpos.y = ImGui::GetWindowPos().y;
@@ -306,12 +306,12 @@ void DrawKzWindows()
 
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.25f));
 	ImGui::SetNextWindowPos(ImVec2(windowpos.x, windowpos.y), ImGuiCond_Always);
-	if (ImGui::Begin(/*kzkeys*/XorStr<0x1B, 7, 0xA3E008BE>("\x70\x66\x76\x7B\x66\x53" + 0xA3E008BE).s, NULL, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize))
+	if (ImGui::Begin(/*kzkeys*/"kzkeys", NULL, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize))
 	{
-		ImGui::Text("%s", Keyforwardm ? /*  W*/XorStr<0x6F, 4, 0xCB49D5D9>("\x4F\x50\x26" + 0xCB49D5D9).s : " |");
-		ImGui::Text("%s %s %s", Keymoveleft ? /*A*/XorStr<0x47, 2, 0xD9F4BA3C>("\x06" + 0xD9F4BA3C).s : /*-*/XorStr<0xD5, 2, 0xA94E7FFD>("\xF8" + 0xA94E7FFD).s, Keyback ? /*S*/XorStr<0x82, 2, 0x68B5B516>("\xD1" + 0x68B5B516).s : /*+*/XorStr<0x6A, 2, 0x5F495829>("\x41" + 0x5F495829).s, Keymoveright ? /*D*/XorStr<0xC0, 2, 0x65A9A911>("\x84" + 0x65A9A911).s : /*-*/XorStr<0x2C, 2, 0xA376F6C0>("\x01" + 0xA376F6C0).s);
-		ImGui::Text(Keyduck ? /* Duck*/XorStr<0xB0, 6, 0x3E5E6182>("\x90\xF5\xC7\xD0\xDF" + 0x3E5E6182).s : " |");
-		ImGui::Text(Keyjump ? /* Jump*/XorStr<0xED, 6, 0x33BF3C57>("\xCD\xA4\x9A\x9D\x81" + 0x33BF3C57).s : " |");
+		ImGui::Text("%s", Keyforwardm ? /*  W*/"  W" : " |");
+		ImGui::Text("%s %s %s", Keymoveleft ? /*A*/"A" : /*-*/"-", Keyback ? /*S*/"S" : /*+*/"+", Keymoveright ? /*D*/"D" : /*-*/"-");
+		ImGui::Text(Keyduck ? /* Duck*/" Duck" : " |");
+		ImGui::Text(Keyjump ? /* Jump*/" Jump" : " |");
 	}
 	ImGui::PopStyleColor();
 	ImGui::End();

@@ -458,40 +458,40 @@ void Sakura::Hitboxes::InitPlayerModels()
 {
 	playermodelfiles_t file;
 
-	sprintf(file.name, /*models/player.mdl*/XorStr<0x6F, 18, 0x4000AC2E>("\x02\x1F\x15\x17\x1F\x07\x5A\x06\x1B\x19\x00\x1F\x09\x52\x10\x1A\x13" + 0x4000AC2E).s);
+	sprintf(file.name, /*models/player.mdl*/"models/player.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/leet/leet.mdl*/XorStr<0xD0, 28, 0xE01A4D86>("\xBD\xBE\xB6\xB6\xB8\xA6\xF9\xA7\xB4\xB8\xA3\xBE\xAE\xF2\xB2\xBA\x85\x95\xCD\x8F\x81\x80\x92\xC9\x85\x8D\x86" + 0xE01A4D86).s);
+	sprintf(file.name, /*models/player/leet/leet.mdl*/"models/player/leet/leet.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/gign/gign.mdl*/XorStr<0x3A, 28, 0x9B17CB55>("\x57\x54\x58\x58\x52\x4C\x6F\x31\x2E\x22\x3D\x20\x34\x68\x2F\x20\x2D\x25\x63\x2A\x27\x28\x3E\x7F\x3F\x37\x38" + 0x9B17CB55).s);
+	sprintf(file.name, /*models/player/gign/gign.mdl*/"models/player/gign/gign.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/vip/vip.mdl*/XorStr<0xE7, 26, 0x1D755FCA>("\x8A\x87\x8D\x8F\x87\x9F\xC2\x9E\x83\x91\x88\x97\x81\xDB\x83\x9F\x87\xD7\x8F\x93\x8B\xD2\x90\x9A\x93" + 0x1D755FCA).s);
+	sprintf(file.name, /*models/player/vip/vip.mdl*/"models/player/vip/vip.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/gsg9/gsg9.mdl*/XorStr<0x4B, 28, 0x8EB40DF5>("\x26\x23\x29\x2B\x23\x23\x7E\x22\x3F\x35\x2C\x33\x25\x77\x3E\x29\x3C\x65\x72\x39\x2C\x07\x58\x4C\x0E\x00\x09" + 0x8EB40DF5).s);
+	sprintf(file.name, /*models/player/gsg9/gsg9.mdl*/"models/player/gsg9/gsg9.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/guerilla/guerilla.mdl*/XorStr<0x3C, 36, 0x61A8461B>("\x51\x52\x5A\x5A\x2C\x32\x6D\x33\x28\x24\x3F\x22\x3A\x66\x2D\x3E\x29\x3F\x27\x23\x3C\x30\x7D\x34\x21\x30\x24\x3E\x34\x35\x3B\x75\x31\x39\x32" + 0x61A8461B).s);
+	sprintf(file.name, /*models/player/guerilla/guerilla.mdl*/"models/player/guerilla/guerilla.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/arctic/arctic.mdl*/XorStr<0x0C, 32, 0x97FBDA10>("\x61\x62\x6A\x6A\x7C\x62\x3D\x63\x78\x74\x6F\x72\x6A\x36\x7B\x69\x7F\x69\x77\x7C\x0F\x40\x50\x40\x50\x4C\x45\x09\x45\x4D\x46" + 0x97FBDA10).s);
+	sprintf(file.name, /*models/player/arctic/arctic.mdl*/"models/player/arctic/arctic.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/sas/sas.mdl*/XorStr<0xA2, 26, 0xD5926CA7>("\xCF\xCC\xC0\xC0\xCA\xD4\x87\xD9\xC6\xCA\xD5\xC8\xDC\x80\xC3\xD0\xC1\x9C\xC7\xD4\xC5\x99\xD5\xDD\xD6" + 0xD5926CA7).s);
+	sprintf(file.name, /*models/player/sas/sas.mdl*/"models/player/sas/sas.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/terror/terror.mdl*/XorStr<0x4D, 32, 0xC59B1DBF>("\x20\x21\x2B\x35\x3D\x21\x7C\x24\x39\x37\x2E\x3D\x2B\x75\x2F\x39\x2F\x2C\x30\x12\x4E\x16\x06\x16\x17\x09\x15\x46\x04\x0E\x07" + 0xC59B1DBF).s);
+	sprintf(file.name, /*models/player/terror/terror.mdl*/"models/player/terror/terror.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/urban/urban.mdl*/XorStr<0x27, 30, 0xD948B6D7>("\x4A\x47\x4D\x4F\x47\x5F\x02\x5E\x43\x51\x48\x57\x41\x1B\x40\x44\x55\x59\x57\x15\x4E\x4E\x5F\x5F\x51\x6E\x2C\x26\x2F" + 0xD948B6D7).s);
+	sprintf(file.name, /*models/player/urban/urban.mdl*/"models/player/urban/urban.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/spetsnaz/spetsnaz.mdl*/XorStr<0x38, 36, 0xA7DC9A3A>("\x55\x56\x5E\x5E\x50\x4E\x11\x4F\x2C\x20\x3B\x26\x36\x6A\x35\x37\x2D\x3D\x39\x25\x2D\x37\x61\x3C\x20\x34\x26\x20\x3A\x34\x2C\x79\x35\x3D\x36" + 0xA7DC9A3A).s);
+	sprintf(file.name, /*models/player/spetsnaz/spetsnaz.mdl*/"models/player/spetsnaz/spetsnaz.mdl");
 	PlayerModelFiles.push_back(file);
 
-	sprintf(file.name, /*models/player/militia/militia.mdl*/XorStr<0x17, 34, 0x3D27CA98>("\x7A\x77\x7D\x7F\x77\x6F\x32\x6E\x73\x41\x58\x47\x51\x0B\x48\x4F\x4B\x41\x5D\x43\x4A\x03\x40\x47\x43\x59\x45\x5B\x52\x1A\x58\x52\x5B" + 0x3D27CA98).s);
+	sprintf(file.name, /*models/player/militia/militia.mdl*/"models/player/militia/militia.mdl");
 	PlayerModelFiles.push_back(file);
 }
 

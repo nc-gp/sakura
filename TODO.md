@@ -36,7 +36,7 @@ Trace of one frame (useful mental model):
 - [x] **Add BUILDING.md (S).** Done: prerequisites, MSBuild commands, output layout, smoke checklist. Prereqs (VS2022 "Desktop development with C++", x86 toolchain, git recursion), exact build commands, output layout `sakura\sakura\{sakura.dll,sakura.exe,assets,configs,scripts}`, runtime requirements (Steam CS 1.6, OpenGL renderer, injected by loader).
 - [x] **Throwaway smoke checklist (S).** Done: "Running / manual smoke test" section in `BUILDING.md`. Document how to verify a build on a real game install: inject -> `sakura.log` has init lines -> menu opens with `gui_key` -> unload cleanly returns to vanilla game.
 - [~] **Audit runtime asset expectations (M).** Progress: `examples/lua/` now ships three example scripts and `README.md`/`BUILDING.md` document the runtime layout; missing optional skin assets are already logged and skipped. Remaining: add a drop-in `resources/` template (default config file, route example) and audit any remaining optional-file paths.
-- [x] **Remove unused `xorgen-2023` submodule (S).** Done: `git rm` from `.gitmodules` and working tree; remaining `XorStr` comes from `libs/xor/xorstr.h`. No source/vcxproj references found after the "removed xor strings" commits (remaining `XorStr` comes from `libs/xor/xorstr.h`). Verify then drop from `.gitmodules`.
+- [x] **Remove unused `xorgen-2023` submodule (S).** Done: `git rm` from `.gitmodules` and working tree; the remaining `XorStr` template header was also removed in the later plain-string cleanup.
 - [x] **Check redundant `libs/lua54.lib` (S).** Done: removing it from the linker inputs still links successfully (Lua is compiled from the submodule), so the prebuilt lib was deleted. The project compiles `lua/*.c` from the submodule *and* links prebuilt `lua/libs/lua54.lib`. Confirm whether the lib is needed; prefer one source of truth (submodule or lib) to avoid version mismatch.
 
 ---
@@ -80,7 +80,7 @@ Trace of one frame (useful mental model):
 
 ### Configuration system rework
 - [ ] **Typed cvar registry (L).** Today every setting is a raw `float` (`cvar.hpp`, ~700 fields; colors are `float[4]`; menu widgets and Lua bind directly to fields). Introduce a registry with name, type (bool/int/float/color/keybind/enum/string), default, min/max, description, and serialization hooks. Keep legacy field access via references/aliases to limit churn.
-- [ ] **Remove `XorStr` from cvars/Lua/offsets/UI (L).** Encoded string literals make grep/debug/tests impossible and already produced fake matches (`speedhack`, `jump_bug`). Follow through on the "removed xor strings" direction; keep an optional single obfuscation utility if still desired, but not inline per-literal blobs. Massive diff (`cvar.cpp` alone is ~142KB) — do in scripted passes with config round-trip checks.
+- [x] **Remove `XorStr` from cvars/Lua/offsets/UI (L).** Done: decoded all 2,757 `XorStr` expressions across 20 files into plain string literals byte-for-byte, removed `sakura/libs/xor/xorstr.h` and its include/project/filter references. Config-related strings (`.ini`, `\configs\`, `\assets\`, `config.sakura`, `default.ini`, keys/log text) keep identical runtime values, `/W4` compiles cleanly, and all 48 tests pass.
 - [ ] **Single source of truth for defaults & UI metadata (M).** Defaults live in `cvar.cpp` `init()`, labels/menu layout in `menu_*_tab.cpp`, config keys generated from obfuscated names. Derive labels/tooltips from registry where practical to reduce drift.
 
 ### Offsets & game-version support

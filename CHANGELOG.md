@@ -21,6 +21,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
 - Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.
 - Rewrote `README.md` as a player/developer guide with a documentation index; updated `BUILDING.md` with runtime layout and smoke-test steps.
+- Removed all `XorStr` string obfuscation: 2,757 encoded literal expressions across 20 source files were decoded byte-for-byte into plain string literals, and `sakura/libs/xor/xorstr.h` plus its include project/filter entries were deleted. Config paths, cvar/menu strings and Lua/offset messages are now grep-visible with identical runtime values.
 
 ### Fixed
 

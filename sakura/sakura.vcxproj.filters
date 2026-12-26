@@ -77,9 +77,6 @@
     <Filter Include="libs\luabridge">
       <UniqueIdentifier>{9a8ce299-1be4-4f66-b278-81786a736149}</UniqueIdentifier>
     </Filter>
-    <Filter Include="libs\xor">
-      <UniqueIdentifier>{e2109d56-1b95-48ff-9c4d-eab4c5ab5821}</UniqueIdentifier>
-    </Filter>
     <Filter Include="source\vectors">
       <UniqueIdentifier>{0516198c-5d36-4ad4-a6af-b5c94c8b8c16}</UniqueIdentifier>
     </Filter>
@@ -734,9 +731,6 @@
     </ClInclude>
     <ClInclude Include="source\helpers\stringfinder.h">
       <Filter>source\helpers</Filter>
-    </ClInclude>
-    <ClInclude Include="libs\xor\xorstr.h">
-      <Filter>libs\xor</Filter>
     </ClInclude>
     <ClInclude Include="source\player.h">
       <Filter>source</Filter>

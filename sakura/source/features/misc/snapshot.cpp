@@ -36,7 +36,7 @@ void Sakura::ScreenShot::Run()
 			Type = -1;
 
 			if (cvar.antiss_minmodels)
-				g_Engine.pfnClientCmd(/*cl_minmodels 1*/XorStr<0x7A, 15, 0x2DCA9D68>("\x19\x17\x23\x10\x17\x11\xED\xEE\xE6\xE6\xE8\xF6\xA6\xB6" + 0x2DCA9D68).s);
+				g_Engine.pfnClientCmd(/*cl_minmodels 1*/"cl_minmodels 1");
 		}
 		return;
 	}
@@ -53,7 +53,7 @@ void Sakura::ScreenShot::Run()
 		CanMakeScreen = true;
 
 		if (cvar.antiss_minmodels)
-			g_Engine.pfnClientCmd(/*cl_minmodels 1*/XorStr<0x7A, 15, 0x2DCA9D68>("\x19\x17\x23\x10\x17\x11\xED\xEE\xE6\xE6\xE8\xF6\xA6\xB6" + 0x2DCA9D68).s);
+			g_Engine.pfnClientCmd(/*cl_minmodels 1*/"cl_minmodels 1");
 	}
 
 	if (CanMakeScreen)
@@ -84,7 +84,7 @@ void Sakura::ScreenShot::Snapshot()
 	SkippedFrames = 0;
 
 	if (cvar.antiss_minmodels)
-		g_Engine.pfnClientCmd(/*cl_minmodels 0*/XorStr<0x08, 15, 0x91D8EC5B>("\x6B\x65\x55\x66\x65\x63\x63\x60\x74\x74\x7E\x60\x34\x25" + 0x91D8EC5B).s);
+		g_Engine.pfnClientCmd(/*cl_minmodels 0*/"cl_minmodels 0");
 }
 
 void Sakura::ScreenShot::Screenshot()
@@ -101,5 +101,5 @@ void Sakura::ScreenShot::Screenshot()
 	SkippedFrames = 0;
 
 	if (cvar.antiss_minmodels)
-		g_Engine.pfnClientCmd(/*cl_minmodels 0*/XorStr<0x23, 15, 0xCC4C351C>("\x40\x48\x7A\x4B\x4E\x46\x44\x45\x4F\x49\x41\x5D\x0F\x00" + 0xCC4C351C).s);
+		g_Engine.pfnClientCmd(/*cl_minmodels 0*/"cl_minmodels 0");
 }

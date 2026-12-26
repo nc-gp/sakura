@@ -102,7 +102,6 @@ namespace Sakura
 #include "helpers/hooks.h"
 #include "helpers/anim.h"
 #include "other/smth/keydefs.h"
-#include "../libs/xor/xorstr.h"
 
 #pragma warning(push)
 #pragma warning(disable: 26495)

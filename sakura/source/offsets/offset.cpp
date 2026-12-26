@@ -743,7 +743,7 @@ DWORD AutoOffset::FindNetchanTransmit()
 //		"xx????x????xxxx????", ClBase, ClEnd, 0);
 //
 //	if (FarProc(Address, ClBase, ClEnd))
-//		Error(/*Couldn't find %s.*/XorStr<0x1B, 18, 0xAB2D5E11>("\x58\x73\x68\x72\x7B\x4E\x06\x56\x03\x42\x4C\x48\x43\x08\x0C\x59\x05" + 0xAB2D5E11).s, __FUNCTION__);
+//		Error(/*Couldn't find %s.*/"Couldn't find %s.", __FUNCTION__);
 //
 //	return Address;
 //}

@@ -181,23 +181,23 @@ void Sakura::Menu::HudKeyBind(float& key, const char* keyname, ImVec2 size, bool
 
 	if (key == -1)
 	{
-		sprintf(buttonText, /*No key*/XorStr<0xEE, 7, 0x92F31899>("\xA0\x80\xD0\x9A\x97\x8A" + 0x92F31899).s);
+		sprintf(buttonText, /*No key*/"No key");
 		buttonColor = ImVec4(1.0f, 0.3f, 0.3f, 1.0f);
 	}
 	else if (key == -2)
 	{
-		sprintf(buttonText, /*Press key*/XorStr<0xE7, 10, 0x8231A863>("\xB7\x9A\x8C\x99\x98\xCC\x86\x8B\x96" + 0x8231A863).s);
+		sprintf(buttonText, /*Press key*/"Press key");
 		buttonColor = ImVec4(1.0f, 1.0f, 0.3f, 1.0f);
 	}
 	else
 	{
-		sprintf(buttonText, /*%s*/XorStr<0xB6, 3, 0x1E897BEB>("\x93\xC4" + 0x1E897BEB).s, KeyEventChar(key));
+		sprintf(buttonText, /*%s*/"%s", KeyEventChar(key));
 		buttonColor = ImVec4(0.3f, 1.0f, 0.3f, 1.0f);
 	}
 
 	ImGui::Text(keyname);
 	ImGui::PushStyleColor(ImGuiCol_Text, buttonColor);
-	sprintf(str, /*[%s]##%s*/XorStr<0x40, 9, 0xC020EFB0>("\x1B\x64\x31\x1E\x67\x66\x63\x34" + 0xC020EFB0).s, buttonText, keyname);
+	sprintf(str, /*[%s]##%s*/"[%s]##%s", buttonText, keyname);
 
 	if (old)
 	{
@@ -243,18 +243,18 @@ void Sakura::Menu::HudMenuBind(float& key)
 	
 	if (key == -1)
 	{
-		ImGui::Text(/*Menu Key*/XorStr<0x56, 9, 0x2215152F>("\x1B\x32\x36\x2C\x7A\x10\x39\x24" + 0x2215152F).s);
+		ImGui::Text(/*Menu Key*/"Menu Key");
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 0.3f, 1.0f));
-		if(ImGui::Button(/*[Press key]*/XorStr<0xF2, 12, 0x42CD80D7>("\xA9\xA3\x86\x90\x85\x84\xD8\x92\x9F\x82\xA1" + 0x42CD80D7).s, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
+		if(ImGui::Button(/*[Press key]*/"[Press key]", ImVec2(ImGui::GetWindowSize().x - 6, 0)))
 			clicked = true;
 		ImGui::PopStyleColor();
 	}
 	else
 	{
-		ImGui::Text(/*Menu Key*/XorStr<0xE3, 9, 0x08372CD0>("\xAE\x81\x8B\x93\xC7\xA3\x8C\x93" + 0x08372CD0).s);
+		ImGui::Text(/*Menu Key*/"Menu Key");
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.4f, 1.0f, 0.4f, 1.0f));
 		char str[256];
-		sprintf(str, /*[%s]*/XorStr<0x4A, 5, 0x7D8BC00E>("\x11\x6E\x3F\x10" + 0x7D8BC00E).s, KeyEventChar(key));
+		sprintf(str, /*[%s]*/"[%s]", KeyEventChar(key));
 		if (ImGui::Button(str, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
 			clicked = true;
 		ImGui::PopStyleColor();
@@ -334,27 +334,27 @@ static std::vector<std::string> PageLabels(int section)
 	switch (section)
 	{
 	case 0:
-		v.push_back(/*Aimbot*/XorStr<0x47, 7, 0x68C0C7BA>("\x06\x21\x24\x28\x24\x38" + 0x68C0C7BA).s);
-		v.push_back(/*Anti Aim*/XorStr<0x77, 9, 0xC9FE72E0>("\x36\x16\x0D\x13\x5B\x3D\x14\x13" + 0xC9FE72E0).s);
-		v.push_back(/*Fake Lag*/XorStr<0x2C,9,0xDCD958A0>("\x6A\x4C\x45\x4A\x10\x7D\x53\x54"+0xDCD958A0).s);
-		v.push_back(/*Speedhack*/XorStr<0x13, 10, 0x5277386C>("\x40\x64\x70\x73\x73\x70\x78\x79\x70" + 0x5277386C).s);
+		v.push_back(/*Aimbot*/"Aimbot");
+		v.push_back(/*Anti Aim*/"Anti Aim");
+		v.push_back(/*Fake Lag*/"Fake Lag");
+		v.push_back(/*Speedhack*/"Speedhack");
 		break;
 	case 1:
-		v.push_back(/*Aimbot*/XorStr<0x47, 7, 0x68C0C7BA>("\x06\x21\x24\x28\x24\x38" + 0x68C0C7BA).s);
-		v.push_back(/*Triggerbot*/XorStr<0x0F, 11, 0x26F86A38>("\x5B\x62\x78\x75\x74\x71\x67\x74\x78\x6C" + 0x26F86A38).s);
-		v.push_back(/*Perfect Silent*/XorStr<0x7D, 15, 0xEFE97515>("\x2D\x1B\x0D\xE6\xE4\xE1\xF7\xA4\xD6\xEF\xEB\xED\xE7\xFE" + 0xEFE97515).s);
-		v.push_back(/*Recoil*/XorStr<0xB3, 7, 0x2BFB339E>("\xE1\xD1\xD6\xD9\xDE\xD4" + 0x2BFB339E).s);
-		v.push_back(/*Knifebot*/XorStr<0xD0, 9, 0x4B190BD1>("\x9B\xBF\xBB\xB5\xB1\xB7\xB9\xA3" + 0x4B190BD1).s);
+		v.push_back(/*Aimbot*/"Aimbot");
+		v.push_back(/*Triggerbot*/"Triggerbot");
+		v.push_back(/*Perfect Silent*/"Perfect Silent");
+		v.push_back(/*Recoil*/"Recoil");
+		v.push_back(/*Knifebot*/"Knifebot");
 		break;
 	case 2:
-		v.push_back(/*Player*/XorStr<0x73, 7, 0x401FCABE>("\x23\x18\x14\x0F\x12\x0A" + 0x401FCABE).s);
-		v.push_back(/*Local*/XorStr<0x14, 6, 0x94C33886>("\x58\x7A\x75\x76\x74" + 0x94C33886).s);
-		v.push_back(/*World*/XorStr<0x31, 6, 0x49BAEB00>("\x66\x5D\x41\x58\x51" + 0x49BAEB00).s);
-		v.push_back(/*Radar*/XorStr<0xB1, 6, 0xB39A2D33>("\xE3\xD3\xD7\xD5\xC7" + 0xB39A2D33).s);
-		v.push_back(/*Skins*/XorStr<0x92, 6, 0x481899D7>("\xC1\xF8\xFD\xFB\xE5" + 0x481899D7).s);
-		v.push_back(/*Removals*/XorStr<0xA8, 9, 0x05010633>("\xFA\xCC\xC7\xC4\xDA\xCC\xC2\xDC" + 0x05010633).s);
-		v.push_back(/*Sound*/XorStr<0xB7, 6, 0xB37B6E61>("\xE4\xD7\xCC\xD4\xDF" + 0xB37B6E61).s);
-		v.push_back(/*Menu*/XorStr<0x3A, 5, 0xAAEE34F2>("\x77\x5E\x52\x48" + 0xAAEE34F2).s);
+		v.push_back(/*Player*/"Player");
+		v.push_back(/*Local*/"Local");
+		v.push_back(/*World*/"World");
+		v.push_back(/*Radar*/"Radar");
+		v.push_back(/*Skins*/"Skins");
+		v.push_back(/*Removals*/"Removals");
+		v.push_back(/*Sound*/"Sound");
+		v.push_back(/*Menu*/"Menu");
 		break;
 	case 3:
 		v.push_back("Movement");
@@ -366,12 +366,12 @@ static std::vector<std::string> PageLabels(int section)
 		v.push_back("Config");
 		break;
 	case 4:
-		v.push_back(/*Player*/XorStr<0x73, 7, 0x401FCABE>("\x23\x18\x14\x0F\x12\x0A" + 0x401FCABE).s);
-		v.push_back(/*Local*/XorStr<0x14, 6, 0x94C33886>("\x58\x7A\x75\x76\x74" + 0x94C33886).s);
-		v.push_back(/*World*/XorStr<0x31, 6, 0x49BAEB00>("\x66\x5D\x41\x58\x51" + 0x49BAEB00).s);
-		v.push_back(/*Route*/XorStr<0xDC, 6, 0x779C08FC>("\x8E\xB2\xAB\xAB\x85" + 0x779C08FC).s);
-		v.push_back(/*Notification*/XorStr<0x24, 13, 0x575A7563>("\x6A\x4A\x52\x4E\x4E\x40\x49\x4A\x58\x44\x41\x41" + 0x575A7563).s);
-		v.push_back(/*Menu*/XorStr<0x3A, 5, 0xAAEE34F2>("\x77\x5E\x52\x48" + 0xAAEE34F2).s);
+		v.push_back(/*Player*/"Player");
+		v.push_back(/*Local*/"Local");
+		v.push_back(/*World*/"World");
+		v.push_back(/*Route*/"Route");
+		v.push_back(/*Notification*/"Notification");
+		v.push_back(/*Menu*/"Menu");
 		break;
 	}
 	return v;
@@ -380,18 +380,18 @@ static std::vector<std::string> PageLabels(int section)
 static std::vector<std::string> LegacyMiscLabels()
 {
 	std::vector<std::string> v;
-		v.push_back(/*HNS*/XorStr<0xAE, 4, 0xD61C59C6>("\xE6\xE1\xE3" + 0xD61C59C6).s);
-		v.push_back(/*Keybindings*/XorStr<0xDB, 12, 0x9DC793B5>("\x90\xB9\xA4\xBC\xB6\x8E\x85\x8B\x8D\x83\x96" + 0x9DC793B5).s);
-		v.push_back(/*Player List*/XorStr<0x7D, 12, 0x9BE9C82C>("\x2D\x12\x1E\xF9\xE4\xF0\xA3\xC8\xEC\xF5\xF3" + 0x9BE9C82C).s);
-		v.push_back(/*Backtrack*/XorStr<0x4F, 10, 0x184CC124>("\x0D\x31\x32\x39\x27\x26\x34\x35\x3C" + 0x184CC124).s);
-		v.push_back(/*Anti AFK*/XorStr<0x9D, 9, 0x24E0E5B1>("\xDC\xF0\xEB\xC9\x81\xE3\xE5\xEF" + 0x24E0E5B1).s);
-		v.push_back(/*SID Changer*/XorStr<0x5A, 12, 0x6783DE5A>("\x09\x12\x18\x7D\x1D\x37\x01\x0F\x05\x06\x16" + 0x6783DE5A).s);
-		v.push_back(/*Route*/XorStr<0xDC, 6, 0x779C08FC>("\x8E\xB2\xAB\xAB\x85" + 0x779C08FC).s);
-		v.push_back(/*Notifications*/XorStr<0x83, 14, 0x55ED0DA5>("\xCD\xEB\xF1\xEF\xE1\xE1\xEA\xEB\xFF\xE5\xE2\xE0\xFC" + 0x55ED0DA5).s);
-		v.push_back(/*Name Stealer*/XorStr<0x6F, 13, 0x654059D0>("\x21\x11\x1C\x17\x53\x27\x01\x13\x16\x14\x1C\x08" + 0x654059D0).s);
-		v.push_back(/*Chat spammer*/XorStr<0x4E, 13, 0xA7689533>("\x0D\x27\x31\x25\x72\x20\x24\x34\x3B\x3A\x3D\x2B" + 0xA7689533).s);
-		v.push_back(/*Config*/XorStr<0xF0, 7, 0x5A2FD6CC>("\xB3\x9E\x9C\x95\x9D\x92" + 0x5A2FD6CC).s);
-		v.push_back(/*Info*/XorStr<0x81, 5, 0xC7F5B620>("\xC8\xEC\xE5\xEB" + 0xC7F5B620).s);
+		v.push_back(/*HNS*/"HNS");
+		v.push_back(/*Keybindings*/"Keybindings");
+		v.push_back(/*Player List*/"Player List");
+		v.push_back(/*Backtrack*/"Backtrack");
+		v.push_back(/*Anti AFK*/"Anti AFK");
+		v.push_back(/*SID Changer*/"SID Changer");
+		v.push_back(/*Route*/"Route");
+		v.push_back(/*Notifications*/"Notifications");
+		v.push_back(/*Name Stealer*/"Name Stealer");
+		v.push_back(/*Chat spammer*/"Chat spammer");
+		v.push_back(/*Config*/"Config");
+		v.push_back(/*Info*/"Info");
 	return v;
 }
 
@@ -400,60 +400,60 @@ static std::vector<std::string> SubTabLabelsFor(int section, int page)
 	std::vector<std::string> v;
 	if (section == 2 && page == 0)
 	{
-		v.push_back(XorStr<0x20, 4, 0xE1D06C51>("\x65\x52\x52" + 0xE1D06C51).s);
-		v.push_back(XorStr<0x60, 10, 0xFD00C6EC>("\x33\x0E\x17\x0D\x00\x45\x03\x14\x18" + 0xFD00C6EC).s);
-		v.push_back(XorStr<0x39, 6, 0x82488EAF>("\x7A\x52\x5A\x51\x4E" + 0x82488EAF).s);
-		v.push_back(XorStr<0x11, 5, 0x06588C88>("\x56\x7E\x7C\x63" + 0x06588C88).s);
-		v.push_back(XorStr<0x72, 6, 0xC06F61A6>("\x3E\x1A\x13\x1D\x02" + 0xC06F61A6).s);
-		v.push_back(XorStr<0x2B, 10, 0x0C7E5E0E>("\x6F\x49\x4C\x5A\x47\x5D\x50\x40\x58" + 0x0C7E5E0E).s);
+		v.push_back("Esp");
+		v.push_back("Sound esp");
+		v.push_back("Chams");
+		v.push_back("Glow");
+		v.push_back("Light");
+		v.push_back("Deathmark");
 		return v;
 	}
 	if (section == 2 && page == 1)
 	{
-		v.push_back(XorStr<0x4E, 10, 0x73B93AE3>("\x0D\x27\x31\x23\x33\x30\x20\x30\x24" + 0x73B93AE3).s);
-		v.push_back(XorStr<0xCC, 14, 0x387B8359>("\x9E\xA8\xAF\xA3\xF0\xA1\xBD\xA0\xBD\xA1\xBF\xB8\xB6" + 0x387B8359).s);
-		v.push_back(XorStr<0x91, 7, 0xCF875AB7>("\xC6\xF7\xF2\xE4\xFA\xF8" + 0xCF875AB7).s);
-		v.push_back(XorStr<0xA0, 13, 0x43B5029A>("\xE2\xD4\xCE\xCF\xC1\xD1\x86\xD3\xDA\xC8\xC9\xCE" + 0x43B5029A).s);
-		v.push_back(XorStr<0x98, 19, 0xC455DF48>("\xDF\xEB\xFF\xF5\xFD\xF9\xFB\xBF\xD4\xD3\xC3\xC9\xC1\xC6\xD2\xC8\xDA\xD0" + 0xC455DF48).s);
-		v.push_back(XorStr<0x0B, 16, 0x476270C1>("\x4A\x62\x79\x67\x2F\x63\x72\x60\x76\x71\x7B\x65\x7F\x77\x6D" + 0x476270C1).s);
-		v.push_back(XorStr<0x7A, 10, 0xFC236000>("\x3B\x1F\x18\x14\x0A\x16\xEF\xEF\xF1" + 0xFC236000).s);
+		v.push_back("Character");
+		v.push_back("Real position");
+		v.push_back("Weapon");
+		v.push_back("Bullet trace");
+		v.push_back("Grenade trajectory");
+		v.push_back("Anti screenshot");
+		v.push_back("Additions");
 		return v;
 	}
 	if (section == 2 && page == 2)
 	{
-		v.push_back(XorStr<0x47, 4, 0x0066CF65>("\x02\x3B\x39" + 0x0066CF65).s);
-		v.push_back(XorStr<0x0D, 6, 0x6B189047>("\x41\x67\x68\x78\x65" + 0x6B189047).s);
-		v.push_back(XorStr<0xA4, 6, 0xE5D538EF>("\xE7\xCD\xC7\xCA\xDB" + 0xE5D538EF).s);
-		v.push_back(XorStr<0xE2, 4, 0x2CF9E085>("\xAF\x82\x94" + 0x2CF9E085).s);
+		v.push_back("Esp");
+		v.push_back("Light");
+		v.push_back("Chams");
+		v.push_back("Map");
 		return v;
 	}
 	if (section == 4 && page == 0)
 	{
-		v.push_back(XorStr<0x20, 4, 0xE1D06C51>("\x65\x52\x52" + 0xE1D06C51).s);
-		v.push_back(XorStr<0x60, 10, 0xFD00C6EC>("\x33\x0E\x17\x0D\x00\x45\x03\x14\x18" + 0xFD00C6EC).s);
-		v.push_back(XorStr<0x39, 6, 0x82488EAF>("\x7A\x52\x5A\x51\x4E" + 0x82488EAF).s);
-		v.push_back(XorStr<0x11, 5, 0x06588C88>("\x56\x7E\x7C\x63" + 0x06588C88).s);
-		v.push_back(XorStr<0x72, 6, 0xC06F61A6>("\x3E\x1A\x13\x1D\x02" + 0xC06F61A6).s);
-		v.push_back(XorStr<0x2B, 10, 0x0C7E5E0E>("\x6F\x49\x4C\x5A\x47\x5D\x50\x40\x58" + 0x0C7E5E0E).s);
-		v.push_back(XorStr<0xCC, 10, 0x2F788681>("\x8E\xAC\xAD\xA4\xA4\xA3\xB3\xB0\xBF" + 0x2F788681).s);
+		v.push_back("Esp");
+		v.push_back("Sound esp");
+		v.push_back("Chams");
+		v.push_back("Glow");
+		v.push_back("Light");
+		v.push_back("Deathmark");
+		v.push_back("Backtrack");
 		return v;
 	}
 	if (section == 4 && page == 1)
 	{
-		v.push_back(XorStr<0x4E, 10, 0x73B93AE3>("\x0D\x27\x31\x23\x33\x30\x20\x30\x24" + 0x73B93AE3).s);
-		v.push_back(XorStr<0xCC, 14, 0x387B8359>("\x9E\xA8\xAF\xA3\xF0\xA1\xBD\xA0\xBD\xA1\xBF\xB8\xB6" + 0x387B8359).s);
-		v.push_back(XorStr<0x91, 7, 0xCF875AB7>("\xC6\xF7\xF2\xE4\xFA\xF8" + 0xCF875AB7).s);
-		v.push_back(XorStr<0xA0, 13, 0x43B5029A>("\xE2\xD4\xCE\xCF\xC1\xD1\x86\xD3\xDA\xC8\xC9\xCE" + 0x43B5029A).s);
-		v.push_back(XorStr<0x98, 19, 0xC455DF48>("\xDF\xEB\xFF\xF5\xFD\xF9\xFB\xBF\xD4\xD3\xC3\xC9\xC1\xC6\xD2\xC8\xDA\xD0" + 0xC455DF48).s);
-		v.push_back(XorStr<0x7A, 10, 0xFC236000>("\x3B\x1F\x18\x14\x0A\x16\xEF\xEF\xF1" + 0xFC236000).s);
+		v.push_back("Character");
+		v.push_back("Real position");
+		v.push_back("Weapon");
+		v.push_back("Bullet trace");
+		v.push_back("Grenade trajectory");
+		v.push_back("Additions");
 		return v;
 	}
 	if (section == 4 && page == 2)
 	{
-		v.push_back(XorStr<0x47, 4, 0x0066CF65>("\x02\x3B\x39" + 0x0066CF65).s);
-		v.push_back(XorStr<0x0D, 6, 0x6B189047>("\x41\x67\x68\x78\x65" + 0x6B189047).s);
-		v.push_back(XorStr<0xA4, 6, 0xE5D538EF>("\xE7\xCD\xC7\xCA\xDB" + 0xE5D538EF).s);
-		v.push_back(XorStr<0xE2, 4, 0x2CF9E085>("\xAF\x82\x94" + 0x2CF9E085).s);
+		v.push_back("Esp");
+		v.push_back("Light");
+		v.push_back("Chams");
+		v.push_back("Map");
 		return v;
 	}
 	return v;
@@ -461,7 +461,7 @@ static std::vector<std::string> SubTabLabelsFor(int section, int page)
 
 static std::vector<std::string> WeaponGroupLabels()
 {
-	return { /*Pistols*/XorStr<0xD1, 8, 0x2478CA3A>("\x81\xBB\xA0\xA0\xBA\xBA\xA4" + 0x2478CA3A).s, /*Snipers*/XorStr<0x9D, 8, 0x88A36CA2>("\xCE\xF0\xF6\xD0\xC4\xD0\xD0" + 0x88A36CA2).s, /*Rifles*/XorStr<0x82, 7, 0x1BD311A6>("\xD0\xEA\xE2\xE9\xE3\xF4" + 0x1BD311A6).s, /*Shotguns*/XorStr<0xE5, 9, 0x98726950>("\xB6\x8E\x88\x9C\x8E\x9F\x85\x9F" + 0x98726950).s, /*Machine guns*/XorStr<0x28, 13, 0xEBD54C47>("\x65\x48\x49\x43\x45\x43\x4B\x0F\x57\x44\x5C\x40" + 0xEBD54C47).s, /*Submachine guns*/XorStr<0x10, 16, 0xBEB79C29>("\x43\x64\x70\x7E\x75\x76\x7E\x7E\x76\x7C\x3A\x7C\x69\x73\x6D" + 0xBEB79C29).s };
+	return { /*Pistols*/"Pistols", /*Snipers*/"Snipers", /*Rifles*/"Rifles", /*Shotguns*/"Shotguns", /*Machine guns*/"Machine guns", /*Submachine guns*/"Submachine guns" };
 }
 
 static std::vector<std::string> WeaponLabels(int group)
@@ -470,40 +470,40 @@ static std::vector<std::string> WeaponLabels(int group)
 	switch (group)
 	{
 	case 0:
-		v.push_back(/*Glock-18*/XorStr<0x17, 9, 0x3E402049>("\x50\x74\x76\x79\x70\x31\x2C\x26" + 0x3E402049).s);
-		v.push_back(/*P-228*/XorStr<0x9C, 6, 0x3D582574>("\xCC\xB0\xAC\xAD\x98" + 0x3D582574).s);
-		v.push_back(/*Desert deagle*/XorStr<0x1B, 14, 0xD5566809>("\x5F\x79\x6E\x7B\x6D\x54\x01\x46\x46\x45\x42\x4A\x42" + 0xD5566809).s);
-		v.push_back(/*Dual berettas*/XorStr<0x59, 14, 0x50365BA0>("\x1D\x2F\x3A\x30\x7D\x3C\x3A\x12\x04\x16\x17\x05\x16" + 0x50365BA0).s);
-		v.push_back(/*Five-seven*/XorStr<0xDB, 11, 0xF64421C8>("\x9D\xB5\xAB\xBB\xF2\x93\x84\x94\x86\x8A" + 0xF64421C8).s);
-		v.push_back(/*Usp*/XorStr<0x16, 4, 0xEBCFCC42>("\x43\x64\x68" + 0xEBCFCC42).s);
+		v.push_back(/*Glock-18*/"Glock-18");
+		v.push_back(/*P-228*/"P-228");
+		v.push_back(/*Desert deagle*/"Desert deagle");
+		v.push_back(/*Dual berettas*/"Dual berettas");
+		v.push_back(/*Five-seven*/"Five-seven");
+		v.push_back(/*Usp*/"Usp");
 		break;
 	case 1:
-		v.push_back(/*AWP*/XorStr<0xB4, 4, 0xB1983D22>("\xF5\xE2\xE6" + 0xB1983D22).s);
-		v.push_back(/*Scout*/XorStr<0xCC, 6, 0xBAECF2E6>("\x9F\xAE\xA1\xBA\xA4" + 0xBAECF2E6).s);
-		v.push_back(/*G3SG1*/XorStr<0x34, 6, 0xA2E62F6B>("\x73\x06\x65\x70\x09" + 0xA2E62F6B).s);
-		v.push_back(/*SG550*/XorStr<0x7B, 6, 0xA20BE07A>("\x28\x3B\x48\x4B\x4F" + 0xA20BE07A).s);
+		v.push_back(/*AWP*/"AWP");
+		v.push_back(/*Scout*/"Scout");
+		v.push_back(/*G3SG1*/"G3SG1");
+		v.push_back(/*SG550*/"SG550");
 		break;
 	case 2:
-		v.push_back(/*M4A1*/XorStr<0xCF, 5, 0x62ADDEC7>("\x82\xE4\x90\xE3" + 0x62ADDEC7).s);
-		v.push_back(/*Galil*/XorStr<0xBE, 6, 0x84F98779>("\xF9\xDE\xAC\xA8\xAE" + 0x84F98779).s);
-		v.push_back(/*Famas*/XorStr<0xB0, 6, 0x0B810601>("\xF6\xD0\xDF\xD2\xC7" + 0x0B810601).s);
-		v.push_back(/*Aug*/XorStr<0xEE, 4, 0x17695421>("\xAF\x9A\x97" + 0x17695421).s);
-		v.push_back(/*AK-47*/XorStr<0xBE, 6, 0x083D2F4B>("\xFF\xF4\xED\xF5\xF5" + 0x083D2F4B).s);
-		v.push_back(/*SG552*/XorStr<0xD6, 6, 0x6B217C62>("\x85\x90\xED\xEC\xE8" + 0x6B217C62).s);
+		v.push_back(/*M4A1*/"M4A1");
+		v.push_back(/*Galil*/"Galil");
+		v.push_back(/*Famas*/"Famas");
+		v.push_back(/*Aug*/"Aug");
+		v.push_back(/*AK-47*/"AK-47");
+		v.push_back(/*SG552*/"SG552");
 		break;
 	case 3:
-		v.push_back(/*XM1014*/XorStr<0xA9, 7, 0x9AA15A7B>("\xF1\xE7\x9A\x9C\x9C\x9A" + 0x9AA15A7B).s);
-		v.push_back(/*M3*/XorStr<0x6D, 3, 0xFCD02E83>("\x20\x5D" + 0xFCD02E83).s);
+		v.push_back(/*XM1014*/"XM1014");
+		v.push_back(/*M3*/"M3");
 		break;
 	case 4:
-		v.push_back(/*M249*/XorStr<0x4A, 5, 0xB2C14093>("\x07\x79\x78\x74" + 0xB2C14093).s);
+		v.push_back(/*M249*/"M249");
 		break;
 	case 5:
-		v.push_back(/*Tmp*/XorStr<0xFB, 4, 0xF29825C0>("\xAF\x91\x8D" + 0xF29825C0).s);
-		v.push_back(/*P90*/XorStr<0x50, 4, 0xCFBC0891>("\x00\x68\x62" + 0xCFBC0891).s);
-		v.push_back(/*Mp5*/XorStr<0xEC, 4, 0xB8B980A2>("\xA1\x9D\xDB" + 0xB8B980A2).s);
-		v.push_back(/*Mac10*/XorStr<0xF1, 6, 0xA84884ED>("\xBC\x93\x90\xC5\xC5" + 0xA84884ED).s);
-		v.push_back(/*Ump45*/XorStr<0x60, 6, 0xC92D2960>("\x35\x0C\x12\x57\x51" + 0xC92D2960).s);
+		v.push_back(/*Tmp*/"Tmp");
+		v.push_back(/*P90*/"P90");
+		v.push_back(/*Mp5*/"Mp5");
+		v.push_back(/*Mac10*/"Mac10");
+		v.push_back(/*Ump45*/"Ump45");
 		break;
 	}
 	return v;
@@ -2243,7 +2243,7 @@ void DrawMenuWindow()
 	ImGui::SetNextWindowPos({ 0, 0 });
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, cvar.visual_menu_bg_opacity + alpha - 0.77f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0);
-	ImGui::Begin(/*##bgmenu*/XorStr<0xBF, 9, 0x59E6729E>("\x9C\xE3\xA3\xA5\xAE\xA1\xAB\xB3" + 0x59E6729E).s, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
+	ImGui::Begin(/*##bgmenu*/"##bgmenu", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
 	{
 		if (cvar.visual_menu_raining)
 		{
@@ -2390,7 +2390,7 @@ void DrawMenuWindow()
 		ImGui::SetNextWindowPos(ImVec2(40, 20), ImGuiCond_Once);
 		ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
 		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);
-		ImGui::Begin(/*Sakura - Lua Scripts*/XorStr<0xBB, 21, 0x73438C7B>("\xE8\xDD\xD6\xCB\xCD\xA1\xE1\xEF\xE3\x88\xB0\xA7\xE7\x9B\xAA\xB8\xA2\xBC\xB9\xBD" + 0x73438C7B).s, nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+		ImGui::Begin(/*Sakura - Lua Scripts*/"Sakura - Lua Scripts", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 		
 		const char** items = new const char* [Sakura::Lua::scripts.size()];
 		for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
@@ -2404,11 +2404,11 @@ void DrawMenuWindow()
 			items[i] = copy;
 		}
 		
-		ImGui::BeginChild(/*##scchoose*/XorStr<0x13, 11, 0x5FFD6DC6>("\x30\x37\x66\x75\x74\x70\x76\x75\x68\x79" + 0x5FFD6DC6).s, ImVec2(145, 250), false, ImGuiWindowFlags_AlwaysAutoResize);
-		ImGui::ListBox(/*##sclist*/XorStr<0xA7, 9, 0x420FACF5>("\x84\x8B\xDA\xC9\xC7\xC5\xDE\xDA" + 0x420FACF5).s, &selectedScriptIndex, items, Sakura::Lua::scripts.size(), -1);
+		ImGui::BeginChild(/*##scchoose*/"##scchoose", ImVec2(145, 250), false, ImGuiWindowFlags_AlwaysAutoResize);
+		ImGui::ListBox(/*##sclist*/"##sclist", &selectedScriptIndex, items, Sakura::Lua::scripts.size(), -1);
 		ImGui::EndChild();
 		ImGui::SameLine();
-		ImGui::BeginChild(/*##sccmenu*/XorStr<0xC1, 10, 0x8A08E65C>("\xE2\xE1\xB0\xA7\xA6\xAB\xA2\xA6\xBC" + 0x8A08E65C).s, ImVec2(400, 250), true, ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_HorizontalScrollbar);
+		ImGui::BeginChild(/*##sccmenu*/"##sccmenu", ImVec2(400, 250), true, ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_HorizontalScrollbar);
 		// Render the selected script
 		if (selectedScriptIndex >= 0 && selectedScriptIndex < (int)Sakura::Lua::scripts.size())
 			Sakura::Lua::DispatchScript(Sakura::Lua::scripts[selectedScriptIndex], Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_MENU);
