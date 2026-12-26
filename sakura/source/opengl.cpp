@@ -169,7 +169,7 @@ namespace
 				if (!IsWithinHwModule(cursor, 20) || !ParseStoreImm32(cursor, slotB, copyReg))
 					continue;
 
-				if (loadedSlot != slotA || loadReg != storeReg || copyReg != loadReg || slotA == slotB)
+				if (loadedSlot != slotA || copyReg != loadReg || slotA == slotB)
 					continue;
 				if (!IsWithinHwModule(slotA, sizeof(PVOID)) || !IsWithinHwModule(slotB, sizeof(PVOID)))
 					continue;
