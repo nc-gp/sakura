@@ -33,6 +33,12 @@ void Sakura::Lua::Hooks::RegisterCallBack(UINT type, luabridge::LuaRef f)
 	if (type < 0 || type >= SAKURA_CALLBACK_ALL_CALLBACKS)
 		return;
 
+	if (currentScriptIndex < 0 || currentScriptIndex >= (int)Sakura::Lua::scripts.size())
+	{
+		Sakura::Log::File("Lua Hooks.Register ignored: no active script context");
+		return;
+	}
+
 	Sakura::Lua::scripts[currentScriptIndex].RegisterCallback(type, f);
 }
 
@@ -607,36 +613,59 @@ void Sakura::Lua::LuaScripts::SaveSettings()
 		file << key << '=' << value << '\n';
 }
 
+static Sakura::Lua::LuaScripts* CurrentScript()
+{
+	if (Sakura::Lua::currentScriptIndex < 0 || Sakura::Lua::currentScriptIndex >= (int)Sakura::Lua::scripts.size())
+		return nullptr;
+
+	return &Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex];
+}
+
 static std::map<std::string, float>& CurrentScriptSettings()
 {
 	static std::map<std::string, float> fallback;
 
-	if (Sakura::Lua::currentScriptIndex < 0 || Sakura::Lua::currentScriptIndex >= (int)Sakura::Lua::scripts.size())
-		return fallback;
+	Sakura::Lua::LuaScripts* script = CurrentScript();
+	return script ? script->GetSettings() : fallback;
+}
 
-	return Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].GetSettings();
+static bool SaveSettingValue(const char* name, const float value)
+{
+	if (!name || !*name)
+		return false;
+
+	Sakura::Lua::LuaScripts* script = CurrentScript();
+	if (!script)
+	{
+		Sakura::Log::File("Settings.Save ignored: no active script context for '%s'", name);
+		return false;
+	}
+
+	script->GetSettings()[name] = value;
+	script->SaveSettings();
+	return true;
 }
 
 void Sakura::Lua::Settings::SaveInt(const char* name, int value)
 {
-	CurrentScriptSettings()[name] = (float)value;
-	Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].SaveSettings();
+	SaveSettingValue(name, (float)value);
 }
 
 void Sakura::Lua::Settings::SaveFloat(const char* name, float value)
 {
-	CurrentScriptSettings()[name] = value;
-	Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].SaveSettings();
+	SaveSettingValue(name, value);
 }
 
 void Sakura::Lua::Settings::SaveBool(const char* name, bool value)
 {
-	CurrentScriptSettings()[name] = value ? 1.0f : 0.0f;
-	Sakura::Lua::scripts[Sakura::Lua::currentScriptIndex].SaveSettings();
+	SaveSettingValue(name, value ? 1.0f : 0.0f);
 }
 
 int Sakura::Lua::Settings::LoadInt(const char* name, const int value)
 {
+	if (!name || !*name)
+		return value;
+
 	auto& settings = CurrentScriptSettings();
 	auto it = settings.find(name);
 	return it == settings.end() ? value : (int)it->second;
@@ -644,6 +673,9 @@ int Sakura::Lua::Settings::LoadInt(const char* name, const int value)
 
 float Sakura::Lua::Settings::LoadFloat(const char* name, const float value)
 {
+	if (!name || !*name)
+		return value;
+
 	auto& settings = CurrentScriptSettings();
 	auto it = settings.find(name);
 	return it == settings.end() ? value : it->second;
@@ -651,6 +683,9 @@ float Sakura::Lua::Settings::LoadFloat(const char* name, const float value)
 
 bool Sakura::Lua::Settings::LoadBool(const char* name, const bool value)
 {
+	if (!name || !*name)
+		return value;
+
 	auto& settings = CurrentScriptSettings();
 	auto it = settings.find(name);
 	return it == settings.end() ? value : it->second != 0.0f;
@@ -1097,19 +1132,17 @@ bool Sakura::Lua::Init(lua_State* L)
 
 void Sakura::Lua::Close()
 {
-	if (scripts.size() > 0)
+	currentScriptIndex = 0;
+	ScriptsCount = 0;
+
+	for (auto& script : scripts)
 	{
-		currentScriptIndex = 0;
-		ScriptsCount = 0;
-
-		for (auto& script : scripts)
-		{
-			script.RemoveAllCallbacks();
+		script.RemoveAllCallbacks();
+		if (script.GetState())
 			lua_close(script.GetState());
-		}
-
-		scripts.clear();
 	}
+
+	scripts.clear();
 }
 
 void Sakura::Lua::Reload()
@@ -1152,18 +1185,25 @@ void Sakura::Lua::Reload()
 		}
 
 		LuaScripts script(L, p.path().filename().string());
-		scripts.push_back(script);
-		script.LoadSettings();
+		scripts.push_back(std::move(script));
+		LuaScripts& loadedScript = scripts.back();
+		loadedScript.LoadSettings();
+
+		// Settings.* and Hooks.Register map through the active script index while
+		// the script's top-level chunk executes.
+		currentScriptIndex = (int)scripts.size() - 1;
 
 		if (lua_pcall(L, 0, 0, 0) != LUA_OK)
 		{
 			const char* error_msg = lua_tostring(L, -1);
 			Sakura::Lua::Error(/*Error running Lua script: %s*/XorStr<0xE6, 29, 0x45A06148>("\xA3\x95\x9A\x86\x98\xCB\x9E\x98\x80\x81\x99\x9F\x95\xD3\xB8\x80\x97\xD7\x8B\x9A\x88\x92\x8C\x89\xC4\xDF\x25\x72" + 0x45A06148).s, error_msg);
+			loadedScript.RemoveAllCallbacks();
 			lua_close(L);
+			scripts.pop_back();
+			currentScriptIndex = scripts.empty() ? 0 : (int)scripts.size() - 1;
 			continue;
 		}
 
-		currentScriptIndex++;
 		ScriptsCount++;
 
 		scriptsLoaded += /* - */XorStr<0xFA, 4, 0x8CF978D3>("\xDA\xD6\xDC" + 0x8CF978D3).s;
@@ -1175,6 +1215,8 @@ void Sakura::Lua::Reload()
 	{
 		Sakura::Log::File("Filesystem error while loading scripts: %s", e.what());
 	}
+
+	currentScriptIndex = 0;
 
 	Sakura::Log::File(/*%s (%d): \n%s*/XorStr<0x74, 13, 0xF313DFA4>("\x51\x06\x56\x5F\x5D\x1D\x53\x41\x5C\x77\x5B\x0C" + 0xF313DFA4).s, ScriptsCount > 1 ? /*Loaded scripts*/XorStr<0x4D, 15, 0x7D9CE133>("\x01\x21\x2E\x34\x34\x36\x73\x27\x36\x24\x3E\x28\x2D\x29" + 0x7D9CE133).s : /*Loaded script*/XorStr<0x27, 14, 0x7EC8B322>("\x6B\x47\x48\x4E\x4E\x48\x0D\x5D\x4C\x42\x58\x42\x47" + 0x7EC8B322).s, ScriptsCount, scriptsLoaded.c_str());
 }

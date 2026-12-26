@@ -16,8 +16,8 @@
 -- in_buttons.h: IN_ATTACK = 1, IN_JUMP = 2, IN_DUCK = 4, ...
 local IN_JUMP = 2
 
--- Script settings. There is no Settings API yet (see TODO.md), so keep them
--- in Lua. Every script runs in its own lua_State, so these are per-script.
+-- Script settings. Every script runs in its own lua_State, and values
+-- persisted through Settings.* live in scripts\settings\<script>.ini.
 local cfg =
 {
     esp =
@@ -34,8 +34,10 @@ local cfg =
 }
 
 -- Persisted settings live in <sakura dir>\scripts\settings\<script>.ini
-cfg.bhop.enabled = Settings.LoadBool("bhop_enabled", cfg.bhop.enabled)
+cfg.esp.enabled = Settings.LoadBool("esp_enabled", cfg.esp.enabled)
+cfg.esp.names = Settings.LoadBool("esp_names", cfg.esp.names)
 cfg.esp.max_distance = Settings.LoadInt("esp_max_distance", cfg.esp.max_distance)
+cfg.bhop.enabled = Settings.LoadBool("bhop_enabled", cfg.bhop.enabled)
 
 local killSound = nil
 local roundDamage = 0
@@ -48,11 +50,22 @@ local function on_menu_render()
     -- (ImGui.Window would create a second floating window)
     ImGui.Text("Example script settings")
 
+    local previousEspEnabled = cfg.esp.enabled
     cfg.esp.enabled = ImGui.Checkbox("Player ESP", cfg.esp.enabled)
+
+    if cfg.esp.enabled ~= previousEspEnabled then
+        Settings.SaveBool("esp_enabled", cfg.esp.enabled)
+    end
 
     if cfg.esp.enabled then
         ImGui.SameLine()
+
+        local previousNames = cfg.esp.names
         cfg.esp.names = ImGui.Checkbox("Names", cfg.esp.names)
+
+        if cfg.esp.names ~= previousNames then
+            Settings.SaveBool("esp_names", cfg.esp.names)
+        end
 
         local previousMaxDistance = cfg.esp.max_distance
         cfg.esp.max_distance = ImGui.Slider("Max distance", cfg.esp.max_distance, 0, 8000)
