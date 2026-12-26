@@ -75,6 +75,7 @@ public:
 	float legit_trigger_team;
 	float legit_trigger_key;
 	float legit_trigger_draw_aim; 
+	float legit_trigger_hull_trace;
 
 	float legit_fastzoom;
 	float legit_key;

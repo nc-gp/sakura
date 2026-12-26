@@ -51,6 +51,7 @@ void Sakura::Menu::Tabs::Legit::Triggerbot()
 			Sakura::Menu::Widgets::Checkbox(/*Draw Aim*/XorStr<0xB7, 9, 0x25EE0CC3>("\xF3\xCA\xD8\xCD\x9B\xFD\xD4\xD3" + 0x25EE0CC3).s, &cvar.legit_trigger_draw_aim);
 			Sakura::Menu::Widgets::Checkbox(/*Only Zoom*/XorStr<0xB2, 10, 0xE50A9B5F>("\xFD\xDD\xD8\xCC\x96\xED\xD7\xD6\xD7" + 0xE50A9B5F).s, &cvar.legit_trigger_only_zoom);
 			Sakura::Menu::Widgets::Checkbox(/*Wall*/XorStr<0x3C, 5, 0xA5C02BD3>("\x6B\x5C\x52\x53" + 0xA5C02BD3).s, &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_wall);
+			Sakura::Menu::Widgets::Checkbox(/*Hull Trace (UC Style)*/"Hull Trace (UC Style)", &cvar.legit_trigger_hull_trace);
 		}
 		{
 			ImGui::PushItemWidth(-1);

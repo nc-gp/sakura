@@ -273,6 +273,7 @@ int Sakura::Aimbot::FireBullets(Vector start, Vector end, float flDistance, int 
 
 void Sakura::Aimbot::Logic(usercmd_s* cmd)
 {
+	Sakura::Triggerbot::CaptureOriginalCmd(cmd);
 	Sakura::Triggerbot::iTargetTrigger = 0;
 	Sakura::Aimbot::Legit::iTargetLegit = 0;
 	Sakura::Knifebot::iTargetKnife = 0;
