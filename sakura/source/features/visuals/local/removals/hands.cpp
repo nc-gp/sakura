@@ -79,8 +79,6 @@ void Sakura::Hands::Remove()
 		{
 			if (!strcmp(ViewModel[i].modelname, g_Local.ViewModel->model->name))
 			{
-				short* pskinref = (short*)((byte*)pStudioHeader + pStudioHeader->skinindex);
-				mstudiotexture_t* ptexture = (mstudiotexture_t*)((byte*)pStudioHeader + pStudioHeader->textureindex);
 				mstudiomodel_t* pSubModel = (mstudiomodel_t*)((byte*)pStudioHeader + pBodyPart[ViewModel[i].numbodyparts].modelindex);
 				mstudiomesh_t* pmesh = (mstudiomesh_t*)((byte*)pStudioHeader + pSubModel[ViewModel[i].nummodels].meshindex);
 

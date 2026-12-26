@@ -28,6 +28,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Offset resolution no longer shows a `MessageBox`/`ExitProcess(0)` on missing signatures.
 - Removed hidden hardcoded offsets; engine/studio layout candidates are named, validated and logged.
 - Autoroute bounds validation, missing `pmove`/leaf/loader-handle null checks, and loader snapshot handle cleanup.
+- Completed static-analysis cleanup: `/W4` and `/analyze` are clean for first-party code (0 findings), vendored sources/headers are isolated, `C26495` struct members are initialized, the legacy loader `GetVersionEx` probe is documented, and `client.h` warning suppressions were reduced from a blanket list to the tracked legacy `C4244` exception.
 
 ## Earlier rework milestones
 

@@ -1,19 +1,19 @@
 #ifndef _AUTOROUTE_
 #define _AUTOROUTE_
 
-typedef struct
+struct Route_Point
 {
 	vec3_t	origin;
-	int	index;
-} Route_Point;
+	int	index = 0;
+};
 
-typedef struct
+struct Route_Line
 {
 	Route_Point	point[300];
-	int	index;
-	int	count;
-	bool enabled;
-} Route_Line;
+	int	index = 0;
+	int	count = 0;
+	bool enabled = false;
+};
 
 typedef enum
 {
@@ -47,11 +47,11 @@ public:
 	void RecordAnyRouteStart();
 	void RecordRouteStop();
 	void FindAnyRoute(float pointdist, bool userand);
-	bool bContinueAutoRoute;
-	char filename[256], levelname[256];
-	bool Record;
-	ROUTEMODE route_mode;
-	ROUTEDIRECTION route_direction;
+	bool bContinueAutoRoute = false;
+	char filename[256] = {}, levelname[256] = {};
+	bool Record = false;
+	ROUTEMODE route_mode = ROUTE_NONE;
+	ROUTEDIRECTION route_direction = ROUTE_ASC;
 	Route_Line route_line[100];
 public:
 	AutoRoute()

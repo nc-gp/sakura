@@ -515,7 +515,7 @@ namespace Sakura
 	namespace Cvar
 	{
 		void Add(const char* name, void* data);
-		void New(const char* cvarName, float &cvar, float defaultValue = 0.0);
+		void New(const char* cvarName, float &value, float defaultValue = 0.0);
 	};
 
 	namespace File

@@ -29,7 +29,7 @@ void Vector::AngleMatrix(QAngle& Rotation, float (*matrix)[3])
 	matrix[2][2] = cr * cp;
 }
 
-void Vector::VectorRotate(Vector& In, QAngle& Rotation)
+void Vector::VectorRotate(Vector In, QAngle Rotation)
 {
 	float matRotate[3][3];
 
@@ -75,7 +75,7 @@ QAngle Vector::ToEulerAngles(Vector* PseudoUp)
 {
 	Vector Left;
 
-	float Length, Yaw, Pitch, Roll;
+	float Length = 0.0f, Yaw = 0.0f, Pitch = 0.0f, Roll = 0.0f;
 
 	Left.CrossProduct (*PseudoUp, *this);
 	

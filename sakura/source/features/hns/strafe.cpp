@@ -105,7 +105,7 @@ inline float EdgeDistance()
 	return mind;
 }
 
-void Kz(float frametime, struct usercmd_s *cmd)
+void Kz(float, struct usercmd_s *cmd)
 {
 	if (bJumped && (pmove->flags & FL_ONGROUND || pmove->movetype == MOVETYPE_FLY))
 	{

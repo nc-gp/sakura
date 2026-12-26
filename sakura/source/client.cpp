@@ -242,7 +242,7 @@ void HUD_ProcessPlayerState(entity_state_s* dst, const entity_state_s* src)
 	g_Client.HUD_ProcessPlayerState(dst, &state);
 }
 
-int HUD_GetHullBounds(int hullnum, float* mins, float* maxs)
+int HUD_GetHullBounds(int hullnum, float*, float* maxs)
 {
 	if (hullnum == 1)
 		maxs[2] = 32.0f;

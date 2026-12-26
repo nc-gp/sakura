@@ -202,7 +202,7 @@ void Sakura::Config::GetDefault()
 
 				if (!file.is_open())
 				{
-					Sakura::Log::File(/*Failed to open file: %s*/XorStr<0x18, 24, 0x2A92DA2B>("\x5E\x78\x73\x77\x79\x79\x3E\x6B\x4F\x01\x4D\x53\x41\x4B\x06\x41\x41\x45\x4F\x11\x0C\x08\x5D" + 0x2A92DA2B).s, p.path());
+					Sakura::Log::File(/*Failed to open file: %s*/XorStr<0x18, 24, 0x2A92DA2B>("\x5E\x78\x73\x77\x79\x79\x3E\x6B\x4F\x01\x4D\x53\x41\x4B\x06\x41\x41\x45\x4F\x11\x0C\x08\x5D" + 0x2A92DA2B).s, p.path().string().c_str());
 					break;
 				}
 
@@ -423,10 +423,10 @@ void Sakura::Cvar::Add(const char* name, void* data)
 	names.add(name, index);
 }
 
-void Sakura::Cvar::New(const char* cvarName, float &cvar, float defaultValue)
+void Sakura::Cvar::New(const char* cvarName, float &value, float defaultValue)
 {
-	Add(cvarName, &cvar);
-	cvar = defaultValue;
+	Add(cvarName, &value);
+	value = defaultValue;
 }
 
 void Sakura::File::Init()

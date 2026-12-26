@@ -466,12 +466,12 @@ bool Sakura::Menu::Widgets::SliderFloat(const char* label, float* v, float v_min
 	return false;
 }
 
-bool Sakura::Menu::Widgets::SliderInt(const char* label, int* v, int v_min, int v_max, const char* format)
+bool Sakura::Menu::Widgets::SliderInt(const char*, int*, int, int, const char*)
 {
 	return false;
 }
 
-bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items)
+bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int)
 {
 	Sakura::Menu::Ui::Combo(label, current_item, items_separated_by_zeros);
 	return false;
@@ -543,7 +543,6 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 		main_w = ImMax(40.0f, content_w);
 
 	ImGui::PushID(id);
-	const float dt = ImMin(ImGui::GetIO().DeltaTime, 0.05f);
 	ImGuiID row_hover_id = window->GetID("##row_hover_anim");
 
 	bool action_pressed = false;
@@ -844,8 +843,6 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 	}
 	case ItemType::Input:
 	{
-		ImFont* sf = SmallFont();
-		float sfs = FontSizeOf(sf);
 		float input_w = ImMin(200.0f, ImMax(100.0f, main_w * 0.55f));
 		float label_avail = main_w - input_w - 12.0f;
 		DrawLabelAndNote(dl, content_x, center_y, label_avail, item.label.c_str(), opts.note, opts.match);

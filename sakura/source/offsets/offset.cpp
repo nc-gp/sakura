@@ -6,7 +6,9 @@ using Sakura::PatternScan::FindPattern;
 AutoOffset c_Offset;
 
 // thanks for bloodsharp
+#ifndef offsetof
 #define offsetof(st, m) ((size_t)&(((st *)0)->m))
+#endif
 
 #define CompareMemory(Buff1, Buff2, Size) __comparemem((const UCHAR *)Buff1, (const UCHAR *)Buff2, (UINT)Size)
 #define FindMemoryClone(Start, End, Clone, Size) __findmemoryclone((const ULONG)Start, (const ULONG)End, (const ULONG)Clone, (UINT)Size)

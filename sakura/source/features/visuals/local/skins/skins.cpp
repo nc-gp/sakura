@@ -504,7 +504,7 @@ void ReplaceTextureIndex(char* texturename, int textureindex, int restoreindex, 
 		{
 			studiohdr_t* pStudioHeader = (studiohdr_t*)g_Studio.Mod_Extradata(pModel);
 			mstudiotexture_t* ptexture = (mstudiotexture_t*)((byte*)pStudioHeader + pStudioHeader->textureindex);
-			for (size_t i = 0; i < pStudioHeader->numtextures; ++i)
+			for (int i = 0; i < pStudioHeader->numtextures; ++i)
 			{
 				if (ptexture[i].name && strstr(ptexture[i].name, texturename))
 				{

@@ -224,12 +224,12 @@ void AntiAim::Local(usercmd_s* cmd)
 			case AAYaw_Jitter:
 				if (cvar.aa_yaw_jitter_custom)
 				{
-					static bool jitterAngles = false;
+					static bool localJitterAngles = false;
 					float finalAngles = vAngles[2] + cvar.aa_yaw_jitter_angle;
 
 					int checkMuch = !cvar.aa_yaw_jitter_much ? 1 : (int)cvar.aa_yaw_jitter_much;
 
-					if (jitterAngles) finalAngles += rand() % checkMuch;
+					if (localJitterAngles) finalAngles += rand() % checkMuch;
 					else finalAngles -= rand() % checkMuch;
 
 					cmd->viewangles.z = finalAngles;
@@ -285,32 +285,32 @@ void AntiAim::Local(usercmd_s* cmd)
 			case AAYaw_Jitter:
 				if (cvar.aa_yaw_jitter_custom)
 				{
-					static bool jitterAngles = false;
+					static bool localJitterAngles = false;
 					float finalAngles = vAngles[2] + cvar.aa_yaw_jitter_angle;
 
 					int checkMuch = !cvar.aa_yaw_jitter_much ? 1 : (int)cvar.aa_yaw_jitter_much;
 
-					if (jitterAngles) finalAngles += rand() % checkMuch;
+					if (localJitterAngles) finalAngles += rand() % checkMuch;
 					else finalAngles -= rand() % checkMuch;
 
 					cmd->viewangles.z = finalAngles;
 				}
 				else
 				{
-					static int rollJitterSide;
+					static int rollJitterSideAlt;
 
-					if (rollJitterSide == 0)
+					if (rollJitterSideAlt == 0)
 						cmd->viewangles.z = vAngles[2] + 0;
-					else if (rollJitterSide == 1)
+					else if (rollJitterSideAlt == 1)
 						cmd->viewangles.z = vAngles[2] + 90;
-					else if (rollJitterSide == 2)
+					else if (rollJitterSideAlt == 2)
 						cmd->viewangles.z = vAngles[2] + 180;
-					else if (rollJitterSide >= 3) {
+					else if (rollJitterSideAlt >= 3) {
 						cmd->viewangles.z = vAngles[2] + -90;
-						rollJitterSide = 0;
+						rollJitterSideAlt = 0;
 					}
 
-					rollJitterSide++;
+					rollJitterSideAlt++;
 				}
 				break;
 			case AAYaw_Sideways:
@@ -384,7 +384,7 @@ void AntiAim::Entity(cl_entity_s* ent)
 	int id = NULL;
 	float flDist = 8192.f;
 
-	for (unsigned int i = 1; i <= g_Engine.GetMaxClients(); i++)
+	for (int i = 1; i <= g_Engine.GetMaxClients(); i++)
 	{
 		cl_entity_s* entindex = g_Engine.GetEntityByIndex(i);
 
@@ -537,12 +537,12 @@ void AntiAim::Entity(cl_entity_s* ent)
 			case AAYaw_Jitter:
 				if (cvar.aa_yaw_jitter_custom)
 				{
-					static bool jitterAngles = false;
+					static bool localJitterAngles = false;
 					float finalAngles = vAngles[2] + cvar.aa_yaw_jitter_angle;
 
 					int checkMuch = !cvar.aa_yaw_jitter_much ? 1 : (int)cvar.aa_yaw_jitter_much;
 
-					if (jitterAngles) finalAngles += rand() % checkMuch;
+					if (localJitterAngles) finalAngles += rand() % checkMuch;
 					else finalAngles -= rand() % checkMuch;
 
 					ent->angles[2] = finalAngles;
@@ -598,32 +598,32 @@ void AntiAim::Entity(cl_entity_s* ent)
 			case AAYaw_Jitter:
 				if (cvar.aa_yaw_jitter_custom)
 				{
-					static bool jitterAngles = false;
+					static bool localJitterAngles = false;
 					float finalAngles = vAngles[2] + cvar.aa_yaw_jitter_angle;
 
 					int checkMuch = !cvar.aa_yaw_jitter_much ? 1 : (int)cvar.aa_yaw_jitter_much;
 
-					if (jitterAngles) finalAngles += rand() % checkMuch;
+					if (localJitterAngles) finalAngles += rand() % checkMuch;
 					else finalAngles -= rand() % checkMuch;
 
 					ent->angles[2] = finalAngles;
 				}
 				else
 				{
-					static int rollJitterSide;
+					static int rollJitterSideAlt;
 
-					if (rollJitterSide == 0)
+					if (rollJitterSideAlt == 0)
 						ent->angles[2] = vAngles[2] + 0;
-					else if (rollJitterSide == 1)
+					else if (rollJitterSideAlt == 1)
 						ent->angles[2] = vAngles[2] + 90;
-					else if (rollJitterSide == 2)
+					else if (rollJitterSideAlt == 2)
 						ent->angles[2] = vAngles[2] + 180;
-					else if (rollJitterSide >= 3) {
+					else if (rollJitterSideAlt >= 3) {
 						ent->angles[2] = vAngles[2] + -90;
-						rollJitterSide = 0;
+						rollJitterSideAlt = 0;
 					}
 
-					rollJitterSide++;
+					rollJitterSideAlt++;
 				}
 				break;
 			case AAYaw_Sideways:

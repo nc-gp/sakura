@@ -10,7 +10,7 @@ void Sakura::Name::Stealer()
 
 	static DWORD timer = GetTickCount();
 
-	int nameStealerTimeInSeconds = cvar.misc_namestealer_time * 1000;
+	DWORD nameStealerTimeInSeconds = static_cast<DWORD>(cvar.misc_namestealer_time * 1000);
 
 	if (nameStealerTimeInSeconds > 0)
 	{
@@ -20,14 +20,14 @@ void Sakura::Name::Stealer()
 		std::deque<std::string> nicknames;
 		hud_player_info_t pInfo;
 
-		for (size_t i = 1; i <= g_Engine.GetMaxClients(); ++i)
+		for (int i = 1; i <= g_Engine.GetMaxClients(); ++i)
 		{
 			if (i == pmove->player_index + 1)
 				continue;
 
 			g_Engine.pfnGetPlayerInfo(i, &pInfo);
 
-			if (pInfo.name == NULL || pInfo.name == "")
+			if (pInfo.name[0] == '\0')
 				continue;
 
 			if (strlen(pInfo.name) <= 1)
@@ -50,15 +50,15 @@ void Sakura::Name::Stealer()
 
 			assert(random >= 0 && random < nicknames.size());
 
-			std::string nickname = nicknames[random];
+			std::string candidate = nicknames[random];
 
 			for (size_t j = 0; j < IM_ARRAYSIZE(english); j++)
 			{
-				auto pos = nickname.find(english[j]);
+				auto pos = candidate.find(english[j]);
 
 				if (pos != std::string::npos)
 				{
-					nickname = nickname.replace(pos, english[j].size(), russian[j]);
+					candidate = candidate.replace(pos, english[j].size(), russian[j]);
 					replaced = true;
 					break;
 				}
@@ -68,11 +68,11 @@ void Sakura::Name::Stealer()
 			{
 				for (size_t j = 0; j < IM_ARRAYSIZE(russian); j++)
 				{
-					auto pos = nickname.find(russian[j]);
+					auto pos = candidate.find(russian[j]);
 
 					if (pos != std::string::npos)
 					{
-						nickname = nickname.replace(pos, russian[j].size(), english[j]);
+						candidate = candidate.replace(pos, russian[j].size(), english[j]);
 						replaced = true;
 						break;
 					}
@@ -81,7 +81,7 @@ void Sakura::Name::Stealer()
 
 			if (replaced)
 			{
-				std::string cmd = "name \"" + nickname + "\"";
+				std::string cmd = "name \"" + candidate + "\"";
 				g_Engine.pfnClientCmd(cmd.data());
 				break;
 			}

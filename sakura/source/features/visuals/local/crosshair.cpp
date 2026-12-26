@@ -373,7 +373,7 @@ void DrawCrossHair()
 		{
 			//float ColorHSV[3];
 			//ImGui::ColorConvertRGBtoHSV(color_red, color_green, color_blue, ColorHSV[0], ColorHSV[1], ColorHSV[2]);
-			for (size_t x = 0; x < iBarSize; ++x)
+			for (int x = 0; x < iBarSize; ++x)
 			{
 				//ColorHSV[0] += 1.0f / iBarSize;
 				//if (ColorHSV[0] > 1.0f) ColorHSV[0] -= 1.0f;

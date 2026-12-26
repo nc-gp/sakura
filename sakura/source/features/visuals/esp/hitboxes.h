@@ -1,46 +1,46 @@
 #ifndef _SKELETON_
 #define _SKELETON_
 
-typedef struct
+struct worldbone_t
 {
-	int parent;
+	int parent = 0;
 	Vector vBone;
 	Vector vBoneParent;
-} worldbone_t;
+};
 extern std::vector<worldbone_t> WorldBone;
 
-typedef struct
+struct worldhitbox_t
 {
 	Vector vCubePointsTrans[8];
-} worldhitbox_t;
+};
 extern std::vector<worldhitbox_t> WorldHitbox;
 
-typedef struct
+struct playerbone_t
 {
-	int index;
+	int index = 0;
 	Vector vBone;
 	Vector vBoneParent;
-} playerbone_t;
+};
 extern std::vector<playerbone_t> PlayerBone;
 
-typedef struct
+struct playerhitbox_t
 {
-	int index;
+	int index = 0;
 	Vector vCubePointsTrans[8];
-} playerhitbox_t;
+};
 extern std::vector<playerhitbox_t> PlayerHitbox;
 
-typedef struct
+struct playerhitboxnum_t
 {
-	int Hitbox;
+	int Hitbox = 0;
 	Vector HitboxPos;
-} playerhitboxnum_t;
+};
 extern std::vector<playerhitboxnum_t> PlayerHitboxNum;
 
-typedef struct
+struct playermodelfiles_t
 {
-	char name[64];
-} playermodelfiles_t;
+	char name[64] = {};
+};
 
 namespace Sakura
 {

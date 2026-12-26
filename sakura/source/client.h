@@ -3,19 +3,12 @@
 
 #pragma once
 
-#pragma warning(disable:4005)
-#pragma warning(disable:4018)
-#pragma warning(disable:4244)
-#pragma warning(disable:4715)
-#pragma warning(disable:4819)
-#pragma warning(disable:4996)
-#pragma warning(disable:4700)
-#pragma warning(disable:4305)
-#pragma warning(disable:4410)
-#pragma warning(disable:4409)
-#pragma warning(disable:4002)
-
+#ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
+#endif
+
+// Legacy numeric conversions remain suppressed project-wide; tracked in STATIC_ANALYSIS.md.
+#pragma warning(disable:4244)
 
 #define _USE_MATH_DEFINES
 #define IMGUI_DEFINE_MATH_OPERATORS
@@ -47,26 +40,34 @@ namespace Sakura
 	void Unload();
 };
 
+#pragma warning(push)
+#pragma warning(disable: 26495)
 #include "../libs/bass/dll.h"
 #include "../libs/bass/bass.h"
+#pragma warning(pop)
 
 #include "other/smth/interface.h"
 
+#pragma warning(push)
+#pragma warning(disable: 26495)
 #include "../../imgui/imgui.h"
 #include "../../imgui/backends/imgui_impl_win32.h"
 #include "../../imgui/backends/imgui_impl_opengl2.h"
 #include "../../imgui/backends/imgui_impl_opengl3.h"
 #include "../../imgui/imgui_internal.h"
-#include "sakura_theme.h"
 #include "../libs/image/soil.h"
 #include "../libs/opengl/gl.h"
 #include "../libs/opengl/glu.h"
+#pragma warning(pop)
+#include "sakura_theme.h"
 
 #include "features/visuals/menu/menu_widgets.h"
 
 #include "vectors/vector.h"
 #include "vectors/qangle.h"
 
+#pragma warning(push)
+#pragma warning(disable: 26495)
 #include "../../halflife/engine/wrect.h"
 #include "../../halflife/engine/cl_dll.h"
 #include "../../halflife/engine/cdll_int.h"
@@ -92,6 +93,7 @@ namespace Sakura
 #include "../../halflife/parsemsg.h"
 
 #include "../../detours/src/detours.h"
+#pragma warning(pop)
 #include "other/smth/defs.h"
 #include "helpers/stringfinder.h"
 #include "helpers/trace.h"
@@ -102,6 +104,8 @@ namespace Sakura
 #include "other/smth/keydefs.h"
 #include "../libs/xor/xorstr.h"
 
+#pragma warning(push)
+#pragma warning(disable: 26495)
 extern "C" {
 #include "lua.h"
 #include "lualib.h"
@@ -110,6 +114,7 @@ extern "C" {
 
 #include "LuaBridge/Vector.h"
 #include "LuaBridge/LuaBridge.h"
+#pragma warning(pop)
 #include "features/lua/luabind.h" // custom
 
 #include "other/smth/gl3winit.h"

@@ -9,7 +9,7 @@ namespace Sakura
 
 		void UTIL_TextureHit(Vector vecSrc, Vector vecEnd, Vector vecDir, int ignore, pmtrace_t& tr);
 		int FireBullets(Vector start, Vector end, float flDistance, int iOriginalPenetration, int iBulletType, int iDamage, float flRangeModifier);
-		float AngleBetween(Vector& v1, Vector& v2);
+		float AngleBetween(Vector v1, Vector v2);
 		bool IsBoxIntersectingRay(const Vector& boxMin, const Vector& boxMax, const Vector& origin, const Vector& delta);
 
 		void Logic(usercmd_s* cmd);
@@ -17,31 +17,31 @@ namespace Sakura
 	};
 };
 
-typedef struct
+struct playeraimhitbox_t
 {
-	float HitboxFOV;
+	float HitboxFOV = 0.0f;
 	Vector Hitbox;
-	float HitboxPointsFOV[8];
+	float HitboxPointsFOV[8] = {};
 	Vector HitboxMulti[8];
-} playeraimhitbox_t;
+};
 
-typedef struct
+struct playeraim_t
 {
-	int sequence;
-	int index;
-	char modelname[MAX_MODEL_NAME];
+	int sequence = 0;
+	int index = 0;
+	char modelname[MAX_MODEL_NAME] = {};
 	Vector origin;
 	std::vector<playeraimhitbox_t> PlayerAimHitbox;
-} playeraim_t;
+};
 extern std::vector<playeraim_t> PlayerAim;
 
-typedef struct
+struct playeraimlegit_t
 {
-	int numhitbox;
-	char displaymodel[MAX_QPATH];
-	char checkmodel[MAX_QPATH]; 
-	int m_iWeaponID;
-} playeraimlegit_t;
+	int numhitbox = 0;
+	char displaymodel[MAX_QPATH] = {};
+	char checkmodel[MAX_QPATH] = {};
+	int m_iWeaponID = 0;
+};
 extern std::vector<playeraimlegit_t> PlayerAimLegit;
 
 //typedef struct

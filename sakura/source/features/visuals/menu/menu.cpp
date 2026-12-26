@@ -314,6 +314,8 @@ int Sakura::Menu::CheckWeapon(float global, float sub)
 		if (sub == 4) return WEAPON_UMP45;
 	}
 	else return 0;
+
+	return 0;
 }
 
 void CheckSubSection(float& global, float& sub)
@@ -554,12 +556,6 @@ static int CurrentPageIndex()
 	return 0;
 }
 
-static void ResetSubForPage(int section, int page)
-{
-	if (section == 2) g_visual_sub = 0;
-	if (section == 4) g_color_sub = 0;
-}
-
 static void SetCurrentPageIndex(int idx)
 {
 	switch (tab)
@@ -570,19 +566,6 @@ static void SetCurrentPageIndex(int idx)
 	case 3: misctab = idx; break;
 	case 4: colorstab = idx; g_color_sub = 0; break;
 	}
-}
-
-static int CurrentSubIndex()
-{
-	if (tab == 2 && visualstab <= 2) return g_visual_sub;
-	if (tab == 4 && colorstab <= 2) return g_color_sub;
-	return 0;
-}
-
-static void SetCurrentSubIndex(int idx)
-{
-	if (tab == 2) g_visual_sub = idx;
-	else if (tab == 4) g_color_sub = idx;
 }
 
 static const int kMiscPages[7][3] = {
@@ -2104,7 +2087,7 @@ static void DrawTargetPanel(const ImVec2 root_pos, const float x, const float y,
 	if (fov)
 	{
 		char fov_buf[32];
-		snprintf(fov_buf, sizeof(fov_buf), u8"FOV %.0f\xC2\xB0", *fov);
+		snprintf(fov_buf, sizeof(fov_buf), "FOV %.0f%s", *fov, u8"\u00B0");
 		dl->AddText(small_font, sfs, ImVec2(pmin.x + 14.0f + header_title_sz.x + 10.0f, pmin.y + 12.0f + (bfs - sfs) * 0.5f), Ui::MutedColor(alpha), fov_buf);
 	}
 
@@ -2233,7 +2216,7 @@ static void DrawTitleFlower(ImDrawList* dl, float cx, float cy, float radius, Im
 void DrawMenuWindow()
 {
 	static float alpha = 0.f;
-	static float snowflakesFirst = false;
+	static float snowflakesFirstAnim = false;
 
 	static bool prev_show = false;
 	if (bShowMenu)
@@ -2283,7 +2266,7 @@ void DrawMenuWindow()
 			switch (static_cast<int>(cvar.visual_menu_raining_type))
 			{
 			case 0:
-				if (!snowflakesFirst)
+				if (!snowflakesFirstAnim)
 				{
 					for (int i = 0; i < num_raining; i++)
 					{
@@ -2298,7 +2281,7 @@ void DrawMenuWindow()
 						rain_wind[i] = ((float)rand() / RAND_MAX) * ImGui::GetIO().DisplaySize.x * 0.002; // add some horizontal movement to the drops
 					}
 
-					snowflakesFirst = true;
+					snowflakesFirstAnim = true;
 				}
 
 				for (int i = 0; i < cvar.visual_menu_raining_count; i++)
@@ -2781,16 +2764,16 @@ void DrawMenuWindow()
 
 		if (search_mode)
 		{
-			std::vector<SearchEntry> entries = CollectSearchEntries(g_search);
+			std::vector<SearchEntry> searchEntries = CollectSearchEntries(g_search);
 
 			char count_buf[48];
-			snprintf(count_buf, sizeof(count_buf), "%d result%s", (int)entries.size(), entries.size() == 1 ? "" : "s");
+			snprintf(count_buf, sizeof(count_buf), "%d result%s", (int)searchEntries.size(), searchEntries.size() == 1 ? "" : "s");
 			ImFont* count_font = SmallFont();
 			const float count_fs = count_font->FontSize;
 			const ImVec2 count_sz = count_font->CalcTextSizeA(count_fs, FLT_MAX, 0.0f, count_buf);
 			dl->AddText(count_font, count_fs, ImVec2(root_pos.x + 608.0f - 12.0f - count_sz.x, root_pos.y + 28.0f - count_sz.y * 0.5f), Ui::MutedColor(a), count_buf);
 
-			if (entries.empty())
+			if (searchEntries.empty())
 			{
 				const float ecx = list_x + full_list_w * 0.5f + slide_x;
 				const float ecy = list_y + list_h * 0.30f;
@@ -2819,8 +2802,8 @@ void DrawMenuWindow()
 			else
 			{
 				std::vector<Block> blocks;
-				blocks.reserve(entries.size());
-				for (SearchEntry& e : entries)
+				blocks.reserve(searchEntries.size());
+				for (SearchEntry& e : searchEntries)
 				{
 					Block b = MakeRowBlock(&e.item, false, e.note, "");
 					b.match = g_search;

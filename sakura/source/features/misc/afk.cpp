@@ -2,7 +2,7 @@
 
 void Sakura::AntiAfk::Run(usercmd_s* cmd)
 {
-	int afkTimeInterval = cvar.afk_time * 1000;
+	DWORD afkTimeInterval = static_cast<DWORD>(cvar.afk_time * 1000);
 	static DWORD currentTime = GetTickCount();
 	static Vector prevOrigin;
 	static Vector prevAngles;

@@ -1230,7 +1230,7 @@ void ItemPostFrame(struct usercmd_s *cmd)
 
 DWORD delay = 0;
 
-void ItemPreFrame(struct local_state_s *from, struct local_state_s *to, struct usercmd_s *usercmd, int runfuncs, double time, unsigned int random_seed)
+void ItemPreFrame(struct local_state_s *, struct local_state_s *to, struct usercmd_s *, int runfuncs, double time, unsigned int random_seed)
 {
 	if (runfuncs)
 	{

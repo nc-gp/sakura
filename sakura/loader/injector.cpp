@@ -22,9 +22,9 @@ struct INJECT_CODE
 
 HANDLE WINAPI OpenThread9x(DWORD dwDesiredAccess, BOOL bInheritHandle, DWORD dwThreadId);
 
-LPVOID WINAPI VirtualAllocEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, DWORD flAllocationType, DWORD flProtect);
+LPVOID WINAPI VirtualAllocEx9x(HANDLE, LPVOID lpAddress, DWORD dwSize, DWORD flAllocationType, DWORD flProtect);
 
-BOOL WINAPI VirtualFreeEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, DWORD dwFreeType);
+BOOL WINAPI VirtualFreeEx9x(HANDLE, LPVOID lpAddress, DWORD dwSize, DWORD dwFreeType);
 
 DWORD SearchMemory(DWORD start, DWORD length, BYTE* pattern, CHAR* mask);
 
@@ -34,6 +34,9 @@ bool Injector::GetOsVer(OS_VER* osVer)
 {
     OSVERSIONINFO OSVI;
     OSVI.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
+    // Legacy 32-bit injector intentionally queries OS version to detect
+    // Win9x/Me/XP; GetVersion is not a compatible replacement here.
+#pragma warning(suppress: 28159)
     if (!GetVersionEx(&OSVI))
         return false;
 
@@ -469,7 +472,7 @@ HANDLE WINAPI OpenThread9x(DWORD dwDesiredAccess, BOOL bInheritHandle, DWORD dwT
     return hThread;
 }
 
-LPVOID WINAPI VirtualAllocEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, DWORD flAllocationType, DWORD flProtect)
+LPVOID WINAPI VirtualAllocEx9x(HANDLE, LPVOID lpAddress, DWORD dwSize, DWORD flAllocationType, DWORD flProtect)
 {
     LPVOID(WINAPI * pVirtualAlloc)(LPVOID, SIZE_T, DWORD, DWORD);
 
@@ -486,7 +489,7 @@ LPVOID WINAPI VirtualAllocEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, 
     return pVirtualAlloc(lpAddress, dwSize, flAllocationType | 0x8000000, flProtect);
 }
 
-BOOL WINAPI VirtualFreeEx9x(HANDLE hProcess, LPVOID lpAddress, DWORD dwSize, DWORD dwFreeType)
+BOOL WINAPI VirtualFreeEx9x(HANDLE, LPVOID lpAddress, DWORD dwSize, DWORD dwFreeType)
 {
     BOOL(WINAPI * pVirtualFree)(LPVOID, SIZE_T, DWORD);
 

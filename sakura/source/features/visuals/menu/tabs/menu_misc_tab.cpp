@@ -250,7 +250,7 @@ void Sakura::Menu::Tabs::Misc::PlayerList()
 		{
 			if (pmove)
 			{
-				for (unsigned int id = 0; id <= g_Engine.GetMaxClients(); id++)
+				for (int id = 0; id <= g_Engine.GetMaxClients(); id++)
 				{
 					if (id == pmove->player_index + 1) continue;
 					player_info_s* player = g_Studio.PlayerInfo(id - 1);
@@ -277,7 +277,7 @@ void Sakura::Menu::Tabs::Misc::PlayerList()
 						ImGui::PopFont();
 					}
 				}
-				for (unsigned int id = 0; id <= g_Engine.GetMaxClients(); id++)
+				for (int id = 0; id <= g_Engine.GetMaxClients(); id++)
 				{
 					if (id == pmove->player_index + 1) continue;
 					player_info_s* player = g_Studio.PlayerInfo(id - 1);

@@ -196,12 +196,12 @@ class Vector
 			return x*x + y*y;
 		}
 
-		inline float Distance ( Vector& ToVector )
+		inline float Distance ( const Vector& ToVector ) const
 		{
 			return ( ToVector - *this ).Length();
 		}
 
-		inline float Distance2D ( Vector& ToVector )
+		inline float Distance2D ( const Vector& ToVector ) const
 		{
 			return ( ToVector - *this ).Length2D();
 		}
@@ -258,7 +258,7 @@ class Vector
 			return Vec2;
 		}
 
-		inline float AngleBetween ( Vector& other )
+		inline float AngleBetween ( Vector other )
 		{
 			other.Normalize();
 			Normalize();
@@ -277,7 +277,7 @@ class Vector
 		QAngle ToEulerAngles();
 		QAngle ToEulerAngles ( Vector* PseudoUp );
 		void AngleMatrix ( QAngle& Rotation, float ( *matrix )[3] );
-		void VectorRotate ( Vector& In, QAngle& Rotation );
+		void VectorRotate ( Vector In, QAngle Rotation );
 
 		void VectorVectors ( Vector& Right, Vector& Up )
 		{

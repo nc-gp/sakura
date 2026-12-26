@@ -26,11 +26,11 @@ struct OffsetDiagnostic
 class AutoOffset
 {
 private:
-	DWORD dwOldPageProtection;
+	DWORD dwOldPageProtection = 0;
 	std::string ResolveModuleInfo(const char* moduleKey, DWORD& base, DWORD& size);
 
 public:
-	DWORD HwBase, HwSize, HwEnd;
+	DWORD HwBase = 0, HwSize = 0, HwEnd = 0;
 	std::vector<OffsetDiagnostic> Diagnostics;
 	std::string RendererError;
 
@@ -38,18 +38,18 @@ public:
 	bool HasCriticalFailures() const;
 	void LogDiagnosticsSummary();
 	bool IsValidModulePointer(DWORD address) const;
-	DWORD ClBase, ClSize, ClEnd;
-	DWORD UiBase, UiSize, UiEnd;
-	DWORD HlBase, HlSize, HlEnd;
+	DWORD ClBase = 0, ClSize = 0, ClEnd = 0;
+	DWORD UiBase = 0, UiSize = 0, UiEnd = 0;
+	DWORD HlBase = 0, HlSize = 0, HlEnd = 0;
 
-	DWORD dwSendPacketPointer, dwSendPacketBackup, dwSpeedPointer;
+	DWORD dwSendPacketPointer = 0, dwSendPacketBackup = 0, dwSpeedPointer = 0;
 
 	BOOL __comparemem(const UCHAR *buff1, const UCHAR *buff2, UINT size);
 	ULONG __findmemoryclone(const ULONG start, const ULONG end, const ULONG clone, UINT size);
 	ULONG __findreference(const ULONG start, const ULONG end, const ULONG address);
 
 	DWORD FarProc(const DWORD Address, DWORD LB, DWORD HB) const;
-	BYTE HLType;
+	BYTE HLType = 0;
 
 	bool GlobalTime(); 
 	DWORD FindUpdateScreen();

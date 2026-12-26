@@ -7,7 +7,7 @@ DWORD dwReactionTime;
 
 float Sakura::Aimbot::m_flCurrentFOV;
 
-float Sakura::Aimbot::AngleBetween(Vector& v1, Vector& v2)
+float Sakura::Aimbot::AngleBetween(Vector v1, Vector v2)
 {
 	Vector v4 = v2.Normalized();
 	Vector v3 = v1.Normalized();

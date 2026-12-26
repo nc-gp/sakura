@@ -4,7 +4,7 @@ void Sakura::ChatSpammer::Logic()
 {
 	static DWORD timer = GetTickCount();
 
-	int chatSpammerTimeInSeconds = cvar.misc_chatspammer_time * 1000;
+	DWORD chatSpammerTimeInSeconds = static_cast<DWORD>(cvar.misc_chatspammer_time * 1000);
 
 	if (cvar.misc_chatspammer && chatSpammerTimeInSeconds > 0)
 	{

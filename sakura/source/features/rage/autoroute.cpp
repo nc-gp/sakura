@@ -326,7 +326,7 @@ void AutoRoute::FindFowardRoute(int lastroute)
 		if (route_line[i].enabled && i != lastroute)
 		{
 			float mindist = 150.f;
-			for (unsigned int j = 0; j < route_line[i].count; j++)
+			for (int j = 0; j < route_line[i].count; j++)
 			{
 				dist = GetPointDistance(route_line[i].point[j].origin);
 				if (dist < mindist)
@@ -379,7 +379,7 @@ void AutoRoute::FindFowardRoute(int lastroute)
 									}
 								}
 							}
-							else if (j == route_line[i].count - 1)
+							else if (static_cast<int>(j) == route_line[i].count - 1)
 							{
 								dist1 = GetPointDistance(route_line[i].point[j - 1].origin);
 								if (dist1 >= dist)
@@ -413,7 +413,7 @@ void AutoRoute::FindFowardRoute(int lastroute)
 		if (route_line[i].enabled && i != lastroute)
 		{
 			float mindist = 230;
-			for (unsigned int j = 0; j < route_line[i].count; j++)
+			for (int j = 0; j < route_line[i].count; j++)
 			{
 				dist = GetPointDistance(route_line[i].point[j].origin);
 				if (dist < mindist)
@@ -472,7 +472,7 @@ void AutoRoute::FindFowardRoute(int lastroute)
 									}
 								}
 							}
-							else if (j == route_line[i].count - 1)
+							else if (static_cast<int>(j) == route_line[i].count - 1)
 							{
 								dist1 = GetPointDistance(route_line[i].point[j - 1].origin);
 								if (dist1 >= dist)
@@ -549,11 +549,11 @@ void AutoRoute::SaveRoute()
 	char routepoint[256];
 	remove(filename);
 	std::ofstream ofs(filename, std::ios::binary | std::ios::app);
-	for (unsigned int i = 0; i < routecount; i++)
+	for (int i = 0; i < routecount; i++)
 	{
 		if (route_line[i].enabled)
 		{
-			for (unsigned int j = 0; j < route_line[i].count; j++)
+			for (int j = 0; j < route_line[i].count; j++)
 			{
 				sprintf(routepoint, "route(%d)(%d):%f,%f,%f", i, j, route_line[i].point[j].origin[0], route_line[i].point[j].origin[1], route_line[i].point[j].origin[2]);
 				ofs << routepoint << (char)0x0D << (char)0x0A;
@@ -589,7 +589,7 @@ void AutoRoute::ClearAllRoute()
 void AutoRoute::RecordAnyRouteStart()
 {
 	iRouteLine = routecount;
-	for (unsigned int i = 0; i < routecount; i++)
+	for (int i = 0; i < routecount; i++)
 	{
 		if (!route_line[i].enabled)
 		{
@@ -615,13 +615,13 @@ void AutoRoute::FindAnyRoute(float pointdist, bool userand)
 	int iRouteLine1 = -1;
 	int iRoutePoint1 = -1;
 	float mindist = pointdist;
-	for (unsigned int i = 0; i < routecount; i++)
+	for (int i = 0; i < routecount; i++)
 	{
 		if (route_line[i].enabled)
 		{
 			if (route_line[i].count > 12)
 			{
-				for (unsigned int j = 0; j < route_line[i].count; j++)
+				for (int j = 0; j < route_line[i].count; j++)
 				{
 					if (GetPointVisible(route_line[i].point[j].origin))
 					{
@@ -643,15 +643,15 @@ void AutoRoute::FindAnyRoute(float pointdist, bool userand)
 		int iRouteLine2 = -1;
 		int iRoutePoint2 = -1;
 		mindist = pointdist;
-		for (unsigned int i = 0; i < routecount; i++)
+		for (int i = 0; i < routecount; i++)
 		{
-			if (i == iRouteLine1)
+			if (static_cast<int>(i) == iRouteLine1)
 				continue;
 			if (route_line[i].enabled)
 			{
 				if (route_line[i].count > 12)
 				{
-					for (unsigned int j = 0; j < route_line[i].count; j++)
+					for (int j = 0; j < route_line[i].count; j++)
 					{
 						if (GetPointVisible(route_line[i].point[j].origin))
 						{
@@ -676,15 +676,15 @@ void AutoRoute::FindAnyRoute(float pointdist, bool userand)
 		int iRouteLine3 = -1;
 		int iRoutePoint3 = -1;
 		mindist = pointdist;
-		for (unsigned int i = 0; i < routecount; i++)
+		for (int i = 0; i < routecount; i++)
 		{
-			if (i == iRouteLine1 || i == iRouteLine2)
+			if (static_cast<int>(i) == iRouteLine1 || static_cast<int>(i) == iRouteLine2)
 				continue;
 			if (route_line[i].enabled)
 			{
 				if (route_line[i].count > 12)
 				{
-					for (unsigned int j = 0; j < route_line[i].count; j++)
+					for (int j = 0; j < route_line[i].count; j++)
 					{
 						if (GetPointVisible(route_line[i].point[j].origin))
 						{
@@ -854,11 +854,11 @@ void DrawRouteLine()
 		if (!cvar.rainbow_route_point)
 			routePointColor = ImColor(cvar.route_point_color[0], cvar.route_point_color[1], cvar.route_point_color[2], cvar.route_point_color[3]);
 
-		for (unsigned int i = 0; i < autoroute.routecount; i++)
+		for (int i = 0; i < autoroute.routecount; i++)
 		{
 			if (autoroute.route_line[i].enabled)
 			{
-				for (unsigned int j = 0; j < autoroute.route_line[i].count; j++)
+				for (int j = 0; j < autoroute.route_line[i].count; j++)
 				{
 					float dist = GetPointDistance(autoroute.route_line[i].point[j].origin);
 					if (dist < 800)
@@ -874,7 +874,7 @@ void DrawRouteLine()
 							if (WorldToScreen(vecBegin, vecScreenMin) && WorldToScreen(vecEnd, vecScreenMax))
 								ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(vecScreenMin[0]), IM_ROUND(vecScreenMin[1]) }, { IM_ROUND(vecScreenMax[0]), IM_ROUND(vecScreenMax[1]) }, routeLineColor);
 						}
-						if (j == 0 || j == autoroute.route_line[i].count - 1)
+						if (static_cast<int>(j) == 0 || static_cast<int>(j) == autoroute.route_line[i].count - 1)
 						{
 							Vector vecPoint;
 							vecPoint = autoroute.route_line[i].point[j].origin;

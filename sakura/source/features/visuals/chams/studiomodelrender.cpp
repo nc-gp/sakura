@@ -1,5 +1,10 @@
 #include "../../../client.h"
 
+// Naked forwarding stubs must keep the engine/studio signatures even when
+// individual parameters are not referenced from the asm gates.
+#pragma warning(push)
+#pragma warning(disable: 4100)
+
 // This pointer to CStudioModelRenderer class !
 StudioModelRenderer_d pThis;
 
@@ -261,6 +266,8 @@ void __declspec(naked) StudioDrawPlayer_Gate(void)
 	}
 }
 
+#pragma warning(push)
+#pragma warning(disable: 4409 4410)
 mstudioanim_t __declspec(naked) oStudioGetAnim(model_t* m_pSubModel, mstudioseqdesc_t* pseqdesc)
 {
 	_asm
@@ -269,6 +276,7 @@ mstudioanim_t __declspec(naked) oStudioGetAnim(model_t* m_pSubModel, mstudioseqd
 		jmp g_StudioModelRenderer.StudioGetAnim;
 	}
 }
+#pragma warning(pop)
 void __declspec(naked) StudioGetAnim_Gate(void)
 {
 	_asm
@@ -613,3 +621,5 @@ void HookStudiModelRendererFunctions()
 	pStudioDrawModel = g_pInterface->StudioDrawModel;
 	g_pInterface->StudioDrawModel = StudioDrawModel;
 }
+
+#pragma warning(pop)

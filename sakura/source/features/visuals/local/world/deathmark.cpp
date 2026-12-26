@@ -1,7 +1,7 @@
 #include "../../../../client.h"
 
 DWORD DM_CreationTime[33];
-int DM_stayInSeconds[33];
+DWORD DM_stayInSeconds[33];
 bool DM_Once[33];
 
 void DeathMark::Create(cl_entity_s* ent)
@@ -9,7 +9,7 @@ void DeathMark::Create(cl_entity_s* ent)
 	if (!DM_Once[ent->index])
 	{
 		DM_Once[ent->index] = true;
-		DM_stayInSeconds[ent->index] = cvar.visual_deathmark_seconds * 1000;
+		DM_stayInSeconds[ent->index] = static_cast<DWORD>(cvar.visual_deathmark_seconds * 1000);
 		DM_CreationTime[ent->index] = GetTickCount();
 		g_Player[ent->index].playerDeathMark[0] = *ent;
 		g_Player[ent->index].playerDeathMark[0].trivial_accept = 777;

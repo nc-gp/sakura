@@ -26,27 +26,27 @@ void StringFinder::clear()
 	THE_MAP.clear();
 }
 
-void StringFinder::add(const char* str, int num)
+void StringFinder::add(const char* key, int value)
 {
-	if(!str || !*str){ return;}
+	if(!key || !*key){ return;}
     typedef MapStringInt::value_type Entry;
-    THE_MAP.insert(Entry(str,num));
+    THE_MAP.insert(Entry(key,value));
 }
 
-void StringFinder::erase( const char* str )
+void StringFinder::erase( const char* key )
 {
-	MapStringInt::iterator foundPos = THE_MAP.find( std::string(str) );
+	MapStringInt::iterator foundPos = THE_MAP.find( std::string(key) );
 	if(foundPos!=THE_MAP.end()) 
 	{ 
 	    THE_MAP.erase(foundPos);
 	}
 }
 
-bool StringFinder::find(const char* str)
+bool StringFinder::find(const char* key)
 {
-	if(!str || !*str){ return false; }
+	if(!key || !*key){ return false; }
 
-	MapStringInt::iterator foundPos = THE_MAP.find(std::string(str) );
+	MapStringInt::iterator foundPos = THE_MAP.find(std::string(key) );
 	
 	if(foundPos==THE_MAP.end()) 
 	{ 

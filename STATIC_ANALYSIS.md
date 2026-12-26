@@ -1,6 +1,6 @@
 # Static Analysis
 
-Static-analysis baseline for Sakura (started alongside v1.104). The goal is to keep warnings visible and track findings without turning every normal build into a code-analysis run.
+Static-analysis status for Sakura (started alongside v1.104). The goal is to keep warnings visible and track findings without turning every normal build into a code-analysis run.
 
 ## Running the checks
 
@@ -14,69 +14,53 @@ Code analysis is run explicitly:
     /p:RunCodeAnalysis=true /m /nologo /v:minimal
 ```
 
-The analysis output includes third-party code compiled into the projects (ImGui, Detours, Lua, LuaBridge, BASS, SOIL/stb). Treat those separately from first-party `sakura/source` and `sakura/loader` findings.
+The analysis output includes third-party code compiled into the projects (ImGui, Detours, Lua, LuaBridge, BASS, SOIL/stb). Vendored `.cpp` sources are isolated per-file in the project files (`TurnOffAllWarnings` plus analyzer-only `DisableSpecificWarnings`), and third-party headers included from `client.h` are wrapped in scoped `#pragma warning(push/pop)` blocks. Treat new findings in those files separately from first-party `sakura/source` and `sakura/loader` code.
 
-## Baseline results (2026-12-27)
+## Results (2026-12-27)
 
-Initial MSVC code analysis (`RunCodeAnalysis=true`, before fixes) reported **260 warnings**:
-
-| Scope | Warnings |
-| --- | ---: |
-| First-party Sakura source | 75 |
-| First-party loader | 7 |
-| Tests | 2 |
-| Vendored / submodule sources | 176 |
-
-Initial first-party code-analysis breakdown:
-
-| Rule | Count | Meaning |
-| --- | ---: | --- |
-| C26495 | 66 | uninitialized struct/class members |
-| C6385 | 3 | invalid array read / unchecked index |
-| C6011 | 3 | possible null pointer dereference |
-| C6054 | 2 | string may not be null-terminated |
-| C6001 | 1 | use of uninitialized memory |
-
-### Current after the first cleanup pass
-
-With `/W4` enabled, the combined rebuild reports **234 code-analysis warnings** and **261 normal `/W4` warnings**:
+After the baseline and two cleanup passes:
 
 | Scope | Code analysis | /W4 compiler |
 | --- | ---: | ---: |
-| First-party Sakura source | 55 | 98 |
-| First-party loader | 1 | 6 |
+| First-party Sakura source | 0 | 0 |
+| First-party loader | 0 | 0 |
 | Tests | 0 | 0 |
-| Vendored / submodule sources | 178 | 157 |
+| Vendored / submodule sources | 0 (isolated) | 0 (isolated) |
 
-All remaining first-party code-analysis warnings are `C26495` except one loader `C28159` (`GetVersionEx`). The remaining `/W4` findings are mostly C4100 unused parameters (60), C4389 signed/unsigned comparisons (12), C4459/C4458/C4456 shadowing (15), C4239 reference conversions (5), and C4189/C4505 unused locals/functions (7).
+`/W4` and `/analyze` both report zero first-party warnings in the configured build. One project-wide suppression remains for legacy numeric conversions: `C4244` in `client.h` (see below).
 
-## Fixed in the baseline pass
+### Baseline (before cleanup)
 
-- `autoroute.cpp`: added route index/bounds validation and safe null-terminated map-name handling.
-- `soundesp.cpp`, `radar.cpp`: added missing `pmove` null checks.
+Initial MSVC code analysis reported **260 warnings** (first-party Sakura 75, loader 7, tests 2, vendored 176). With `/W4` enabled, the first cleanup pass left **234 code-analysis** and **261 `/W4`** warnings, dominated by `C26495` uninitialized members and unused-parameter/stub warnings.
+
+## Fixed
+
+### Safety and correctness
+- `autoroute.cpp`: route index/bounds validation and null-terminated map-name handling.
+- `soundesp.cpp`, `radar.cpp`: missing `pmove` null checks.
 - `trace.cpp`: handled `GetLeafFromPoint` returning null.
 - `hitboxes.cpp`: initialized `m_pRenderModel`.
 - `skins.cpp`: bounded/null-terminated cached server name.
-- `loader\injector.cpp`: typed API pointer initialization, removed double `CloseHandle` on snapshots, null checks for kernel32/proc lookups.
-- `loader\main.cpp`: validated render-target creation and back-buffer pointer.
-- `loader\menu.cpp`: switched process polling to `GetTickCount64`.
+- `loader\injector.cpp`: typed API pointer initialization, removed double `CloseHandle` on snapshots, null checks for kernel32/proc lookups; targeted `#pragma warning(suppress: 28159)` documents the intentional legacy `GetVersionEx` Win9x/Me/XP probe.
+- `loader\main.cpp`: validated render-target creation and back-buffer pointer; switched process polling to `GetTickCount64`.
 - `Vector2D`, small value structs: initialized members where safe.
 
-## Remaining findings / follow-up issues
+### C26495 uninitialized members
+- Added safe default member initializers/zero-init to `offsets/offset.h`, `player.h`, `features/rage/autoroute.h`, `features/visuals/esp/esp.h`, `features/aimbot.h`, and `features/visuals/esp/hitboxes.h` without changing struct layout or game ABI fields.
+- Wrapped third-party headers included from `client.h` (BASS, ImGui/SOIL/OpenGL, Half-Life SDK, Lua/LuaBridge) in scoped warning blocks so vendor `C26495` findings do not return.
 
-### First-party code analysis
-- [ ] **C26495 — uninitialized struct members (55 warnings).** Remaining files: `offsets/offset.h` (17), `player.h` (15), `features/rage/autoroute.h` (8), `features/visuals/esp/esp.h` (6), `features/aimbot.h` (5), `features/visuals/esp/hitboxes.h` (4). Zero-initialize or add default member initializers case by case, avoiding layout changes to structs that mirror game ABI data.
-- [ ] **Loader C28159 — `GetVersionEx`.** Legacy Win98/Me behavior probe in `injector.cpp`; replace with `VerifyVersionInfo`/version helpers or explicitly document/suppress.
-
-### /W4 warning cleanup
-- [ ] C4100 unused parameters (mostly engine gate stubs and crank-style callbacks in `studiomodelrender.cpp`, `menu_widgets.cpp`, loader entry point).
-- [ ] C4389 signed/unsigned comparisons in `autoroute.cpp`, `antiaim.cpp`, `namestealer.cpp`, menu tabs.
-- [ ] C4459/C4458/C4456 shadowed variable names in `cvar.cpp`, `antiaim.cpp`, `stringfinder.cpp`, menu code.
-- [ ] C4239 non-const reference conversions in `laim.cpp`, `nospread.cpp`, `raim.cpp`, `hitboxes.cpp`.
-- [ ] C4189/C4505 unused local variables/functions in menu widgets and `hands.cpp`.
+### /W4 cleanup
+- `studiomodelrender.cpp`: kept required engine signatures on naked forwarding stubs; locally suppressed `C4409/C4410` around the inline-asm `g_StudioModelRenderer.StudioGetAnim` jump.
+- `menu_widgets.cpp`, `weapons.cpp`, `client.cpp`, `main.cpp`, `strafe.cpp`, loader entry points: removed unused parameters/locals and dead wrappers.
+- Shadowing (`C4459/C4458/C4456`) fixed in `cvar.cpp`, `stringfinder.cpp`, `antiaim.cpp`, and menu search code; non-const reference conversions fixed with by-value helpers where appropriate (`laim.cpp`, `Vector.h/.cpp`, `menu_widgets.cpp`).
+- Signed/unsigned comparisons fixed in `autoroute.cpp`, `antiaim.cpp`, `namestealer.cpp`, ESP/hitbox/menu loops and tick timers.
+- `menu.cpp`: added explicit fallback return in `CheckWeapon`, fixed UTF-8 degree-sign warning (`C5321`), removed unused sub-page helpers; `cvar.cpp`: fixed format-string/path conversions.
+- `client.h`: removed blanket suppressions `4005`, `4018`, `4715`, `4819`, `4996`, `4700`, `4305`, `4410`, `4409`, `4002`; fixed their underlying findings. Only `C4244` remains as a documented project-wide legacy suppression.
 
 ### Vendored code
-- [ ] Decide whether to keep compiling vendored sources at `/W4` or mark them as external/low-warning files in the project files. Current vendor warnings are dominated by ImGui/stb/soil/C4244 and C4701.
+- Marked vendored `ClCompile` items in `sakura.vcxproj` and `loader\loader.vcxproj` as `TurnOffAllWarnings` and disabled the analyzer rules those third-party sources trigger, so normal/analyze builds report first-party issues only.
 
-### Blanket warning suppressions
-- [ ] Gradually remove `#pragma warning(disable:...)` entries at the top of `sakura/source/client.h` after fixing or isolating the corresponding warnings. Keep suppressions scoped to specific third-party headers rather than global.
+## Remaining follow-up debt
+
+- [ ] **Legacy `C4244` conversions (`client.h`).** Removing the last project-wide `C4244` suppression exposes roughly 356 implicit numeric conversion warnings across legacy gameplay/UI code (mostly `double -> float` math literals and `float -> int` truncations). Convert these deliberately in feature-specific passes; do not bundle with unrelated refactors.
+- [ ] **New vendor files.** When adding third-party sources/headers, isolate them the same way (per-file project metadata and scoped warning blocks around includes) so first-party warning cleanliness is preserved.

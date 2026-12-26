@@ -81,7 +81,7 @@ int ResetHUD(const char *pszName, int iSize, void *pbuf)
 	Sound_No_Index.deque::clear();
 	Sound_Index.deque::clear();
 
-	for (size_t i = 1; i <= g_Engine.GetMaxClients(); ++i)
+	for (int i = 1; i <= g_Engine.GetMaxClients(); ++i)
 	{
 		if (strstr(client_state->levelname, "1hp")) g_Player[i].iHealth = 1;
 		else if (strstr(client_state->levelname, "35hp")) g_Player[i].iHealth = 35;

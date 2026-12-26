@@ -95,7 +95,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 
 	if (wantWorldBones)
 	{
-		for (size_t i = 0; i < pStudioHeader->numbones; ++i)
+		for (int i = 0; i < pStudioHeader->numbones; ++i)
 		{
 			worldbone_t Bones;
 
@@ -132,7 +132,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 			Esp.WorldEspHitbox.reserve(pStudioHeader->numhitboxes);
 		}
 
-		for (size_t i = 0; i < pStudioHeader->numhitboxes; ++i)
+		for (int i = 0; i < pStudioHeader->numhitboxes; ++i)
 		{
 			Vector vCubePointsTrans[8], vCubePoints[8];
 
@@ -186,7 +186,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 
 			ImRGBA viewModelHitboxColor = Sakura::Colors::GetCustomizedColor(cvar.skeleton_view_model_hitbox_color, cvar.rainbow_viewmodel_hitbox);
 
-			for (size_t i = 0; i < pStudioHeader->numhitboxes; ++i)
+			for (int i = 0; i < pStudioHeader->numhitboxes; ++i)
 			{
 				Vector vCubePointsTrans[8], vCubePoints[8];
 
@@ -305,7 +305,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 			return;
 		if (wantBones)
 		{
-			for (size_t i = 0; i < pStudioHeader->numbones; ++i)
+			for (int i = 0; i < pStudioHeader->numbones; ++i)
 			{
 				if (pbones[i].parent >= 0)
 				{
@@ -360,7 +360,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 		const Vector vEye = pmove->origin + pmove->view_ofs;
 		int numhitboxes = 0;
 
-		for (size_t i = 0; i < pStudioHeader->numhitboxes; ++i)
+		for (int i = 0; i < pStudioHeader->numhitboxes; ++i)
 		{
 			Vector vBBMax, vBBMin;
 			TransformVector(pHitbox[i].bbmin, (*pBoneMatrix)[pHitbox[i].bone], vBBMin);

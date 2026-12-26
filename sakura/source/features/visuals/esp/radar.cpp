@@ -242,7 +242,7 @@ void DrawOverviewEntities()
 	Vector Angle = RadarAngle;
 	cl_entity_s* localEnt = pmove ? g_Engine.GetEntityByIndex(pmove->player_index + 1) : nullptr;
 
-	for (unsigned int i = 1; i <= g_Engine.GetMaxClients(); i++)
+	for (int i = 1; i <= g_Engine.GetMaxClients(); i++)
 	{
 		cl_entity_s* ent = g_Engine.GetEntityByIndex(i);
 

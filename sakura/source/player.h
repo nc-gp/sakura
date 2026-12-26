@@ -8,18 +8,18 @@
 class PlayerInfoLocal
 {
 public:
-	int iFOV;
-	int iTeam;
-	int iPrevHealth;
-	int iPostHealth;
+	int iFOV = 0;
+	int iTeam = 0;
+	int iPrevHealth = 0;
+	int iPostHealth = 0;
 
-	short sLerpMSec;
+	short sLerpMSec = 0;
 
-	float flGroundangle;
-	float flHeightorigin;
-	float m_flFrameTime;
+	float flGroundangle = 0.0f;
+	float flHeightorigin = 0.0f;
+	float m_flFrameTime = 0.0f;
 
-	bool bScoped;
+	bool bScoped = false;
 
 	Vector vPrevForward;
 	Vector vPostForward;
@@ -27,9 +27,9 @@ public:
 	Vector vNoRecoilAngle;
 	Vector vPunchangle;
 
-	cl_entity_s* ViewModel;
+	cl_entity_s* ViewModel = nullptr;
 
-	CBasePlayerWeapon weapon;
+	CBasePlayerWeapon weapon = {};
 };
 extern PlayerInfoLocal g_Local;
 
@@ -37,10 +37,10 @@ class PlayerInfo
 {
 public:
 	bool deathMark = false;
-	bool bAliveInScoreTab;
-	bool bVip;
-	int iHealth;
-	int iTeam;
+	bool bAliveInScoreTab = false;
+	bool bVip = false;
+	int iHealth = 0;
+	int iTeam = 0;
 
 	Vector vEye;
 	cl_entity_s playerHistory;
