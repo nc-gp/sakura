@@ -64,7 +64,7 @@ Trace of one frame (useful mental model):
 - [x] **Bounds-check `Config::SelectedConfig` (S).** Done in `Config::GetCurrent()` (clamps to `default.ini` and logs). `GetCurrent()` does `List[SelectedConfig]` unchecked; stale `assets/config.sakura` index can go out of range. Clamp/validate on load.
 - [x] **Fix `Config::GetAll` counting bug (S).** Done: resets list/count, skips non-INI entries before counting. `ConfigCount++` runs for every entry before checking `.ini` extension; also recursive iterator assumes directory exists. Count/list only real config files and handle errors.
 - [x] **Sanitize config names (S).** Done: `GetSakuraDir` rejects null/empty, `..`, path separators and invalid filename chars, logs and returns empty path. `GetSakuraDir` returns a junk string for names containing `..`; validate file names explicitly and log failures.
-- [ ] **Config versioning + migration (M).** Add a version header to saved configs and handle renamed/removed cvars instead of silently loading zero/defaults.
+- [x] **Config versioning + migration (M).** Done: saved configs now start with `[SAKURA]\nVersion=1`; `Config::Load` reads the version, migrates legacy/unversioned configs (including the old menu placeholder colours), maps known renamed keys (`legit_autoscope` -> `legit_fastzoom`), logs ignored removed/unknown cvars (including old per-weapon `legit[N].flash_check*`), keeps defaults for newly added/missing keys, rejects invalid float values instead of silently zeroing them, and `LoadCvar` clears the cvar registry before re-init.
 
 ---
 
@@ -113,7 +113,7 @@ Trace of one frame (useful mental model):
 
 - **Version coupling / no live test harness:** pattern offsets and engine struct layouts are hardcoded for specific CS 1.6 builds. Refactors must preserve binary layouts passed to the game (`halflife/*`, `StudioModelRenderer_t`, `CBasePlayerWeapon` field offsets in `helpers/weapons.cpp`); never reorder those structs casually.
 - **Assembly/naked hooks:** `features/visuals/chams/studiomodelrender.cpp` uses MSVC x86 inline asm/naked functions and manual vtable/pointer gates. Keep 32-bit only; test studio rendering after changes.
-- **Config compatibility:** users' existing INI files are raw `name=float`; any registry change needs a migration reader before changing the writer.
+- **Config compatibility:** existing configs are versioned INI files (`[SAKURA] Version=1`, `[CVAR] name=float`). Any schema/rename change must bump `kConfigVersion` and add a migration case; legacy unversioned files must keep loading.
 - **Injected environment:** crashes happen inside a live game process; prefer small commits, log to `sakura.log`, and always verify load + unload symmetry.
 
 ---
