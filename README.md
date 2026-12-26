@@ -14,6 +14,17 @@
 
 <h4 align="center">Sakura is a free and public cheat for Counter-Strike 1.6 written in <b>C++</b>.</h4>
 
+## Preview
+
+<p align="center">
+  <img src="docs/images/loader.png" alt="Sakura loader" width="260">
+</p>
+
+<p align="center">
+  <img src="docs/images/menu-rage.jpg" alt="Sakura Rage Aimbot menu" width="49%">
+  <img src="docs/images/menu-visuals.jpg" alt="Sakura Player ESP menu" width="49%">
+</p>
+
 ## Documentation
 
 | Document | Audience | Contents |
