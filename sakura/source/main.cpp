@@ -258,6 +258,9 @@ DWORD WINAPI Load()
 	Sakura::Hooks::Attach(&(PVOID&)Snapshot_s, Sakura::ScreenShot::Snapshot, "Snapshot");
 	Sakura::Hooks::Attach(&(PVOID&)Screenshot_s, Sakura::ScreenShot::Screenshot, "Screenshot");
 
+	if (!BulletTrace::Hook())
+		Sakura::Log::File("[bullet] EV_HLDM_FireBullets unavailable; using fallback local trace");
+
 	c_Offset.PatchInterpolation();
 
 	if (steamCallPtr)

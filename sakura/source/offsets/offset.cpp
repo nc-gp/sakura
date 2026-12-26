@@ -631,6 +631,21 @@ DWORD AutoOffset::FindUpdateScreen()
 	return Address;
 }
 
+DWORD AutoOffset::FindFireBullets()
+{
+	PCHAR pattern = "\x81\xEC\x08\x01\x00\x00\xB8\x28\x00\x00\x00";
+	PCHAR mask = "xxxxxxxxxxx";
+	DWORD Address = FindPattern(pattern, mask, ClBase, ClEnd, 0);
+
+	if (FarProc(Address, ClBase, ClEnd))
+	{
+		ReportFailure("EV_HLDM_FireBullets", "client", "EV_HLDM_FireBullets signature not found (optional bullet trace hook)", pattern, mask, false);
+		return 0;
+	}
+
+	return Address;
+}
+
 DWORD AutoOffset::FindClientState()
 {
 	PCHAR pattern = "\x8D\x34\x95\xFF\xFF\xFF\xFF\x56\xC7\x46\x38\x00\x00\x80\xBF\x89\x7E\x40\x89\x7E\x44\x89\x7E\x48";

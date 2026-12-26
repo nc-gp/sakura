@@ -53,6 +53,7 @@ public:
 
 	bool GlobalTime(); 
 	DWORD FindUpdateScreen();
+	DWORD FindFireBullets();
 	void PatchInterpolation(void);
 	unsigned Absolute(DWORD Addr);
 
