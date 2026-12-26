@@ -730,6 +730,7 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_box_draw*/XorStr<0x8E, 16, 0xD82BCF7A>("\xF8\xE6\xE3\xE4\xF3\xFF\xCB\xF7\xF9\xEF\xC7\xFD\xE8\xFA\xEB" + 0xD82BCF7A).s, cvar.visual_box_draw);
 	Sakura::Cvar::New(/*visual_box_world*/XorStr<0xA3, 17, 0xB0CD587C>("\xD5\xCD\xD6\xD3\xC6\xC4\xF6\xC8\xC4\xD4\xF2\xD9\xC0\xC2\xDD\xD6" + 0xB0CD587C).s, cvar.visual_box_world);
 	Sakura::Cvar::New(/*visual_box_type*/XorStr<0x8F, 16, 0x5D4A9A74>("\xF9\xF9\xE2\xE7\xF2\xF8\xCA\xF4\xF8\xE0\xC6\xEE\xE2\xEC\xF8" + 0x5D4A9A74).s, cvar.visual_box_type);
+	Sakura::Cvar::New(/*visual_box_static*/"visual_box_static", cvar.visual_box_static, 0.0);
 	Sakura::Cvar::New(/*visual_box_fill*/XorStr<0xDC, 16, 0xE4DBC78F>("\xAA\xB4\xAD\xAA\x81\x8D\xBD\x81\x8B\x9D\xB9\x81\x81\x85\x86" + 0xE4DBC78F).s, cvar.visual_box_fill);
 	Sakura::Cvar::New(/*visual_health*/XorStr<0xF3, 14, 0x6C3025D8>("\x85\x9D\x86\x83\x96\x94\xA6\x92\x9E\x9D\x91\x8A\x97" + 0x6C3025D8).s, cvar.visual_health);
 	Sakura::Cvar::New(/*visual_visual_team*/XorStr<0x9A, 19, 0x4B29B193>("\xEC\xF2\xEF\xE8\xFF\xF3\xFF\xD7\xCB\xD0\xD1\xC4\xCA\xF8\xDC\xCC\xCB\xC6" + 0x4B29B193).s, cvar.visual_visual_team);

@@ -868,7 +868,7 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	static const std::vector<GroupDef> empty_spec;
 	static const std::vector<GroupDef> esp = {
 		{ "On the player", {
-			{ "Box", { "Box type", "Box fill opacity" } },
+			{ "Box", { "Box type", "Box fill opacity", "Static box" } },
 			{ "Health", {} },
 			{ "Name", {} },
 			{ "Weapon name", {} },

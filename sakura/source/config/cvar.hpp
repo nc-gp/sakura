@@ -226,6 +226,7 @@ public:
 	float visual_box_color_tt[4];
 	float visual_box_draw;
 	float visual_box_type;
+	float visual_box_static;
 	float visual_box_fill;
 	float visual_box_world;
 	float visual_box_world_type;

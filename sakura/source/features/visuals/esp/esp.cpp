@@ -157,6 +157,55 @@ void Sakura::Esp::Player::DrawModel(const char* model, const float x, const floa
 
 bool bCalcScreen(const playeresp_t& Esp, float& x, float& y, float& w, float& h, float& xo, float& yo)
 {
+	if (cvar.visual_box_static)
+	{
+		cl_entity_s* ent = g_Engine.GetEntityByIndex(Esp.index);
+		if (!ent || !ent->player)
+			return false;
+
+		const bool ducked = ent->curstate.usehull == 1;
+		const float halfWidth = 16.0f;
+		const float halfHeight = ducked ? 18.0f : 36.0f;
+		const Vector origin = ent->origin;
+
+		float vOrigin[2];
+		if (!WorldToScreen(origin, vOrigin))
+			return false;
+
+		xo = IM_ROUND(vOrigin[0]);
+		yo = IM_ROUND(vOrigin[1]);
+
+		float x0 = vOrigin[0], x1 = vOrigin[0], y0 = vOrigin[1], y1 = vOrigin[1];
+		for (int ix = 0; ix < 2; ix++)
+		{
+			for (int iy = 0; iy < 2; iy++)
+			{
+				for (int iz = 0; iz < 2; iz++)
+				{
+					Vector corner(
+						origin.x + (ix ? halfWidth : -halfWidth),
+						origin.y + (iy ? halfWidth : -halfWidth),
+						origin.z + (iz ? halfHeight : -halfHeight));
+
+					float vCorner[2];
+					if (WorldToScreen(corner, vCorner))
+					{
+						x0 = min(x0, vCorner[0]);
+						x1 = max(x1, vCorner[0]);
+						y0 = min(y0, vCorner[1]);
+						y1 = max(y1, vCorner[1]);
+					}
+				}
+			}
+		}
+
+		x = IM_ROUND(x0);
+		y = IM_ROUND(y0);
+		w = IM_ROUND(x1) - IM_ROUND(x0) + 1;
+		h = IM_ROUND(y1) - IM_ROUND(y0) + 1;
+		return true;
+	}
+
 	float vOrigin[2];
 	if (WorldToScreen(Esp.origin, vOrigin))
 	{

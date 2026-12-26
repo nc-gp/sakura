@@ -5,6 +5,7 @@ void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Box*/XorStr<0x00, 4, 0x42D15C07>("\x42\x6E\x7A" + 0x42D15C07).s, &cvar.visual_box);
+		Sakura::Menu::Widgets::Checkbox(/*Static box*/"Static box", &cvar.visual_box_static);
 		Sakura::Menu::Widgets::Checkbox(/*Health*/XorStr<0xAB, 7, 0x04E5670A>("\xE3\xC9\xCC\xC2\xDB\xD8" + 0x04E5670A).s, &cvar.visual_health);
 		Sakura::Menu::Widgets::Checkbox(/*Name*/XorStr<0x12, 5, 0xAE49B981>("\x5C\x72\x79\x70" + 0xAE49B981).s, &cvar.visual_name);
 		Sakura::Menu::Widgets::Checkbox(/*Reload*/XorStr<0x3B, 7, 0xF5AB74A7>("\x69\x59\x51\x51\x5E\x24" + 0xF5AB74A7).s, &cvar.visual_reload_bar);
