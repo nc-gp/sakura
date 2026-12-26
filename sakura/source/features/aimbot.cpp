@@ -1,7 +1,7 @@
 #include "../client.h"
 
-std::deque<playeraim_t> PlayerAim;
-std::deque<playeraimlegit_t> PlayerAimLegit;
+std::vector<playeraim_t> PlayerAim;
+std::vector<playeraimlegit_t> PlayerAimLegit;
 
 DWORD dwReactionTime;
 

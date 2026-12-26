@@ -31,9 +31,9 @@ typedef struct
 	int index;
 	char modelname[MAX_MODEL_NAME];
 	Vector origin;
-	std::deque<playeraimhitbox_t> PlayerAimHitbox;
+	std::vector<playeraimhitbox_t> PlayerAimHitbox;
 } playeraim_t;
-extern std::deque<playeraim_t> PlayerAim;
+extern std::vector<playeraim_t> PlayerAim;
 
 typedef struct
 {
@@ -42,7 +42,7 @@ typedef struct
 	char checkmodel[MAX_QPATH]; 
 	int m_iWeaponID;
 } playeraimlegit_t;
-extern std::deque<playeraimlegit_t> PlayerAimLegit;
+extern std::vector<playeraimlegit_t> PlayerAimLegit;
 
 //typedef struct
 //{

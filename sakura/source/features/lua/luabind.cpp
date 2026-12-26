@@ -389,7 +389,11 @@ std::string Sakura::Lua::Player::GetModelName(const int index)
 	if (index < 1 || index >= 32)
 		return "Unknown";
 
-	return PlayerEsp[index].model;
+	model_s* model = g_Studio.SetupPlayerModel(index - 1);
+	if (!model || !model->name)
+		return "Unknown";
+
+	return Sakura::Strings::getfilename(model->name);
 }
 
 int Sakura::Lua::Player::GetDistance(const int index)

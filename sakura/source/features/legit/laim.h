@@ -13,7 +13,7 @@ namespace Sakura
 			extern Vector	vAimOriginLegit;
 
 			void SmoothAngles(QAngle MyViewAngles, QAngle AimAngles, QAngle& OutAngles, float Smoothing, bool bSpiral, float SpiralX, float SpiralY);
-			void SelectHitbox(playeraim_t Aim, Vector vecFOV, float& flBestFOV, float flSpeedScaleFov, float& flSpeed);
+			void SelectHitbox(playeraim_t& Aim, Vector vecFOV, float& flBestFOV, float flSpeedScaleFov, float& flSpeed);
 			void Aim(usercmd_s* cmd);
 			void Draw();
 		};

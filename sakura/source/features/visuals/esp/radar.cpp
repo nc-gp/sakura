@@ -237,6 +237,7 @@ void DrawOverviewEntities()
 
 	Vector Org = RadarOrg;
 	Vector Angle = RadarAngle;
+	cl_entity_s* localEnt = pmove ? g_Engine.GetEntityByIndex(pmove->player_index + 1) : nullptr;
 
 	for (unsigned int i = 1; i <= g_Engine.GetMaxClients(); i++)
 	{
@@ -245,7 +246,7 @@ void DrawOverviewEntities()
 		if (!ent || !ent->player)
 			continue;
 
-		if (ent->curstate.messagenum < g_Engine.GetEntityByIndex(pmove->player_index + 1)->curstate.messagenum)
+		if (localEnt && ent->curstate.messagenum < localEnt->curstate.messagenum)
 			continue;
 
 		if (!g_Player[ent->index].bAliveInScoreTab)
@@ -312,10 +313,12 @@ void DrawOverviewEntitiesSoundIndex()
 
 	Vector Org = RadarOrg;
 	Vector Angle = RadarAngle;
+	const DWORD now = GetTickCount();
+	cl_entity_s* localEnt = pmove ? g_Engine.GetEntityByIndex(pmove->player_index + 1) : nullptr;
 
-	for (player_sound_index_t sound_index : Sound_Index)
+	for (const player_sound_index_t& sound_index : Sound_Index)
 	{
-		if (GetTickCount() - sound_index.timestamp > 300)
+		if (now - sound_index.timestamp > 300)
 			continue;
 
 		cl_entity_s* ent = g_Engine.GetEntityByIndex(sound_index.index);
@@ -326,7 +329,7 @@ void DrawOverviewEntitiesSoundIndex()
 		if (cvar.visual_idhook_only && IdHook::FirstKillPlayer[sound_index.index] != 1)
 			continue;
 
-		if (ent->curstate.messagenum == g_Engine.GetEntityByIndex(pmove->player_index + 1)->curstate.messagenum)
+		if (localEnt && ent->curstate.messagenum == localEnt->curstate.messagenum)
 			continue;
 
 		if (!cvar.visual_visual_team && g_Player[sound_index.index].iTeam == g_Local.iTeam)
@@ -379,9 +382,11 @@ void DrawOverviewEntitiesSoundNoIndex()
 	Vector Org = RadarOrg;
 	Vector Angle = RadarAngle;
 
-	for (player_sound_no_index_t sound_no_index : Sound_No_Index)
+	const DWORD now = GetTickCount();
+
+	for (const player_sound_no_index_t& sound_no_index : Sound_No_Index)
 	{
-		if (GetTickCount() - sound_no_index.timestamp > 300)
+		if (now - sound_no_index.timestamp > 300)
 			continue;
 		float calcscreen[2];
 		VectorRotateZ(sound_no_index.origin - Org, -Angle[1], calcscreen);

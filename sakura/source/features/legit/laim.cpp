@@ -31,7 +31,7 @@ void Sakura::Aimbot::Legit::SmoothAngles(QAngle MyViewAngles, QAngle AimAngles, 
 	OutAngles.Normalize();
 }
 
-void Sakura::Aimbot::Legit::SelectHitbox(playeraim_t Aim, Vector vecFOV, float& flBestFOV, float flSpeedScaleFov, float& flSpeed)
+void Sakura::Aimbot::Legit::SelectHitbox(playeraim_t& Aim, Vector vecFOV, float& flBestFOV, float flSpeedScaleFov, float& flSpeed)
 {
 	pmtrace_t tr;
 
@@ -160,7 +160,7 @@ void Sakura::Aimbot::Legit::Aim(usercmd_s* cmd)
 		}
 	}
 
-	for (playeraim_t Aim : PlayerAim)
+	for (playeraim_t& Aim : PlayerAim)
 	{
 		if (IdHook::FirstKillPlayer[Aim.index] == IDHOOK_PLAYER_ON || cvar.aim_id_mode == IDHOOK_ATTACK_ALL)
 		{
@@ -176,7 +176,7 @@ void Sakura::Aimbot::Legit::Aim(usercmd_s* cmd)
 		
 	if (!iTargetLegit && cvar.aim_id_mode != IDHOOK_ATTACK_ON)
 	{
-		for (playeraim_t Aim : PlayerAim)
+		for (playeraim_t& Aim : PlayerAim)
 		{
 			if (IdHook::FirstKillPlayer[Aim.index] < IDHOOK_PLAYER_OFF)
 			{
@@ -332,7 +332,7 @@ void Sakura::Aimbot::Legit::Aim(usercmd_s* cmd)
 
 				vecSpreadDir.Normalize();
 			}
-			for (playeraim_t Aim : PlayerAim)
+			for (playeraim_t& Aim : PlayerAim)
 			{
 				if (Aim.index != iTargetLegit)
 					continue;
@@ -400,7 +400,7 @@ void Sakura::Aimbot::Legit::Draw()
 	if (!IsCurWeaponGun() || !Sakura::Player::Local::IsAlive() || !cvar.legit_draw_aim || !iTargetLegit)
 		return;
 
-	for (playeraim_t Aim : PlayerAim)
+	for (playeraim_t& Aim : PlayerAim)
 	{
 		if (Aim.index != iTargetLegit)
 			continue;

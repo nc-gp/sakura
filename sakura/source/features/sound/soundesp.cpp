@@ -90,7 +90,10 @@ void Sakura::Esp::DrawSoundIndex()
 	if (!cvar.visual_sound_steps)
 		return;
 
-	for (player_sound_index_t sound_index : Sound_Index)
+	const DWORD now = GetTickCount();
+	cl_entity_s* localEnt = pmove ? g_Engine.GetEntityByIndex(pmove->player_index + 1) : nullptr;
+
+	for (const player_sound_index_t& sound_index : Sound_Index)
 	{
 		cl_entity_s* ent = g_Engine.GetEntityByIndex(sound_index.index);
 
@@ -106,7 +109,7 @@ void Sakura::Esp::DrawSoundIndex()
 		ImRGBA soundEspColor = Sakura::Colors::GetCustomizedTeamColor(sound_index.index, cvar.visual_sound_steps_color_tt, cvar.visual_sound_steps_color_ct);
 
 		float step = M_PI * 2.0f / cvar.visual_sound_steps_segments;
-		float radius = cvar.visual_sound_steps_radius * (1200 - (GetTickCount() - sound_index.timestamp)) / 1200;
+		float radius = cvar.visual_sound_steps_radius * (1200 - (now - sound_index.timestamp)) / 1200;
 		Vector position = Vector(sound_index.origin.x, sound_index.origin.y, sound_index.origin.z - 36);
 		for (float i = 0; i < (IM_PI * 2.0f); i += step)
 		{
@@ -120,10 +123,10 @@ void Sakura::Esp::DrawSoundIndex()
 			}
 		}
 
-		if (ent->curstate.messagenum == g_Engine.GetEntityByIndex(pmove->player_index + 1)->curstate.messagenum)
+		if (localEnt && ent->curstate.messagenum == localEnt->curstate.messagenum)
 			continue;
 
-		if (GetTickCount() - sound_index.timestamp > 300)
+		if (now - sound_index.timestamp > 300)
 			continue;
 
 		Vector vPointTop = Vector(sound_index.origin.x, sound_index.origin.y, sound_index.origin.z + 10);
@@ -152,10 +155,12 @@ void Sakura::Esp::DrawSoundNoIndex()
 
 	ImRGBA soundStepsColor = Sakura::Colors::GetCustomizedColor(cvar.visual_sound_steps_color);
 
-	for (player_sound_no_index_t sound_no_index : Sound_No_Index)
+	const DWORD now = GetTickCount();
+
+	for (const player_sound_no_index_t& sound_no_index : Sound_No_Index)
 	{
 		float step = IM_PI * 2.0f / cvar.visual_sound_steps_segments;
-		float radius = cvar.visual_sound_steps_radius * (1200 - (GetTickCount() - sound_no_index.timestamp)) / 1200;
+		float radius = cvar.visual_sound_steps_radius * (1200 - (now - sound_no_index.timestamp)) / 1200;
 		Vector position = Vector(sound_no_index.origin.x, sound_no_index.origin.y, sound_no_index.origin.z - 36);
 		for (float i = 0; i < (IM_PI * 2.0f); i += step)
 		{
@@ -166,7 +171,7 @@ void Sakura::Esp::DrawSoundNoIndex()
 				ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(vStart[0]), IM_ROUND(vStart[1]) }, { IM_ROUND(vEnd[0]), IM_ROUND(vEnd[1]) }, ImColor(soundStepsColor.r, soundStepsColor.g, soundStepsColor.b, soundStepsColor.a), cvar.visual_sound_steps_segment_thickness);
 		}
 
-		if (GetTickCount() - sound_no_index.timestamp > 300)
+		if (now - sound_no_index.timestamp > 300)
 			continue;
 
 		Vector vPointTop = Vector(sound_no_index.origin.x, sound_no_index.origin.y, sound_no_index.origin.z + 10);

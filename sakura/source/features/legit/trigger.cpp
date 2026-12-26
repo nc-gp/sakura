@@ -3,7 +3,7 @@
 int		Sakura::Triggerbot::iTargetTrigger;
 bool	Sakura::Triggerbot::TriggerKeyStatus;
 
-void Sakura::Triggerbot::SelectTarget(usercmd_s* cmd, playeraim_t Aim, float& m_flBestFOV, DWORD delay, Vector vecSpreadDir)
+void Sakura::Triggerbot::SelectTarget(usercmd_s* cmd, playeraim_t& Aim, float& m_flBestFOV, DWORD delay, Vector vecSpreadDir)
 {
 	Vector vEye = pmove->origin + pmove->view_ofs;
 
@@ -123,7 +123,7 @@ void Sakura::Triggerbot::Trigger(usercmd_s* cmd)
 	static DWORD delay = 0;
 	static int tickcount = 0;
 
-	for (playeraim_t Aim : PlayerAim)
+	for (playeraim_t& Aim : PlayerAim)
 	{
 		if (IdHook::FirstKillPlayer[Aim.index] == IDHOOK_PLAYER_ON || cvar.aim_id_mode == IDHOOK_ATTACK_ALL)
 		{
@@ -139,7 +139,7 @@ void Sakura::Triggerbot::Trigger(usercmd_s* cmd)
 
 	if (!iTargetTrigger && cvar.aim_id_mode != IDHOOK_ATTACK_ON)
 	{
-		for (playeraim_t Aim : PlayerAim)
+		for (playeraim_t& Aim : PlayerAim)
 		{
 			if (IdHook::FirstKillPlayer[Aim.index] < IDHOOK_PLAYER_OFF)
 			{
@@ -167,7 +167,7 @@ void Sakura::Triggerbot::Trigger(usercmd_s* cmd)
 	}
 }
 
-void Sakura::Triggerbot::DrawTarget(playeraim_t Aim)
+void Sakura::Triggerbot::DrawTarget(playeraim_t& Aim)
 {
 	Vector vEye = pmove->origin + pmove->view_ofs;
 
@@ -230,7 +230,7 @@ void Sakura::Triggerbot::Draw()
 	if (!cvar.legit_trigger_draw_aim || !iTargetTrigger)
 		return;
 
-	for (playeraim_t Aim : PlayerAim)
+	for (playeraim_t& Aim : PlayerAim)
 	{
 		if (Aim.index != iTargetTrigger)
 			continue;

@@ -7,13 +7,13 @@ typedef struct
 	Vector vBone;
 	Vector vBoneParent;
 } worldbone_t;
-extern std::deque<worldbone_t> WorldBone;
+extern std::vector<worldbone_t> WorldBone;
 
 typedef struct
 {
 	Vector vCubePointsTrans[8];
 } worldhitbox_t;
-extern std::deque<worldhitbox_t> WorldHitbox;
+extern std::vector<worldhitbox_t> WorldHitbox;
 
 typedef struct
 {
@@ -21,21 +21,21 @@ typedef struct
 	Vector vBone;
 	Vector vBoneParent;
 } playerbone_t;
-extern std::deque<playerbone_t> PlayerBone;
+extern std::vector<playerbone_t> PlayerBone;
 
 typedef struct
 {
 	int index;
 	Vector vCubePointsTrans[8];
 } playerhitbox_t;
-extern std::deque<playerhitbox_t> PlayerHitbox;
+extern std::vector<playerhitbox_t> PlayerHitbox;
 
 typedef struct
 {
 	int Hitbox;
 	Vector HitboxPos;
 } playerhitboxnum_t;
-extern std::deque<playerhitboxnum_t> PlayerHitboxNum;
+extern std::vector<playerhitboxnum_t> PlayerHitboxNum;
 
 typedef struct
 {

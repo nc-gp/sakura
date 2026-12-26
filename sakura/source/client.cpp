@@ -267,15 +267,15 @@ void HUD_Frame(double time)
 	Sakura::Map::Light();
 	Sakura::Fog::Draw();
 
-	PlayerAim.deque::clear();
-	PlayerBone.deque::clear();
-	PlayerHitbox.deque::clear();
-	PlayerEsp.deque::clear();
-	WorldEsp.deque::clear();
-	WorldEspPrev.deque::clear();
-	WorldBone.deque::clear();
-	WorldHitbox.deque::clear();
-	PlayerHitboxNum.deque::clear();
+	PlayerAim.clear();
+	PlayerBone.clear();
+	PlayerHitbox.clear();
+	PlayerEsp.clear();
+	WorldEsp.clear();
+	WorldEspPrev.clear();
+	WorldBone.clear();
+	WorldHitbox.clear();
+	PlayerHitboxNum.clear();
 	g_Client.HUD_Frame(time);
 }
 

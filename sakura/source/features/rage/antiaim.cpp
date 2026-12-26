@@ -60,7 +60,7 @@ void AntiAim::Local(usercmd_s* cmd)
 
 	int target = NULL;
 	Vector origin;
-	for (playeraim_t Aim : PlayerAim)
+	for (playeraim_t& Aim : PlayerAim)
 	{
 		if (Aim.index != Sakura::Aimbot::Rage::iTargetRage)
 			continue;

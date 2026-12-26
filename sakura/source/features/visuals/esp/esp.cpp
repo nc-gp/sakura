@@ -1,8 +1,8 @@
 #include "../../../client.h"
 
-std::deque<playeresp_t> PlayerEsp;
-std::deque<worldesp_t> WorldEsp;
-std::deque<worldespprev_t> WorldEspPrev;
+std::vector<playeresp_t> PlayerEsp;
+std::vector<worldesp_t> WorldEsp;
+std::vector<worldespprev_t> WorldEspPrev;
 
 void Rect(Vector2D Pos, Vector2D Size, ImU32 color)
 {
@@ -88,9 +88,10 @@ void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float
 
 	if (playerHealth[index] < 100)
 	{
-		std::string healthString = std::to_string(static_cast<int>(hp[index][Sakura::Animation::calculated]));
-		int calc = ImGui::CalcTextSize(healthString.c_str()).x;
-		ImGui::GetCurrentWindow()->DrawList->AddText({ x - 7 - calc, (y + h) - healthHeight }, Sakura::Colors::White(), healthString.c_str());
+		char healthString[16];
+		snprintf(healthString, sizeof(healthString), "%d", static_cast<int>(hp[index][Sakura::Animation::calculated]));
+		int calc = ImGui::CalcTextSize(healthString).x;
+		ImGui::GetCurrentWindow()->DrawList->AddText({ x - 7 - calc, (y + h) - healthHeight }, Sakura::Colors::White(), healthString);
 	}
 }
 
@@ -137,10 +138,11 @@ void Sakura::Esp::Player::DrawWeapon(const int weaponId, const float x, const fl
 		return;
 
 	char weapon[256];
-	sprintf(weapon, Sakura::Strings::getfilename(mdl->name).c_str() + 2);
+	Sakura::Strings::getfilename(mdl->name, weapon, sizeof(weapon));
+	const char* label = (strlen(weapon) > 2) ? weapon + 2 : weapon;
 
-	float label_size = ImGui::CalcTextSize(weapon, NULL, true).x / 2.0f;
-	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y }, ImColor(1.f, 1.f, 1.f, 1.f), weapon);
+	float label_size = ImGui::CalcTextSize(label, NULL, true).x / 2.0f;
+	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y }, ImColor(1.f, 1.f, 1.f, 1.f), label);
 }
 
 void Sakura::Esp::Player::DrawModel(const char* model, const float x, const float y)
@@ -153,7 +155,7 @@ void Sakura::Esp::Player::DrawModel(const char* model, const float x, const floa
 	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y + y2 }, ImColor(1.f, 1.f, 1.f, 1.f), model);
 }
 
-bool bCalcScreen(playeresp_t Esp, float& x, float& y, float& w, float& h, float& xo, float& yo)
+bool bCalcScreen(const playeresp_t& Esp, float& x, float& y, float& w, float& h, float& xo, float& yo)
 {
 	float vOrigin[2];
 	if (WorldToScreen(Esp.origin, vOrigin))
@@ -161,7 +163,7 @@ bool bCalcScreen(playeresp_t Esp, float& x, float& y, float& w, float& h, float&
 		xo = IM_ROUND(vOrigin[0]);
 		yo = IM_ROUND(vOrigin[1]);
 		float x0 = vOrigin[0], x1 = vOrigin[0], y0 = vOrigin[1], y1 = vOrigin[1];
-		for (esphitbox_t Hitbox : Esp.PlayerEspHitbox)
+		for (const esphitbox_t& Hitbox : Esp.PlayerEspHitbox)
 		{
 			for (unsigned int i = 0; i < 8; i++)
 			{
@@ -186,7 +188,7 @@ bool bCalcScreen(playeresp_t Esp, float& x, float& y, float& w, float& h, float&
 
 void Sakura::Esp::Player::Draw()
 {
-	for (playeresp_t Esp : PlayerEsp)
+	for (const playeresp_t& Esp : PlayerEsp)
 	{
 		if (cvar.visual_idhook_only && IdHook::FirstKillPlayer[Esp.index] == IDHOOK_PLAYER_OFF)
 			continue;
@@ -274,13 +276,14 @@ void Sakura::Esp::World::DrawModel(const char* name, const float x, const float 
 		return;
 
 	char world[256];
-	sprintf(world, Sakura::Strings::getfilename(name).c_str() + 2);
+	Sakura::Strings::getfilename(name, world, sizeof(world));
+	const char* label = (strlen(world) > 2) ? world + 2 : world;
 
-	float label_size = ImGui::CalcTextSize(world, NULL, true).x / 2;
-	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y - 16 }, white, world);
+	float label_size = ImGui::CalcTextSize(label, NULL, true).x / 2;
+	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y - 16 }, white, label);
 }
 
-bool bCalcScreenWorld(worldesp_t Esp, float& x, float& y, float& w, float& h, float& xo, float& yo)
+bool bCalcScreenWorld(const worldesp_t& Esp, float& x, float& y, float& w, float& h, float& xo, float& yo)
 {
 	float vOrigin[2];
 	if (WorldToScreen(Esp.origin, vOrigin))
@@ -288,7 +291,7 @@ bool bCalcScreenWorld(worldesp_t Esp, float& x, float& y, float& w, float& h, fl
 		xo = IM_ROUND(vOrigin[0]);
 		yo = IM_ROUND(vOrigin[1]);
 		float x0 = vOrigin[0], x1 = vOrigin[0], y0 = vOrigin[1], y1 = vOrigin[1];
-		for (esphitbox_t Hitbox : Esp.WorldEspHitbox)
+		for (const esphitbox_t& Hitbox : Esp.WorldEspHitbox)
 		{
 			for (unsigned int i = 0; i < 8; i++)
 			{
@@ -313,7 +316,7 @@ bool bCalcScreenWorld(worldesp_t Esp, float& x, float& y, float& w, float& h, fl
 
 void Sakura::Esp::World::Draw()
 {
-	for (worldesp_t Esp : WorldEsp)
+	for (const worldesp_t& Esp : WorldEsp)
 	{
 		if (!strstr(Esp.name, "w_"))
 			continue;

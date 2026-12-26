@@ -1,6 +1,6 @@
 #include "../client.h"
 
-bool WorldToScreen(float* pflOrigin, float* pflVecScreen)
+bool WorldToScreen(const float* pflOrigin, float* pflVecScreen)
 {
 	if (!pmove)
 		return false;
@@ -25,7 +25,8 @@ bool WorldToScreen(float* pflOrigin, float* pflVecScreen)
 	if (DotProduct(vOrigin - vEye, vForward) <= 0.0f)
 		return false;
 
-	int iResult = g_Engine.pTriAPI->WorldToScreen(pflOrigin, pflVecScreen);
+	float origin[3] = { pflOrigin[0], pflOrigin[1], pflOrigin[2] };
+	int iResult = g_Engine.pTriAPI->WorldToScreen(origin, pflVecScreen);
 	if (pflVecScreen[0] < 1.5f && pflVecScreen[1] < 1.5f && pflVecScreen[0] > -1.5f && pflVecScreen[1] > -1.5f && !iResult)
 	{
 		pflVecScreen[0] = pflVecScreen[0] * (ImGui::GetIO().DisplaySize.x / 2) + (ImGui::GetIO().DisplaySize.x / 2);
