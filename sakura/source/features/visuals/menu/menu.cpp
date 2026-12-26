@@ -2505,7 +2505,7 @@ void DrawMenuWindow()
 		const char* foot_l = "to hide menu";
 		ImVec2 fl_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, foot_l);
 		dl->AddText(small_font, small_fs, ImVec2(key_max.x + 7.0f, root_pos.y + footer_cy - fl_sz.y * 0.5f), footer_text_col, foot_l);
-		const char* foot_r = "v1.103, Counter-Strike 1.6";
+		const char* foot_r = "v1.104, Counter-Strike 1.6";
 		ImVec2 fr_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, foot_r);
 		dl->AddText(small_font, small_fs, ImVec2(root_pos.x + menu_w - 16.0f - fr_sz.x, root_pos.y + footer_cy - fr_sz.y * 0.5f), footer_text_col, foot_r);
 

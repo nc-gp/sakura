@@ -330,7 +330,7 @@ void Sakura::Menu::Draw()
 
 	Text(drawList, titleFont, ImVec2(centerX - titleSize.x * 0.5f, position.y + 110.0f + slideY), Alpha(Theme::Text, alpha), title);
 
-	const char* subtitle = "Counter-Strike 1.6, v1.103";
+	const char* subtitle = "Counter-Strike 1.6, v1.104";
 	const ImVec2 subtitleSize = TextSize(uiFont, subtitle);
 
 	Text(drawList, uiFont, ImVec2(centerX - subtitleSize.x * 0.5f, position.y + 158.0f + slideY), Alpha(Theme::TextDim, alpha), subtitle);
