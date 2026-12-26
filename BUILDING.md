@@ -1,5 +1,7 @@
 # Building Sakura
 
+Related documentation: [README.md](README.md) (player/developer overview), [ARCHITECTURE.md](ARCHITECTURE.md) (code and hook flow), [LUA_API.md](LUA_API.md) (scripting API), [TODO.md](TODO.md) (backlog).
+
 ## Requirements
 
 - Windows 10/11 (x86 build target)
@@ -32,7 +34,7 @@ MSBuild sakura\loader\loader.vcxproj /p:Configuration=Release /p:Platform=Win32 
 
 Or open `sakura.sln` in Visual Studio 2022, choose **Release | x86** (the platform is Win32 underneath) and build the solution.
 
-Both projects are 32-bit only because Counter-Strike 1.6 is a 32-bit process. The solution's `x64` entries map to the same Win32 configuration; use `x86` / `Win32`.
+Both projects are 32-bit only because Counter-Strike 1.6 is a 32-bit process. The solution defines only `x86` configurations (mapped to the Win32 project platform); there is no x64 build.
 
 ## Output layout
 
@@ -40,21 +42,30 @@ Both projects write into **`sakura\sakura\`** (gitignored):
 
 ```
 sakura\sakura\
-  sakura.exe    <- loader / injector (requires admin, injects into hl.exe)
-  sakura.dll    <- cheat DLL (loaded by sakura.exe)
-  assets\       <- created on first run; config.sakura, routes, optional skin textures
-  configs\      <- created on first run; saved INI configs
-  scripts\      <- created on first run; Lua scripts
-  sakura.log    <- created on first run
+  sakura.exe            <- loader / injector (requires admin, injects into hl.exe)
+  sakura.dll            <- cheat DLL (loaded by sakura.exe)
+  sakura.log            <- created on first run; offset/config/Lua diagnostics
+  assets\               <- created on first run
+    config.sakura       <- selected default config index
+    routes\             <- saved route files (optional)
+    skins\              <- optional skin textures (not shipped)
+  configs\              <- created on first run; saved versioned INI configs
+    default.ini         <- virtual fallback config (default selection)
+  scripts\              <- created on first run; Lua scripts
+    settings\           <- created on demand; per-script settings INI files
 ```
+
+Copy a script from `examples\lua\` into `scripts\` to try a Lua example. Config files use a `[SAKURA]\nVersion=1` header followed by `[CVAR]\nname=float` entries; details are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Running / manual smoke test
 
 1. Start Counter-Strike 1.6 (`hl.exe`) and make sure the video renderer is **OpenGL** (Sakura refuses other renderers).
 2. Start `sakura\sakura\sakura.exe` (accept the UAC prompt) while the game is running.
 3. Click **Inject** (or enable auto-inject). The "Sakura loaded!" popup should appear; the menu opens with `gui_key` (default `Insert`).
-4. Check `sakura.log` next to the DLL for startup output or offset/pattern errors.
-5. Use the menu's Unload button to verify a clean unload back to vanilla CS.
+4. Check `sakura.log` next to the DLL for the startup line, selected offset layout lines, and any `[offset]` diagnostics or `[env]` summary.
+5. Create/save/reload a config in **Misc -> Config** and confirm the log has a `[config] loaded '...' (version 1): ...` summary; older configs should log a migration from version 0.
+6. Copy `examples\lua\example.lua` to `scripts\`, reload Lua, toggle settings in **Scripts**, and confirm values persist in `scripts\settings\example.lua.ini` after a restart.
+7. Use the menu's Unload button (**Misc -> Config -> Unload**) to verify a clean unload back to vanilla CS.
 
 Optional assets (for example skin textures under `assets\skins\...`) are not shipped in this repository; missing files are logged and the affected feature falls back to default textures.
 
@@ -69,4 +80,4 @@ Optional assets (for example skin textures under `assets\skins\...`) are not shi
 
 - `sakura/libs/lua54.lib` is a prebuilt library; Lua source from the `lua` submodule is also compiled into the DLL.
 - Offsets are found at runtime by byte-pattern scanning of the loaded CS 1.6 modules; there is no separate game-version build step.
-- Lua 5.4 + LuaBridge are used for scripting; see `TODO.md` for docs status.
+- Lua 5.4 + LuaBridge are used for scripting; see [LUA_API.md](LUA_API.md) and [examples/lua/](examples/lua/).

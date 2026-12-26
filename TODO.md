@@ -101,9 +101,9 @@ Trace of one frame (useful mental model):
 ## P3 — Code quality & docs
 
 - [ ] **Naming/typo sweep (M).** Inconsistent Hungarian notation and typos: `InistalizeImgui`, `popoup`, `changewindowfocus`, `HookStudiModelRendererFunctions`, `Sakura::Colors` vs `Color`, `screenfade_t` etc. Mechanical, low risk, do per-directory.
-- [ ] **Add ARCHITECTURE.md (M).** Module map, hook inventory table (original, replacement, why), draw/tick data flow, config format, Lua callback/API overview. This TODO's section 0 is the seed.
-- [ ] **Add LUA_API.md + example scripts (M).** Document each namespace/function and global constants (`SAKURA_*`); note `CreateBeamPoint` bug and Settings status; ship 2–3 examples (menu window, W2S ESP box, keybind handler).
-- [ ] **Clean up README (S).** Separate player-facing "How to use" from developer docs; fix known-bugs/to-do once items close; document loader/cheat runtime folder layout.
+- [x] **Add ARCHITECTURE.md (M).** Done: added `ARCHITECTURE.md` covering source layout, loader/DLL startup and abort flow, swapped function-table/detour/byte-patch hook inventory, per-frame data flow, config versioning, Lua runtime, threading assumptions and risk constraints.
+- [x] **Add LUA_API.md + example scripts (M).** Done: added `LUA_API.md` (callbacks, types, namespaces, constants, Settings persistence, limitations) and example scripts: `examples/lua/example.lua` (W2S ESP box/settings/bhop), `menu_window.lua` (floating window), `keybind_handler.lua` (key events). `CreateBeamPoint` and Settings fixes are documented.
+- [x] **Clean up README (S).** Done: rewrote `README.md` with a documentation index, feature summary, player guide (requirements, usage, runtime folder layout, configs, Lua, troubleshooting), developer guide links, credits/license; fixed known-bugs/to-do wording and linked `BUILDING.md`/`ARCHITECTURE.md`/`LUA_API.md`.
 - [ ] **Housekeeping (S).** Add `.gitattributes` (CRLF/LF consistency), `.editorconfig`, issue/PR templates, and a CHANGELOG noting rework milestones.
 - [ ] **Feature backlog (post-rework, unprioritized):** improve UI customization colors/layout, per-weapon settings presets, route editor UX, Lua API coverage (entities, trace, prediction), script hot-reload trigger, FPS/perf profiling of ESP/chams/skins, better logging levels and crash dumps.
 

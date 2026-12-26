@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  <a href="https://github.com/rbl-dot/sakura"><img src="https://i.imgur.com/WFsf63R.png" alt="Sakura" width="200"></a>
+  <a href="https://github.com/nc-gp/sakura"><img src="https://i.imgur.com/WFsf63R.png" alt="Sakura" width="200"></a>
   <br>
   Sakura
   <br>
@@ -9,65 +9,131 @@
 <div align="center">
   <img src="https://img.shields.io/badge/License-MIT-green">
   <img src="https://img.shields.io/badge/Language-C%2B%2B-red">
+  <img src="https://img.shields.io/badge/Platform-Windows%20x86-blue">
 </div>
 
 <h4 align="center">Sakura is a free and public cheat for Counter-Strike 1.6 written in <b>C++</b>.</h4>
 
-<p align="center">
-  <a href="#key-features">Key Features</a> •
-  <a href="#how-to-use">How To Use</a> •
-  <a href="#known-bugs">Known bugs</a> •
-  <a href="#to-do">To do</a> •
-  <a href="#credits">Credits</a> •
-  <a href="#support">Support</a> •
-  <a href="#license">License</a>
-</p>
+## Documentation
 
-![screenshot](https://i.imgur.com/1pD62e6.png)
+| Document | Audience | Contents |
+| --- | --- | --- |
+| [BUILDING.md](BUILDING.md) | Developers / testers | Prerequisites, MSBuild commands, output layout, smoke test, supported game build |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Developers | Module map, load/abort flow, hook inventory, frame flow, config format, Lua runtime, threading |
+| [LUA_API.md](LUA_API.md) | Script authors | Callbacks, namespaces, types, constants, persistence and limitations |
+| [examples/lua/](examples/lua/) | Script authors | Copy-ready example scripts |
+| [TODO.md](TODO.md) | Contributors | Current backlog and risk notes |
 
-## Key Features
+## Features
 
-* Modern and User-Friendly Interface: Sakura features a sleek and intuitive menu interface that is easy to navigate. It provides a seamless user experience and makes it easy to access all the features.
-* Customizable Colors: With Sakura, you can customize the menu colors to your liking. This means you can personalize the interface and make it match your own preferences.
-* Powerful LUA Scripting: Sakura is built on top of the powerful LUA scripting language, which allows for complex and dynamic interactions. This means you can create custom scripts that automate tasks, enhance functionality, and improve performance. If you need help with scripting, check out our [documentation](https://sakura-9.gitbook.io/sakura/).
-* Bypasses: Sakura includes several bypasses that allow you to bypass various anti-cheat systems. These bypasses are constantly updated to ensure that they work with the latest versions of anti-cheat software.
+- **Modern ImGui menu** with searchable, grouped settings and customizable colors.
+- **Versioned configuration system** — INI configs with version header, defaults for new keys, renamed-key migration and diagnostics for removed/invalid values.
+- **Lua 5.4 scripting** — per-script state, persisted `Settings.*`, ImGui/Render bindings, entity/game helpers and lifecycle callbacks.
+- **Rage and legit combat** — aimbots, triggerbot, knifebot, anti-aim, no-recoil, no-spread, fake-lag, autoreset routes.
+- **Movement/HNS** — bunnyhop, strafe, fast run, ground strafe, jump bug and KZ helpers.
+- **Visuals** — player/world ESP, skeleton and hitbox ESP, chams/glow, sound ESP, radar, snaplines, skin/model replacements, sky/fog/lightmap options, anti-screenshot.
+- **Diagnostics** — structured offset/signature failures and graceful load refusal instead of terminating the game process.
 
-## How To Use
+## Player guide
 
-To run this cheat, you'll need [Git](https://git-scm.com) or downloaded source code and installed [Visual Studio 2022](https://visualstudio.microsoft.com/) with the Desktop development with C++ workload. The legacy DirectX SDK is no longer required (the loader links d3d11.lib from the Windows SDK).
+### Requirements
 
-See [BUILDING.md](BUILDING.md) for detailed build and smoke-test instructions.
+- Windows 10/11.
+- 32-bit Counter-Strike 1.6 (`hl.exe`, Steam or legacy install).
+- The game video renderer **must be OpenGL**. Sakura refuses to load on other renderers and logs `Please run game in OpenGL renderer mode`.
 
-```bash
-$ git clone --recurse-submodules https://github.com/rbl-dot/sakura.git
+### Usage
+
+1. Build or obtain the output in `sakura\sakura\` (see [BUILDING.md](BUILDING.md) if building from source).
+2. Start Counter-Strike 1.6 and confirm OpenGL is selected in the video options.
+3. Run `sakura.exe` (accept the UAC prompt when asked) while the game is running.
+4. Inject with the loader window. A success popup appears and the in-game menu opens with `Insert` by default.
+5. Use **Misc -> Config -> Unload** in the menu to unload cleanly back to the game.
+
+### Runtime folder layout
+
+Everything is created next to `sakura.dll` / `sakura.exe`:
+
+```
+sakura\sakura\
+  sakura.exe              loader / injector
+  sakura.dll              cheat DLL
+  sakura.log              diagnostics log (offsets, config load summary, Lua errors)
+  assets\
+    config.sakura         selected default config index
+    routes\               saved route files (optional)
+    skins\                optional skin textures (not shipped)
+  configs\
+    default.ini           virtual fallback config (always selectable)
+    <name>.ini            saved user configs (versioned INI)
+  scripts\
+    <script>.lua          Lua scripts (copied from examples\lua\ to try)
+    settings\
+      <script>.lua.ini    per-script persisted Settings.* values
 ```
 
-## Known bugs
+### Configs
 
-No open known bugs are tracked right now — see [TODO.md](TODO.md) for the current backlog.
+Configs are saved to `configs\<name>.ini`:
 
-## To-do
+```ini
+[SAKURA]
+Version=1
 
-* Improve Lua functions.
-* Add Save/Load functions for Lua.
-* Improve UI customization.
-* Fix bugs.
+[CVAR]
+rage_active=1
+rage_fov=45
+```
+
+- Older unversioned configs and renamed keys are migrated automatically.
+- Missing keys keep their registered defaults; unknown/removed keys and malformed values are logged in `sakura.log` under `[config]`.
+- Use **Misc -> Config** to create, select, reload, save or set the default config.
+- **Auto config save** saves the current config when the menu closes.
+
+### Lua scripts
+
+1. Copy a script from `examples\lua\` into `scripts\` (for example `example.lua`).
+2. Open the menu and click **Misc -> Config -> Reload Lua**, or restart the game.
+3. Scripts with a menu pane appear under the **Scripts** tab; their values persist in `scripts\settings\`.
+
+See [LUA_API.md](LUA_API.md) for the full API and [examples/lua/](examples/lua/) for sample scripts.
+
+### Troubleshooting
+
+- **Load refused / injected but menu does not open:** open `sakura.log`. Offset failures are logged as structured lines, e.g. `[offset] FAIL <name>: <detail> | module=... base=... size=... timestamp=... checksum=...`, followed by an environment summary. Share these lines when reporting issues.
+- **Wrong renderer:** switch CS 1.6 to OpenGL; D3D/software renderers are unsupported.
+- **Config values reset or missing:** check the `[config] loaded '...' (version ...): ...` summary in `sakura.log`. Keys not present in old configs fall back to defaults.
+- **Lua errors:** script load/callback errors are written to `sakura.log`; fix the script and use **Reload Lua**.
+
+### Known bugs
+
+No open known bugs are tracked in the repository right now. See [TODO.md](TODO.md) for the backlog and risk notes.
+
+## Developer guide
+
+- Build instructions, standalone project builds, output layout and the tested CS 1.6 offset profile: [BUILDING.md](BUILDING.md).
+- Codebase structure, startup/abort flow, hook inventory and frame flow: [ARCHITECTURE.md](ARCHITECTURE.md).
+- Lua API and example scripts: [LUA_API.md](LUA_API.md) and [examples/lua/](examples/lua/).
+
+```powershell
+git clone --recurse-submodules https://github.com/nc-gp/sakura.git
+```
+
+Requirements: Visual Studio 2022 with the **Desktop development with C++** workload and the x86 MSVC toolset. The legacy DirectX SDK is not required. Both projects target 32-bit Windows only.
+
+## Support
+
+- Issues and bug reports: [github.com/nc-gp/sakura/issues](https://github.com/nc-gp/sakura/issues)
+- Pull requests are welcome; keep changes focused and verify Release | x86 builds.
 
 ## Credits
 
 - [BloodSharp](https://github.com/BloodSharp)
-- [Imgui](https://github.com/ocornut/imgui)
+- [Dear ImGui](https://github.com/ocornut/imgui)
 - [Lua](https://www.lua.org/)
 - [LuaBridge](https://github.com/vinniefalco/LuaBridge)
-- [Detours](https://github.com/microsoft/Detours)
-
-## Support
-
-We welcome contributions to Sakura from anyone, whether you're an experienced developer or just getting started. Here are some ways you can help:
-
-* Make Pull Requests: If you have made changes to the code that you would like to share, consider making a pull request.
-* Report Issues: If you encounter any issues or bugs while using Sakura, please report them on our [GitHub repository](https://github.com/rbl-dot/sakura/issues).
+- [Microsoft Detours](https://github.com/microsoft/Detours)
 
 ## License
 
-Sakura is licensed under the MIT License. See [LICENSE](https://github.com/rbl-dot/sakura/blob/main/LICENSE) for more information.
+Sakura is licensed under the MIT License. See [LICENSE](LICENSE) for details.
