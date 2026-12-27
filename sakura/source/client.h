@@ -152,6 +152,7 @@ extern "C" {
 #include "features/visuals/local/skins/skins.h"
 #include "features/sound/sound.h"
 #include "features/visuals/esp/hitboxes.h"
+#include "features/frame_context.h"
 #include "features/visuals/local/crosshair.h"
 #include "features/visuals/local/tracegrenade.h"
 #include "features/visuals/local/removals/fade.h"

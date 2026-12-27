@@ -1,8 +1,5 @@
 #include "../../../client.h"
 
-std::vector<playeresp_t> PlayerEsp;
-std::vector<worldesp_t> WorldEsp;
-std::vector<worldespprev_t> WorldEspPrev;
 
 namespace
 {
@@ -336,7 +333,7 @@ bool bCalcScreen(const playeresp_t& Esp, float& x, float& y, float& w, float& h,
 
 void Sakura::Esp::Player::Draw()
 {
-	for (const playeresp_t& Esp : PlayerEsp)
+	for (const playeresp_t& Esp : Sakura::Frame().PlayerEsp)
 	{
 		if (cvar.visual_idhook_only && IdHook::FirstKillPlayer[Esp.index] == IDHOOK_PLAYER_OFF)
 			continue;
@@ -464,7 +461,7 @@ bool bCalcScreenWorld(const worldesp_t& Esp, float& x, float& y, float& w, float
 
 void Sakura::Esp::World::Draw()
 {
-	for (const worldesp_t& Esp : WorldEsp)
+	for (const worldesp_t& Esp : Sakura::Frame().WorldEsp)
 	{
 		if (!strstr(Esp.name, "w_"))
 			continue;

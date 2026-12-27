@@ -8,7 +8,6 @@ namespace
 	}
 }
 
-std::vector<playeraim_t> PlayerAim;
 std::vector<playeraimlegit_t> PlayerAimLegit;
 
 DWORD dwReactionTime;

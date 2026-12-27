@@ -36,7 +36,6 @@ struct playeraim_t
 	Vector origin;
 	std::vector<playeraimhitbox_t> PlayerAimHitbox;
 };
-extern std::vector<playeraim_t> PlayerAim;
 
 struct playeraimlegit_t
 {

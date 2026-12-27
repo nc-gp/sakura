@@ -7,13 +7,11 @@ struct worldbone_t
 	Vector vBone;
 	Vector vBoneParent;
 };
-extern std::vector<worldbone_t> WorldBone;
 
 struct worldhitbox_t
 {
 	Vector vCubePointsTrans[8];
 };
-extern std::vector<worldhitbox_t> WorldHitbox;
 
 struct playerbone_t
 {
@@ -21,21 +19,18 @@ struct playerbone_t
 	Vector vBone;
 	Vector vBoneParent;
 };
-extern std::vector<playerbone_t> PlayerBone;
 
 struct playerhitbox_t
 {
 	int index = 0;
 	Vector vCubePointsTrans[8];
 };
-extern std::vector<playerhitbox_t> PlayerHitbox;
 
 struct playerhitboxnum_t
 {
 	int Hitbox = 0;
 	Vector HitboxPos;
 };
-extern std::vector<playerhitboxnum_t> PlayerHitboxNum;
 
 struct playermodelfiles_t
 {

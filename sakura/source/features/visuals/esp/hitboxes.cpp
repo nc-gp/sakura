@@ -5,13 +5,6 @@ int Sakura::Hitboxes::HitboxBone[33];
 
 std::vector<playermodelfiles_t> PlayerModelFiles;
 
-std::vector<worldbone_t> WorldBone;
-std::vector<worldhitbox_t> WorldHitbox;
-
-std::vector<playerbone_t> PlayerBone;
-std::vector<playerhitbox_t> PlayerHitbox;
-std::vector<playerhitboxnum_t> PlayerHitboxNum;
-
 void Sakura::Hitboxes::TransformVector(Vector in1, float in2[3][4], float* out)
 {
 	out[0] = DotProduct(in1, in2[0]) + in2[0][3];
@@ -59,6 +52,7 @@ bool Sakura::Hitboxes::IsValidModelIndex(const int modelType, const int team)
 
 void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 {
+	Sakura::FrameContext& frame = Sakura::Frame();
 	if (!ent || !ent->model || !ent->model->name)
 		return;
 
@@ -107,7 +101,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 			Bones.vBoneParent[2] = (*pBoneMatrix)[pbones[i].parent][2][3];
 			Bones.parent = pbones[i].parent;
 
-			WorldBone.push_back(Bones);
+			frame.WorldBone.push_back(Bones);
 		}
 	}
 
@@ -155,7 +149,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 				for (size_t x = 0; x < 8; ++x)
 					Hitboxes.vCubePointsTrans[x] = vCubePointsTrans[x];
 
-				WorldHitbox.push_back(Hitboxes);
+				frame.WorldHitbox.push_back(Hitboxes);
 			}
 
 			if (wantWorldEsp)
@@ -170,7 +164,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 		}
 
 		if (wantWorldEsp)
-			WorldEsp.push_back(std::move(Esp));
+			frame.WorldEsp.push_back(std::move(Esp));
 	}
 
 	if (ent == g_Local.ViewModel)
@@ -231,6 +225,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 
 void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 {
+	Sakura::FrameContext& frame = Sakura::Frame();
 	if (!ent)
 		return;
 
@@ -319,7 +314,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 					Bones.vBoneParent[2] = (*pBoneMatrix)[pbones[i].parent][2][3];
 					Bones.index = playerIndex;
 
-					PlayerBone.push_back(Bones);
+					frame.PlayerBone.push_back(Bones);
 				}
 			}
 		}
@@ -395,7 +390,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 					HitboxesNum.HitboxPos = (vBBMax + vBBMin) * 0.5f;
 					HitboxesNum.Hitbox = i;
 
-					PlayerHitboxNum.push_back(HitboxesNum);
+					frame.PlayerHitboxNum.push_back(HitboxesNum);
 				}
 
 				if (wantSkeletonHitbox)
@@ -407,7 +402,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 					for (size_t x = 0; x < 8; ++x)
 						Hitboxes.vCubePointsTrans[x] = vCubePointsTrans[x];
 
-					PlayerHitbox.push_back(Hitboxes);
+					frame.PlayerHitbox.push_back(Hitboxes);
 				}
 
 				if (wantEsp)
@@ -439,9 +434,9 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 			}
 		}
 		if (wantEsp)
-			PlayerEsp.push_back(std::move(Esp));
+			frame.PlayerEsp.push_back(std::move(Esp));
 		if (wantAim)
-			PlayerAim.push_back(std::move(Aim));
+			frame.PlayerAim.push_back(std::move(Aim));
 	}
 }
 
@@ -497,10 +492,11 @@ void Sakura::Hitboxes::InitPlayerModels()
 
 void Sakura::Esp::Player::DrawSkeleton()
 {
+	const Sakura::FrameContext& frame = Sakura::Frame();
 	if (!Sakura::ScreenShot::IsVisuals())
 		return;
 
-	for (const playerbone_t& Bones : PlayerBone)
+	for (const playerbone_t& Bones : frame.PlayerBone)
 	{
 		if (cvar.visual_idhook_only && IdHook::FirstKillPlayer[Bones.index] == IDHOOK_PLAYER_OFF)
 			continue;
@@ -519,7 +515,7 @@ void Sakura::Esp::Player::DrawSkeleton()
 			ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, { IM_ROUND(CalcAnglesMax[0]), IM_ROUND(CalcAnglesMax[1]) }, ImColor(skeletonColor.r, skeletonColor.g, skeletonColor.b, skeletonColor.a));
 	}
 
-	for (const playerhitbox_t& Hitbox : PlayerHitbox)
+	for (const playerhitbox_t& Hitbox : frame.PlayerHitbox)
 	{
 		if (cvar.visual_idhook_only && IdHook::FirstKillPlayer[Hitbox.index] == IDHOOK_PLAYER_OFF)
 			continue;
@@ -540,7 +536,7 @@ void Sakura::Esp::Player::DrawSkeleton()
 		}
 	}
 
-	for (const playerhitboxnum_t& HitboxNum : PlayerHitboxNum)
+	for (const playerhitboxnum_t& HitboxNum : frame.PlayerHitboxNum)
 	{
 		float CalcAnglesMin[2];
 		if (WorldToScreen(HitboxNum.HitboxPos, CalcAnglesMin))
@@ -554,10 +550,11 @@ void Sakura::Esp::Player::DrawSkeleton()
 
 void Sakura::Esp::World::DrawSkeleton()
 {
+	const Sakura::FrameContext& frame = Sakura::Frame();
 	const ImRGBA worldBoneColor = Sakura::Colors::GetCustomizedColor(cvar.skeleton_world_bone_color, cvar.rainbow_world_bone);
 	const ImRGBA worldHitboxColor = Sakura::Colors::GetCustomizedColor(cvar.skeleton_world_hitbox_color, cvar.rainbow_world_hitbox);
 
-	for (const worldbone_t& Bone : WorldBone)
+	for (const worldbone_t& Bone : frame.WorldBone)
 	{
 		if (Bone.parent >= 0)
 		{
@@ -565,7 +562,7 @@ void Sakura::Esp::World::DrawSkeleton()
 			if (WorldToScreen(Bone.vBone, CalcAnglesMin) && WorldToScreen(Bone.vBoneParent, CalcAnglesMax))
 				ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, { IM_ROUND(CalcAnglesMax[0]), IM_ROUND(CalcAnglesMax[1]) }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a));
 
-			if (WorldToScreen(Bone.vBoneParent, CalcAnglesMin) && WorldBone[Bone.parent].parent != -1)
+			if (WorldToScreen(Bone.vBoneParent, CalcAnglesMin) && frame.WorldBone[Bone.parent].parent != -1)
 				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a - 0.7f));
 			
 			if (WorldToScreen(Bone.vBone, CalcAnglesMin))
@@ -579,7 +576,7 @@ void Sakura::Esp::World::DrawSkeleton()
 		}
 	}
 
-	for (const worldhitbox_t& Hitbox : WorldHitbox)
+	for (const worldhitbox_t& Hitbox : frame.WorldHitbox)
 	{
 		for (size_t i = 0; i < 12; ++i)
 		{

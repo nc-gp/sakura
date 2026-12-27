@@ -557,6 +557,12 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
+    <ClCompile Include="source\features\frame_context.cpp">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\client.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\client.h</PrecompiledHeaderFile>
+      <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
+    </ClCompile>
     <ClCompile Include="source\features\hns\bhop.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\client.h</PrecompiledHeaderFile>
@@ -1093,6 +1099,7 @@
     <ClInclude Include="source\config\config_ini.h" />
     <ClInclude Include="source\config\cvar.hpp" />
     <ClInclude Include="source\features\aimbot.h" />
+    <ClInclude Include="source\features\frame_context.h" />
     <ClInclude Include="source\features\hns\bhop.h" />
     <ClInclude Include="source\features\hns\fastrun.h" />
     <ClInclude Include="source\features\hns\groundstrafe.h" />

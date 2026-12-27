@@ -265,6 +265,9 @@
     <ClCompile Include="source\features\aimbot.cpp">
       <Filter>source\features</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\frame_context.cpp">
+      <Filter>source\features</Filter>
+    </ClCompile>
     <ClCompile Include="source\gui\gui.cpp">
       <Filter>source\gui</Filter>
     </ClCompile>
@@ -685,6 +688,9 @@
       <Filter>source\features\visuals\esp</Filter>
     </ClInclude>
     <ClInclude Include="source\features\aimbot.h">
+      <Filter>source\features</Filter>
+    </ClInclude>
+    <ClInclude Include="source\features\frame_context.h">
       <Filter>source\features</Filter>
     </ClInclude>
     <ClInclude Include="source\gui\guiwindowpop.h">

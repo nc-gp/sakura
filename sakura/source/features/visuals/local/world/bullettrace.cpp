@@ -70,7 +70,7 @@ namespace
 
 	const playeraim_t* FindPlayerAim(const int index)
 	{
-		for (const playeraim_t& aim : PlayerAim)
+		for (const playeraim_t& aim : Sakura::Frame().PlayerAim)
 		{
 			if (aim.index == index)
 				return &aim;

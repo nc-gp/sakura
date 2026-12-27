@@ -112,7 +112,7 @@ void Sakura::Aimbot::Rage::Aim(usercmd_s* cmd)
 	float bestFOV = 180;
 	float bestDistance = 8192;
 
-	for (playeraim_t& Aim : PlayerAim)
+	for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 	{
 		if (IdHook::FirstKillPlayer[Aim.index] == IDHOOK_PLAYER_ON || cvar.aim_id_mode == IDHOOK_ATTACK_ALL)
 		{
@@ -131,7 +131,7 @@ void Sakura::Aimbot::Rage::Aim(usercmd_s* cmd)
 
 	if (!iTargetRage && cvar.aim_id_mode != IDHOOK_ATTACK_ON)
 	{
-		for (playeraim_t& Aim : PlayerAim)
+		for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 		{
 			if (IdHook::FirstKillPlayer[Aim.index] < IDHOOK_PLAYER_OFF)
 			{
@@ -267,7 +267,7 @@ void Sakura::Aimbot::Rage::Draw()
 	if (IsCurWeaponNonAttack() || !Sakura::Player::Local::IsAlive() || !cvar.rage_draw_aim || !iTargetRage)
 		return;
 
-	for (playeraim_t& Aim : PlayerAim)
+	for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 	{
 		if (Aim.index != iTargetRage)
 			continue;

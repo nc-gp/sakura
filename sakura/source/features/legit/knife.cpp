@@ -45,7 +45,7 @@ void Sakura::Knifebot::Knife(usercmd_s* cmd)
 
 	float bestDistance = 8192.f;
 
-	for (playeraim_t& Aim : PlayerAim)
+	for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 	{
 		if (IdHook::FirstKillPlayer[Aim.index] == IDHOOK_PLAYER_ON || cvar.aim_id_mode == IDHOOK_ATTACK_ALL)
 		{
@@ -61,7 +61,7 @@ void Sakura::Knifebot::Knife(usercmd_s* cmd)
 
 	if (!iTargetKnife && cvar.aim_id_mode != IDHOOK_ATTACK_ON)
 	{
-		for (playeraim_t& Aim : PlayerAim)
+		for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 		{
 			if (IdHook::FirstKillPlayer[Aim.index] < IDHOOK_PLAYER_OFF)
 			{
@@ -123,7 +123,7 @@ void Sakura::Knifebot::Draw()
 	if (!cvar.knifebot_active || !IsCurWeaponKnife() || !Sakura::Player::Local::IsAlive() || !cvar.knifebot_draw_aim || !iTargetKnife)
 		return;
 
-	for (playeraim_t& Aim : PlayerAim)
+	for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 	{
 		if (Aim.index != iTargetKnife)
 			continue;

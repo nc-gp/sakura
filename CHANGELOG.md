@@ -20,6 +20,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 
 ### Changed
 
+- Moved per-frame ESP/hitbox accumulators into an owned `Sakura::FrameContext` object (`Sakura::Frame()`) with a single `Reset()` call in `HUD_Frame`; updated all producers/consumers and removed the unused `WorldEspPrev` buffer.
 - Redesigned **Misc -> Players** into a full-width panel: a three-mode attack selector with inline explanation, Terrorist/Counter-Terrorist columns with live player cards (name, VIP/Dead tags, per-player Off / No mark / On control), On/Off counts, **Clear marks**, and the **Don't draw players set to Off** toggle. The old cycling mode/player helpers were removed.
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
 - Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.

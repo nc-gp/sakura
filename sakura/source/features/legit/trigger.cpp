@@ -98,7 +98,7 @@ namespace
 		int bestIndex = 0;
 		float bestDistance = 8192.0f;
 
-		for (playeraim_t& Aim : PlayerAim)
+		for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 		{
 			if (!IsTriggerTargetAllowed(Aim.index))
 				continue;
@@ -329,7 +329,7 @@ void Sakura::Triggerbot::Draw()
 	if (!cvar.legit_trigger_draw_aim || !iTargetTrigger)
 		return;
 
-	for (playeraim_t& Aim : PlayerAim)
+	for (playeraim_t& Aim : Sakura::Frame().PlayerAim)
 	{
 		if (Aim.index != iTargetTrigger)
 			continue;

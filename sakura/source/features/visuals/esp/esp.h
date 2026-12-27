@@ -20,7 +20,6 @@ struct playeresp_t
 	Vector origin;
 	std::vector<esphitbox_t> PlayerEspHitbox;
 };
-extern std::vector<playeresp_t> PlayerEsp;
 
 struct worldesp_t
 {
@@ -29,15 +28,6 @@ struct worldesp_t
 	char name[MAX_MODEL_NAME] = {};
 	std::vector<esphitbox_t> WorldEspHitbox;
 };
-extern std::vector<worldesp_t> WorldEsp;
-
-struct worldespprev_t
-{
-	Vector origin;
-	std::vector<esphitbox_t> WorldEspHitbox;
-	std::vector<espbone_t> WorldEspBone;
-};
-extern std::vector<worldespprev_t> WorldEspPrev;
 
 namespace Sakura
 {

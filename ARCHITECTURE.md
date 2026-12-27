@@ -69,7 +69,7 @@ Installed in `HookClientFunctions()`, `HookStudioFunctions()` and `HookStudiMode
 
 | Table / target | Replacement | Purpose |
 | --- | --- | --- |
-| `cl_clientfunc_t::HUD_Frame` | `HUD_Frame` | Per-frame upkeep; clears ESP/hitbox collectors; calls skins/screenshot/sky/fade/map/fog |
+| `cl_clientfunc_t::HUD_Frame` | `HUD_Frame` | Per-frame upkeep; resets `Sakura::Frame()` ESP/hitbox collectors; calls skins/screenshot/sky/fade/map/fog |
 | `cl_clientfunc_t::CL_CreateMove` | `CL_CreateMove` | Runs gameplay features and Lua `SAKURA_CLIENT_MOVE` |
 | `cl_clientfunc_t::V_CalcRefdef` | `V_CalcRefdef` | Pre/post view setup: recoil, no-spread visual, radar, viewmodel FOV, thirdperson |
 | `cl_clientfunc_t::HUD_Redraw` | `HUD_Redraw` | Heartbeat timestamp, overview/KZ overlays |
@@ -121,7 +121,7 @@ The studio gates are `__declspec(naked)` x86 asm stubs (32-bit only; keep their 
 
 ## Per-frame data flow
 
-- **`HUD_Frame`** — clears the per-frame accumulators (`PlayerAim`, `PlayerBone`, `PlayerHitbox`, `PlayerEsp`, `WorldEsp`, `WorldEspPrev`, `WorldBone`, `WorldHitbox`, `PlayerHitboxNum`), runs skin/screenshot/sky/fade/map/fog updates, then calls the original client frame.
+- **`HUD_Frame`** - resets the owned per-frame ESP/hitbox context (`Sakura::Frame().Reset()`: player aim, bone, hitbox, hitbox-number, player ESP and world ESP/bone/hitbox buffers), runs skin/screenshot/sky/fade/map/fog updates, then calls the original client frame.
 - **`CL_CreateMove`** — player/weapon state update, then when alive: aimbot logic, continue-fire, item post-frame, no-recoil, no-spread, route, anti-aim, fake-lag, HNS movement features, fakelatency, weapon animation suppression; always KZ, anti-AFK, local bullet trace, then Lua `SAKURA_CLIENT_MOVE`.
 - **`HUD_AddEntity`** — collects per-entity visual state (backtrack/deathmark/chams helpers, local fake-lag history) and dispatches Lua `SAKURA_ADD_ENTITY`.
 - **Studio rendering** — `StudioSetRemapColors` -> `Sakura::Hitboxes::Get()` collects world/player hitbox geometry and ESP/aim targets (gated by enabled features). `StudioModelRenderer_t::StudioRenderModel` -> `Sakura::Chams::Studio()` draws chams/glow passes and then the original render.
