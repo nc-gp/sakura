@@ -22,7 +22,8 @@ namespace Sakura
 			bool Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {});
 			bool SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors = {});
 			bool SliderInt(const char* label, int* v, int v_min, int v_max, const char* format);
-			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items = -1, std::initializer_list<ColorSlot> colors = {});
+			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items = -1);
+			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, std::initializer_list<ColorSlot> colors);
 
 			// Immediate colour picker kept for Lua scripts (luabind.cpp).
 			bool ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags = 0);

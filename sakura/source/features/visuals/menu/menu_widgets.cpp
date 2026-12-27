@@ -487,7 +487,13 @@ bool Sakura::Menu::Widgets::SliderInt(const char*, int*, int, int, const char*)
 	return false;
 }
 
-bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int, std::initializer_list<ColorSlot> colors)
+bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int)
+{
+	Sakura::Menu::Ui::Combo(label, current_item, items_separated_by_zeros);
+	return false;
+}
+
+bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, std::initializer_list<ColorSlot> colors)
 {
 	Sakura::Menu::Ui::Combo(label, current_item, items_separated_by_zeros, colors);
 	return false;

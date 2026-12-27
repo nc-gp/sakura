@@ -51,7 +51,10 @@ void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 void Sakura::Menu::Tabs::Visuals::PlayerChams()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Chams Wall*/"Chams Wall", &cvar.chams_player_wall);
+		Sakura::Menu::Widgets::Checkbox(/*Chams Wall*/"Chams Wall", &cvar.chams_player_wall, {
+			{ "TT", cvar.chams_player_wall_color_tt },
+			{ "CT", cvar.chams_player_wall_color_ct },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/"Chams Wireframe", &cvar.chams_player_wireframe);
 	}
 	{
@@ -60,7 +63,11 @@ void Sakura::Menu::Tabs::Visuals::PlayerChams()
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/"Chams",
 			&cvar.chams_player,
-			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00");
+			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00",
+			{
+				{ "TT", cvar.chams_player_color_tt, &cvar.rainbow_chams_player_tt },
+				{ "CT", cvar.chams_player_color_ct, &cvar.rainbow_chams_player_ct },
+			});
 
 		Sakura::Menu::Widgets::Combo(
 			/*Wireframe Type*/"Wireframe Type",
@@ -79,7 +86,10 @@ void Sakura::Menu::Tabs::Visuals::PlayerChams()
 void Sakura::Menu::Tabs::Visuals::PlayerGlow()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable glow*/"Enable glow", &cvar.visual_player_glow);
+		Sakura::Menu::Widgets::Checkbox(/*Enable glow*/"Enable glow", &cvar.visual_player_glow, {
+			{ "TT", cvar.visual_player_glow_color_tt, &cvar.rainbow_glow_player_tt },
+			{ "CT", cvar.visual_player_glow_color_ct, &cvar.rainbow_glow_player_ct },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -91,8 +101,14 @@ void Sakura::Menu::Tabs::Visuals::PlayerGlow()
 void Sakura::Menu::Tabs::Visuals::PlayerDynamicLight()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable light*/"Enable light", &cvar.visual_lambert);
-		Sakura::Menu::Widgets::Checkbox(/*Enable dlight*/"Enable dlight", &cvar.visual_player_dynamiclight);
+		Sakura::Menu::Widgets::Checkbox(/*Enable light*/"Enable light", &cvar.visual_lambert, {
+			{ "TT", cvar.visual_lambert_color_tt, &cvar.rainbow_player_light_tt },
+			{ "CT", cvar.visual_lambert_color_ct, &cvar.rainbow_player_light_ct },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Enable dlight*/"Enable dlight", &cvar.visual_player_dynamiclight, {
+			{ "TT", cvar.visual_player_dynamiclight_color_tt },
+			{ "CT", cvar.visual_player_dynamiclight_color_ct },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*DLight Impulse*/"DLight Impulse", &cvar.visual_player_dynamiclight_fading);
 	}
 	{
@@ -107,7 +123,11 @@ void Sakura::Menu::Tabs::Visuals::PlayerDynamicLight()
 void Sakura::Menu::Tabs::Visuals::PlayerSoundEsp()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable sound esp*/"Enable sound esp", &cvar.visual_sound_steps);
+		Sakura::Menu::Widgets::Checkbox(/*Enable sound esp*/"Enable sound esp", &cvar.visual_sound_steps, {
+			{ "TT", cvar.visual_sound_steps_color_tt },
+			{ "CT", cvar.visual_sound_steps_color_ct },
+			{ "World", cvar.visual_sound_steps_color },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -121,8 +141,12 @@ void Sakura::Menu::Tabs::Visuals::PlayerSoundEsp()
 void Sakura::Menu::Tabs::Visuals::LocalCharacter()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lambert_local);
-		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_local_glow);
+		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lambert_local, {
+			{ "Light", cvar.visual_lambert_color_local, &cvar.rainbow_lambert_local },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_local_glow, {
+			{ "Glow", cvar.visual_local_glow_color, &cvar.rainbow_local_glow },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Third person*/"Third person", &cvar.visual_chase_cam);
 	}
 	{
@@ -136,7 +160,10 @@ void Sakura::Menu::Tabs::Visuals::LocalCharacter()
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/"Chams",
 			&cvar.chams_local,
-			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00");
+			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00",
+			{
+				{ "Chams", cvar.chams_local_color, &cvar.rainbow_chams_local },
+			});
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams Wireframe Mode*/"Chams Wireframe Mode",
@@ -156,7 +183,9 @@ void Sakura::Menu::Tabs::Visuals::LocalRealPosition()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.visual_fakelag_history_local);
-		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_fakelag_history_local_light);
+		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_fakelag_history_local_light, {
+			{ "Light", cvar.visual_fakelag_history_local_light_color, &cvar.rainbow_local_history },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/"Chams Wireframe", &cvar.visual_fakelag_history_local_wireframe);
 	}
 	{
@@ -165,7 +194,10 @@ void Sakura::Menu::Tabs::Visuals::LocalRealPosition()
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/"Chams",
 			&cvar.visual_fakelag_history_local_chams,
-			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00");
+			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00",
+			{
+				{ "Chams", cvar.visual_fakelag_history_local_chams_color, &cvar.rainbow_chams_local_fake },
+			});
 
 		Sakura::Menu::Widgets::Combo(
 			/*Wireframe Type*/"Wireframe Type",
@@ -184,9 +216,15 @@ void Sakura::Menu::Tabs::Visuals::LocalRealPosition()
 void Sakura::Menu::Tabs::Visuals::LocalWeapon()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lambert_viewmodel);
-		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_viewmodel_glow);
-		Sakura::Menu::Widgets::Checkbox(/*HitBox*/"HitBox", &cvar.skeleton_view_model_hitbox);
+		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lambert_viewmodel, {
+			{ "Light", cvar.visual_lambert_viewmodel_color, &cvar.rainbow_viewmodel_light },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_viewmodel_glow, {
+			{ "Glow", cvar.visual_viewmodel_glow_color, &cvar.rainbow_viewmodel_glow },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*HitBox*/"HitBox", &cvar.skeleton_view_model_hitbox, {
+			{ "Hitbox", cvar.skeleton_view_model_hitbox_color, &cvar.rainbow_viewmodel_hitbox },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*No animation*/"No animation", &cvar.visual_weapon_noanim);
 	}
 	{
@@ -198,7 +236,10 @@ void Sakura::Menu::Tabs::Visuals::LocalWeapon()
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/"Chams",
 			&cvar.chams_view_model,
-			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00");
+			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00",
+			{
+				{ "Chams", cvar.visual_skins_viewmodel_color, &cvar.rainbow_viewmodel },
+			});
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams Wireframe Type*/"Chams Wireframe Type",
@@ -217,7 +258,9 @@ void Sakura::Menu::Tabs::Visuals::LocalWeapon()
 void Sakura::Menu::Tabs::Visuals::LocalBulletTrace()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable bullet trace*/"Enable bullet trace", &cvar.visual_bullet_trace_local);
+		Sakura::Menu::Widgets::Checkbox(/*Enable bullet trace*/"Enable bullet trace", &cvar.visual_bullet_trace_local, {
+			{ "Beam", cvar.visual_bullet_trace_local_color },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -230,7 +273,10 @@ void Sakura::Menu::Tabs::Visuals::LocalBulletTrace()
 void Sakura::Menu::Tabs::Visuals::LocalGrenadeTrajectory()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable grenade trajectory*/"Enable grenade trajectory", &cvar.visual_grenade_trajectory);
+		Sakura::Menu::Widgets::Checkbox(/*Enable grenade trajectory*/"Enable grenade trajectory", &cvar.visual_grenade_trajectory, {
+			{ "Line", cvar.visual_grenade_trajectory_line_color, &cvar.rainbow_grenade_trajectory_line },
+			{ "Point", cvar.visual_grenade_trajectory_point_color, &cvar.rainbow_grenade_trajectory_point },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -260,9 +306,15 @@ void Sakura::Menu::Tabs::Visuals::LocalAntiScreenshot()
 void Sakura::Menu::Tabs::Visuals::LocalAdditions()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Draw FOV*/"Draw FOV", &cvar.visual_draw_fov);
-		Sakura::Menu::Widgets::Checkbox(/*Crosshair*/"Crosshair", &cvar.visual_crosshair);
-		Sakura::Menu::Widgets::Checkbox(/*Colored hud*/"Colored hud", &cvar.visual_hud);
+		Sakura::Menu::Widgets::Checkbox(/*Draw FOV*/"Draw FOV", &cvar.visual_draw_fov, {
+			{ "FOV", cvar.visual_draw_fov_color },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Crosshair*/"Crosshair", &cvar.visual_crosshair, {
+			{ "Crosshair", cvar.visual_crosshair_color },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Colored hud*/"Colored hud", &cvar.visual_hud, {
+			{ "HUD", cvar.visual_hud_color, &cvar.rainbow_hud },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Visual no spread*/"Visual no spread", &cvar.rage_no_spread_visual);
 	}
 	{
@@ -303,11 +355,17 @@ void Sakura::Menu::Tabs::Visuals::Radar()
 void Sakura::Menu::Tabs::Visuals::WorldEsp()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Box*/"Box", &cvar.visual_box_world);
+		Sakura::Menu::Widgets::Checkbox(/*Box*/"Box", &cvar.visual_box_world, {
+			{ "Box", cvar.visual_box_world_color, &cvar.rainbow_world_box },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Model Name*/"Model Name", &cvar.visual_model_world);
 		Sakura::Menu::Widgets::Checkbox(/*Owner Name*/"Owner Name", &cvar.visual_name_world);
-		Sakura::Menu::Widgets::Checkbox(/*Bone*/"Bone", &cvar.skeleton_world_bone);
-		Sakura::Menu::Widgets::Checkbox(/*Hitbox*/"Hitbox", &cvar.skeleton_world_hitbox);
+		Sakura::Menu::Widgets::Checkbox(/*Bone*/"Bone", &cvar.skeleton_world_bone, {
+			{ "Bone", cvar.skeleton_world_bone_color, &cvar.rainbow_world_bone },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Hitbox*/"Hitbox", &cvar.skeleton_world_hitbox, {
+			{ "Hitbox", cvar.skeleton_world_hitbox_color, &cvar.rainbow_world_hitbox },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -326,7 +384,9 @@ void Sakura::Menu::Tabs::Visuals::WorldEsp()
 void Sakura::Menu::Tabs::Visuals::WorldLight()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lambert_world);
+		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lambert_world, {
+			{ "Light", cvar.visual_lambert_world_color, &cvar.rainbow_world_light },
+		});
 	}
 	{
 
@@ -336,7 +396,9 @@ void Sakura::Menu::Tabs::Visuals::WorldLight()
 void Sakura::Menu::Tabs::Visuals::WorldChams()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Chams Wall*/"Chams Wall", &cvar.chams_world_wall);
+		Sakura::Menu::Widgets::Checkbox(/*Chams Wall*/"Chams Wall", &cvar.chams_world_wall, {
+			{ "Wall", cvar.chams_world_wall_color },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Chams Wireframe*/"Chams Wireframe", &cvar.chams_world_wireframe);
 	}
 	{
@@ -345,7 +407,10 @@ void Sakura::Menu::Tabs::Visuals::WorldChams()
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/"Chams",
 			&cvar.chams_world,
-			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00");
+			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00",
+			{
+				{ "Chams", cvar.chams_world_color, &cvar.rainbow_chams_world },
+			});
 
 		Sakura::Menu::Widgets::Combo(
 			/*Chams Wireframe Type*/"Chams Wireframe Type",
@@ -364,8 +429,12 @@ void Sakura::Menu::Tabs::Visuals::WorldChams()
 void Sakura::Menu::Tabs::Visuals::WorldMap()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lightmap);
-		Sakura::Menu::Widgets::Checkbox(/*Fog*/"Fog", &cvar.visual_fog);
+		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lightmap, {
+			{ "Light", cvar.visual_lightmap_color, &cvar.rainbow_world_maplight, [] { Sakura::Map::mapLighted = false; } },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Fog*/"Fog", &cvar.visual_fog, {
+			{ "Fog", cvar.visual_fog_color },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -377,7 +446,9 @@ void Sakura::Menu::Tabs::Visuals::WorldMap()
 void Sakura::Menu::Tabs::Visuals::DeathMarks()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.visual_deathmark_enable);
+		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.visual_deathmark_enable, {
+			{ "Deathmark", cvar.visual_deathmark_color, &cvar.rainbow_deathmark_glow },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_deathmark_glow);
 	}
 	{
@@ -413,7 +484,9 @@ void Sakura::Menu::Tabs::Visuals::Removals()
 {
 	{
 
-		Sakura::Menu::Widgets::Checkbox(/*No Flash*/"No Flash", &cvar.visual_noflash_enable);
+		Sakura::Menu::Widgets::Checkbox(/*No Flash*/"No Flash", &cvar.visual_noflash_enable, {
+			{ "No Flash", cvar.visual_noflash_color },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*No Hands*/"No Hands", &cvar.visual_skins_viewmodel_nohands);
 		Sakura::Menu::Widgets::Checkbox(/*No Smoke*/"No Smoke", &cvar.visual_nosmoke);
 		Sakura::Menu::Widgets::Checkbox(/*No Scope*/"No Scope", &cvar.visual_remove_scope);
