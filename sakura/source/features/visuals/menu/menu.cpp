@@ -26,7 +26,7 @@ static float EaseOutCubic(float t)
 int Sakura::Menu::currentAlphaFade;
 int Sakura::Menu::itemWidth = 245;
 int tab = 0;
-int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0, colorstab = 0;
+int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0;
 int selectedScriptIndex = 0;
 
 bool bShowMenu = false;
@@ -45,7 +45,6 @@ char nickname[32];
 char chatspam[128];
 
 static int g_visual_sub = 0;
-static int g_color_sub = 0;
 static char g_search[128] = {};
 static std::set<std::string> g_open_keys;
 static std::unordered_map<std::string, float> g_open_anim;
@@ -365,14 +364,6 @@ static std::vector<std::string> PageLabels(int section)
 		v.push_back("Alerts");
 		v.push_back("Config");
 		break;
-	case 4:
-		v.push_back(/*Player*/"Player");
-		v.push_back(/*Local*/"Local");
-		v.push_back(/*World*/"World");
-		v.push_back(/*Route*/"Route");
-		v.push_back(/*Notification*/"Notification");
-		v.push_back(/*Menu*/"Menu");
-		break;
 	}
 	return v;
 }
@@ -420,35 +411,6 @@ static std::vector<std::string> SubTabLabelsFor(int section, int page)
 		return v;
 	}
 	if (section == 2 && page == 2)
-	{
-		v.push_back("Esp");
-		v.push_back("Light");
-		v.push_back("Chams");
-		v.push_back("Map");
-		return v;
-	}
-	if (section == 4 && page == 0)
-	{
-		v.push_back("Esp");
-		v.push_back("Sound esp");
-		v.push_back("Chams");
-		v.push_back("Glow");
-		v.push_back("Light");
-		v.push_back("Deathmark");
-		v.push_back("Backtrack");
-		return v;
-	}
-	if (section == 4 && page == 1)
-	{
-		v.push_back("Character");
-		v.push_back("Real position");
-		v.push_back("Weapon");
-		v.push_back("Bullet trace");
-		v.push_back("Grenade trajectory");
-		v.push_back("Additions");
-		return v;
-	}
-	if (section == 4 && page == 2)
 	{
 		v.push_back("Esp");
 		v.push_back("Light");
@@ -551,7 +513,6 @@ static int CurrentPageIndex()
 	case 1: return legitbottab;
 	case 2: return visualstab;
 	case 3: return misctab;
-	case 4: return colorstab;
 	}
 	return 0;
 }
@@ -564,7 +525,6 @@ static void SetCurrentPageIndex(int idx)
 	case 1: legitbottab = idx; break;
 	case 2: visualstab = idx; g_visual_sub = 0; break;
 	case 3: misctab = idx; break;
-	case 4: colorstab = idx; g_color_sub = 0; break;
 	}
 }
 
@@ -672,48 +632,6 @@ static void CallLegacyMisc(int page)
 	}
 }
 
-static void CallColorsTab(int page, int sub)
-{
-	switch (page)
-	{
-	case 0:
-		switch (sub)
-		{
-		case 0: Sakura::Menu::Tabs::Colors::PlayerEsp(); break;
-		case 1: Sakura::Menu::Tabs::Colors::PlayerSoundEsp(); break;
-		case 2: Sakura::Menu::Tabs::Colors::PlayerChams(); break;
-		case 3: Sakura::Menu::Tabs::Colors::PlayerGlow(); break;
-		case 4: Sakura::Menu::Tabs::Colors::PlayerLight(); break;
-		case 5: Sakura::Menu::Tabs::Colors::PlayerDeathmark(); break;
-		case 6: Sakura::Menu::Tabs::Colors::PlayerBacktrack(); break;
-		}
-		break;
-	case 1:
-		switch (sub)
-		{
-		case 0: Sakura::Menu::Tabs::Colors::LocalCharacter(); break;
-		case 1: Sakura::Menu::Tabs::Colors::LocalRealPosition(); break;
-		case 2: Sakura::Menu::Tabs::Colors::LocalViewModel(); break;
-		case 3: Sakura::Menu::Tabs::Colors::LocalBulletTrace(); break;
-		case 4: Sakura::Menu::Tabs::Colors::LocalGrenadeTrajectory(); break;
-		case 5: Sakura::Menu::Tabs::Colors::LocalOther(); break;
-		}
-		break;
-	case 2:
-		switch (sub)
-		{
-		case 0: Sakura::Menu::Tabs::Colors::WorldEsp(); break;
-		case 1: Sakura::Menu::Tabs::Colors::WorldLight(); break;
-		case 2: Sakura::Menu::Tabs::Colors::WorldChams(); break;
-		case 3: Sakura::Menu::Tabs::Colors::WorldMap(); break;
-		}
-		break;
-	case 3: Sakura::Menu::Tabs::Colors::Route(); break;
-	case 4: Sakura::Menu::Tabs::Colors::Notification(); break;
-	case 5: Sakura::Menu::Tabs::Colors::Menu(); break;
-	}
-}
-
 static void CollectCurrentPage()
 {
 	Ui::BeginPage();
@@ -741,10 +659,6 @@ static void CollectCurrentPage()
 				Ui::Heading(labels[page].c_str());
 			CallLegacyMisc(page);
 		}
-	}
-	else if (tab == 4)
-	{
-		CallColorsTab(colorstab, g_color_sub);
 	}
 }
 
@@ -1542,29 +1456,6 @@ static std::vector<SearchEntry> CollectSearchEntries(const char* query)
 			Ui::BeginPage();
 			CallLegacyMisc(i);
 			append_items("Misc, " + labels[i]);
-		}
-	}
-	// Colors
-	{
-		auto pages = PageLabels(4);
-		for (int i = 0; i < (int)pages.size(); ++i)
-		{
-			if (i <= 2)
-			{
-				auto subs = SubTabLabelsFor(4, i);
-				for (int s = 0; s < (int)subs.size(); ++s)
-				{
-					Ui::BeginPage();
-					CallColorsTab(i, s);
-					append_items("Colors, " + subs[s]);
-				}
-			}
-			else
-			{
-				Ui::BeginPage();
-				CallColorsTab(i, 0);
-				append_items("Colors, " + pages[i]);
-			}
 		}
 	}
 	return results;
@@ -2523,10 +2414,10 @@ void DrawMenuWindow()
 		search_focus_anim = AnimApproach(search_focus_anim, search_focused ? 1.0f : 0.0f, 16.0f);
 
 		// section nav
-		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc", "Colors" };
+		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc" };
 		static float nav_ind_y = -1.0f;
-		static float nav_sel_anim[5] = { 0, 0, 0, 0, 0 };
-		static float nav_hover_anim[5] = { 0, 0, 0, 0, 0 };
+		static float nav_sel_anim[4] = { 0, 0, 0, 0 };
+		static float nav_hover_anim[4] = { 0, 0, 0, 0 };
 		float nav_target_y = 69.0f + tab * 43.0f;
 		if (nav_ind_y < 0.0f) nav_ind_y = nav_target_y;
 		nav_ind_y = AnimApproach(nav_ind_y, nav_target_y, 18.0f);
@@ -2561,8 +2452,6 @@ void DrawMenuWindow()
 				visualstab = 0;
 				g_visual_sub = 0;
 				misctab = 0;
-				colorstab = 0;
-				g_color_sub = 0;
 				g_search[0] = 0;
 			}
 		}
@@ -2653,15 +2542,6 @@ void DrawMenuWindow()
 				pr.kind = 0;
 				pill_rows.push_back(std::move(pr));
 			}
-			else if (tab == 4 && colorstab <= 2)
-			{
-				PillRow pr;
-				pr.labels = SubTabLabelsFor(4, colorstab);
-				pr.current = g_color_sub;
-				if (pr.current < 0 || pr.current >= (int)pr.labels.size()) pr.current = 0;
-				pr.kind = 1;
-				pill_rows.push_back(std::move(pr));
-			}
 			else if (tab == 1 && legitbottab != 4)
 			{
 				CheckSubSection(cvar.menu_legit_global_section, cvar.menu_legit_sub_section);
@@ -2720,7 +2600,6 @@ void DrawMenuWindow()
 					if (clicked)
 					{
 						if (pr.kind == 0) g_visual_sub = i;
-						else if (pr.kind == 1) g_color_sub = i;
 						else if (pr.kind == 2)
 						{
 							cvar.menu_legit_global_section = (float)i;
@@ -2748,7 +2627,7 @@ void DrawMenuWindow()
 		else
 		{
 			char key_buf[96];
-			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab, colorstab * 100 + g_color_sub);
+			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab);
 			new_key = key_buf;
 		}
 		if (just_opened || new_key != content_key)

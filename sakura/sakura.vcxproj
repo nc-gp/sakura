@@ -857,12 +857,6 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
-    <ClCompile Include="source\features\visuals\menu\tabs\menu_colors_tab.cpp">
-      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
-      <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
-      <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
-    </ClCompile>
     <ClCompile Include="source\features\visuals\menu\tabs\menu_legit_tab.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
@@ -1155,7 +1149,6 @@
     <ClInclude Include="source\features\visuals\local\world\sky.h" />
     <ClInclude Include="source\features\visuals\menu\menu.h" />
     <ClInclude Include="source\features\visuals\menu\menu_widgets.h" />
-    <ClInclude Include="source\features\visuals\menu\tabs\menu_colors_tab.h" />
     <ClInclude Include="source\features\visuals\menu\tabs\menu_legit_tab.h" />
     <ClInclude Include="source\features\visuals\menu\tabs\menu_misc_tab.h" />
     <ClInclude Include="source\features\visuals\menu\tabs\menu_rage_tab.h" />

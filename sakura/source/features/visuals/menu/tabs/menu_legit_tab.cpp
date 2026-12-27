@@ -5,7 +5,9 @@ void Sakura::Menu::Tabs::Legit::Aimbot()
 	if (Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
 		{
-			Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.legit[Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].active);
+			Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.legit[Sakura::Menu::CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].active, {}, {
+				{ "Fire", &cvar.legit_key },
+			});
 			Sakura::Menu::Widgets::Checkbox(/*Aim Team*/"Aim Team", &cvar.legit_team);
 			Sakura::Menu::Widgets::Checkbox(/*Bypass Trace*/"Bypass Trace", &cvar.bypass_trace_legit);
 			Sakura::Menu::Widgets::Checkbox(/*Draw Aim*/"Draw Aim", &cvar.legit_draw_aim);
@@ -45,7 +47,9 @@ void Sakura::Menu::Tabs::Legit::Triggerbot()
 	if (CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section))
 	{
 		{
-			Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_active);
+			Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.legit[CheckWeapon(cvar.menu_legit_global_section, cvar.menu_legit_sub_section)].trigger_active, {}, {
+				{ "Toggle", &cvar.legit_trigger_key },
+			});
 			Sakura::Menu::Widgets::Checkbox(/*Trigger Team*/"Trigger Team", &cvar.legit_trigger_team);
 			Sakura::Menu::Widgets::Checkbox(/*Bypass Trace*/"Bypass Trace", &cvar.bypass_trace_trigger);
 			Sakura::Menu::Widgets::Checkbox(/*Draw Aim*/"Draw Aim", &cvar.legit_trigger_draw_aim);

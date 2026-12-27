@@ -3,7 +3,9 @@
 void Sakura::Menu::Tabs::Rage::Aimbot()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.rage_active);
+		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.rage_active, {}, {
+			{ "Fire", &cvar.rage_auto_fire_key },
+		});
 
 		Sakura::Menu::Widgets::Checkbox(/*Aim Team*/"Aim Team", &cvar.rage_team);
 		Sakura::Menu::Widgets::Checkbox(/*Always Fire Manual*/"Always Fire Manual", &cvar.rage_always_fire);

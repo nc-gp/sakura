@@ -43,24 +43,15 @@ void Sakura::Menu::Tabs::Misc::Kreedz()
 void Sakura::Menu::Tabs::Misc::Keybindings()
 {
 	Sakura::Menu::Ui::Keybind(/*Menu Key*/"Menu Key", &cvar.gui_key, true);
-	Sakura::Menu::Ui::Keybind(/*Bhop Key*/"Bhop Key", &cvar.kz_bhop_key);
-	Sakura::Menu::Ui::Keybind(/*Fastrun Key*/"Fastrun Key", &cvar.kz_fastrun_key);
-	Sakura::Menu::Ui::Keybind(/*Gstrafe Key*/"Gstrafe Key", &cvar.kz_ground_strafe_key);
-	Sakura::Menu::Ui::Keybind(/*Jumpbug Key*/"Jumpbug Key", &cvar.kz_jumpbug_key);
-	Sakura::Menu::Ui::Keybind(/*Strafe Key*/"Strafe Key", &cvar.kz_strafe_key);
-	Sakura::Menu::Ui::Keybind(/*Strafe Toggle Key*/"Strafe Toggle Key", &cvar.kz_strafe_toggle_key);
-	Sakura::Menu::Ui::Keybind(/*Speedhack Key*/"Speedhack Key", &cvar.route_rush_key);
-	Sakura::Menu::Ui::Keybind(/*Thirdperson Key*/"Thirdperson Key", &cvar.misc_thirdperson_key);
-	Sakura::Menu::Ui::Keybind(/*Legit Fire Key*/"Legit Fire Key", &cvar.legit_key);
-	Sakura::Menu::Ui::Keybind(/*Triggerbot Key*/"Triggerbot Key", &cvar.legit_trigger_key);
-	Sakura::Menu::Ui::Keybind(/*Rage Auto Fire Key*/"Rage Auto Fire Key", &cvar.rage_auto_fire_key);
 }
 
 void Sakura::Menu::Tabs::Misc::Backtrack()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.misc_fakelatency);
-		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.misc_backtrack_light);
+		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.misc_backtrack_light, {
+			{ "Light", cvar.misc_backtrack_light_color, &cvar.rainbow_backtrack_light },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);
@@ -70,7 +61,10 @@ void Sakura::Menu::Tabs::Misc::Backtrack()
 		Sakura::Menu::Widgets::Combo(
 			/*Chams*/"Chams",
 			&cvar.misc_backtrack_chams,
-			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00");
+			/*Off\0Material\0Texture\0Flat\0*/"Off\x00Material\x00Texture\x00""Flat\x00",
+			{
+				{ "Chams", cvar.misc_backtrack_chams_color, &cvar.rainbow_backtrack_chams },
+			});
 		
 		Sakura::Menu::Widgets::Combo(
 			/*Chams Wireframe Type*/"Chams Wireframe Type",
@@ -90,7 +84,10 @@ void Sakura::Menu::Tabs::Misc::Route()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.route_activate);
-		Sakura::Menu::Widgets::Checkbox(/*Draw Route*/"Draw Route", &cvar.route_draw);
+		Sakura::Menu::Widgets::Checkbox(/*Draw Route*/"Draw Route", &cvar.route_draw, {
+			{ "Line", cvar.route_line_color, &cvar.rainbow_route_line },
+			{ "Point", cvar.route_point_color, &cvar.rainbow_route_point },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Visual While Rushing*/"Visual While Rushing", &cvar.route_draw_visual);
 	}
 	{
@@ -329,7 +326,11 @@ void Sakura::Menu::Tabs::Misc::Notify()
 	ImVec2 windowSize = ImGui::GetIO().DisplaySize;
 
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.notifications_enable);
+		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.notifications_enable, {
+			{ "Background", cvar.notifications_bg_color },
+			{ "Time", cvar.notifications_bg_time_color },
+			{ "Text", cvar.notifications_text_color },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*No background*/"No background", &cvar.notifications_text_only);
 		Sakura::Menu::Widgets::Checkbox(/*Missed shot due to spread*/"Missed shot due to spread", &cvar.notifications_missed_shot_spread);
 
