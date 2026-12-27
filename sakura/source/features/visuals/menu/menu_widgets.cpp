@@ -669,6 +669,61 @@ namespace
 		}
 	}
 
+	struct KnownKeybind
+	{
+		float* key = nullptr;
+		const char* name = nullptr;
+	};
+
+	const KnownKeybind kKnownKeybinds[] =
+	{
+		{ &cvar.gui_key, "Menu Key" },
+		{ &cvar.kz_bhop_key, "Bunnyhop" },
+		{ &cvar.kz_fastrun_key, "Fast Run" },
+		{ &cvar.kz_ground_strafe_key, "Ground Strafe" },
+		{ &cvar.kz_jumpbug_key, "Jump Bug" },
+		{ &cvar.kz_strafe_key, "Strafe" },
+		{ &cvar.kz_strafe_toggle_key, "Strafe Toggle" },
+		{ &cvar.route_rush_key, "Speedhack" },
+		{ &cvar.misc_thirdperson_key, "Third person" },
+		{ &cvar.legit_key, "Legit Fire" },
+		{ &cvar.legit_trigger_key, "Triggerbot" },
+		{ &cvar.rage_auto_fire_key, "Rage Fire" },
+	};
+
+	ImU32 KeyWarningColor(float alpha)
+	{
+		return ImGui::GetColorU32(ImVec4(1.0f, 0.76f, 0.25f, alpha));
+	}
+
+	void CollectKeyConflicts(float* key, std::vector<std::string>& out_conflicts)
+	{
+		out_conflicts.clear();
+		if (!key || *key < 0.0f)
+			return;
+
+		const float value = *key;
+		for (const KnownKeybind& known : kKnownKeybinds)
+		{
+			if (!known.key || known.key == key)
+				continue;
+			if (*known.key == value)
+				out_conflicts.emplace_back(known.name);
+		}
+	}
+
+	std::string JoinNames(const std::vector<std::string>& conflict_list)
+	{
+		std::string result;
+		for (size_t i = 0; i < conflict_list.size(); ++i)
+		{
+			if (i > 0)
+				result += ", ";
+			result += conflict_list[i];
+		}
+		return result;
+	}
+
 	void DrawInlineKeys(const Sakura::Menu::Ui::Item& item, float start_x, float center_y, float alpha)
 	{
 		ImDrawList* dl = ImGui::GetCurrentWindow()->DrawList;
@@ -699,19 +754,27 @@ namespace
 			const KeySlotLook look = MakeKeySlotLook(slot);
 			const bool listening = look.listening;
 			const bool unbound = look.unbound;
+			std::vector<std::string> conflicts;
+			CollectKeyConflicts(slot.key, conflicts);
+			const bool has_conflict = !listening && !unbound && !conflicts.empty();
+			const std::string conflict_names = has_conflict ? JoinNames(conflicts) : std::string();
 
 			const ImU32 bg = listening
 				? Sakura::Menu::Ui::AccentColor(0.22f * alpha)
-				: ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, (unbound ? 0.55f : 0.85f) * alpha));
+				: (has_conflict
+					? ImGui::GetColorU32(ImVec4(1.0f, 0.76f, 0.25f, 0.18f * alpha))
+					: ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, (unbound ? 0.55f : 0.85f) * alpha)));
 			const ImU32 border = listening
 				? Sakura::Menu::Ui::AccentColor(alpha)
-				: Sakura::Menu::Ui::BorderColor(unbound ? 0.65f * alpha : alpha);
+				: (has_conflict ? KeyWarningColor(alpha) : Sakura::Menu::Ui::BorderColor(unbound ? 0.65f * alpha : alpha));
 			const ImU32 text_col = listening
 				? Sakura::Menu::Ui::AccentColor(alpha)
-				: (unbound ? Sakura::Menu::Ui::MutedColor(alpha) : Sakura::Menu::Ui::TextColor(alpha));
+				: (has_conflict ? KeyWarningColor(alpha) : (unbound ? Sakura::Menu::Ui::MutedColor(alpha) : Sakura::Menu::Ui::TextColor(alpha)));
 
 			dl->AddRectFilled(pill_pos, pill_max, bg, kInlineKeyHeight * 0.5f);
 			dl->AddRect(pill_pos, pill_max, border, kInlineKeyHeight * 0.5f, 0, 1.0f);
+			if (has_conflict)
+				dl->AddCircleFilled(ImVec2(pill_max.x - 4.0f, pill_pos.y + 4.0f), 2.0f, KeyWarningColor(alpha), 12);
 
 			const ImVec2 text_size = font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, look.text.c_str());
 			const float text_y = center_y - text_size.y * 0.5f;
@@ -731,6 +794,8 @@ namespace
 					ImGui::SetTooltip("%s\nPress a key\nEsc: cancel", label);
 				else if (unbound)
 					ImGui::SetTooltip("%s\nLeft click: bind key", label);
+				else if (has_conflict)
+					ImGui::SetTooltip("%s: %s\nAlso bound to: %s\nLeft click: rebind\nRight click: clear", label, look.text.c_str(), conflict_names.c_str());
 				else
 					ImGui::SetTooltip("%s: %s\nLeft click: rebind\nRight click: clear", label, look.text.c_str());
 			}
@@ -1199,6 +1264,11 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 			value_left = value_right - value_w;
 			label_avail = ImMax(24.0f, value_left - content_x - 10.0f);
 		}
+		std::vector<std::string> conflicts;
+		CollectKeyConflicts(item.key, conflicts);
+		const std::string conflict_names = JoinNames(conflicts);
+		if (!conflicts.empty())
+			vcol = KeyWarningColor(alpha);
 		float hover_anim = RowHoverAnim(row_hover_id, hovered);
 		if (hover_anim > 0.001f)
 			dl->AddRectFilled(ImVec2(content_x, pos.y), ImVec2(content_x + main_w, bottom_y), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.03f * hover_anim * alpha)), 4.0f);
@@ -1208,6 +1278,8 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 			dl->AddText(sf, sfs, ImVec2(value_right - vsz.x, vy), vcol, value.c_str());
 		else
 			DrawClippedText(dl, sf, ImVec2(value_left, vy), value_w, vcol, value.c_str());
+		if (hovered && !conflicts.empty())
+			ImGui::SetTooltip("Also bound to: %s", conflict_names.c_str());
 		break;
 	}
 	case ItemType::Input:
