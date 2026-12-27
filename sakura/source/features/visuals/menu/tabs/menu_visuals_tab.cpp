@@ -4,19 +4,33 @@
 void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Box*/"Box", &cvar.visual_box);
+		Sakura::Menu::Widgets::Checkbox(/*Box*/"Box", &cvar.visual_box, {
+			{ "TT", cvar.visual_box_color_tt, &cvar.rainbow_box_tt },
+			{ "CT", cvar.visual_box_color_ct, &cvar.rainbow_box_ct },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Static box*/"Static box", &cvar.visual_box_static);
 		Sakura::Menu::Widgets::Checkbox(/*Health*/"Health", &cvar.visual_health);
 		Sakura::Menu::Widgets::Checkbox(/*Name*/"Name", &cvar.visual_name);
 		Sakura::Menu::Widgets::Checkbox(/*Reload*/"Reload", &cvar.visual_reload_bar);
 		Sakura::Menu::Widgets::Checkbox(/*Vip*/"Vip", &cvar.visual_vip);
 		Sakura::Menu::Widgets::Checkbox(/*Model Name*/"Model Name", &cvar.visual_model);
-		Sakura::Menu::Widgets::Checkbox(/*Skeleton*/"Skeleton", &cvar.skeleton_player_bone);
-		Sakura::Menu::Widgets::Checkbox(/*HitBox*/"HitBox", &cvar.skeleton_player_hitbox);
-		Sakura::Menu::Widgets::Checkbox(/*Snaplines*/"Snaplines", &cvar.visual_lines);
+		Sakura::Menu::Widgets::Checkbox(/*Skeleton*/"Skeleton", &cvar.skeleton_player_bone, {
+			{ "TT", cvar.skeleton_player_bone_color_tt, &cvar.rainbow_skeleton_tt },
+			{ "CT", cvar.skeleton_player_bone_color_ct, &cvar.rainbow_skeleton_ct },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*HitBox*/"HitBox", &cvar.skeleton_player_hitbox, {
+			{ "TT", cvar.skeleton_player_hitbox_color_tt },
+			{ "CT", cvar.skeleton_player_hitbox_color_ct },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Snaplines*/"Snaplines", &cvar.visual_lines, {
+			{ "TT", cvar.visual_lines_color_tt, &cvar.rainbow_snaplines_tt },
+			{ "CT", cvar.visual_lines_color_ct, &cvar.rainbow_snaplines_ct },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Weapon Name*/"Weapon Name", &cvar.visual_weapon);
 		Sakura::Menu::Widgets::Checkbox(/*Bullet Trace*/"Bullet Trace", &cvar.visual_bullet_trace);
-		Sakura::Menu::Widgets::Checkbox(/*Line of Sight*/"Line of Sight", &cvar.visual_line_of_sight);
+		Sakura::Menu::Widgets::Checkbox(/*Line of Sight*/"Line of Sight", &cvar.visual_line_of_sight, {
+			{ "Line of Sight", cvar.visual_line_of_sight_color },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Teammates*/"Teammates", &cvar.visual_visual_team);
 	}
 	{

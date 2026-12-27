@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -8,12 +9,20 @@ namespace Sakura
 {
 	namespace Menu
 	{
+		struct ColorSlot
+		{
+			const char* label = nullptr;
+			float* color = nullptr;
+			float* rainbow = nullptr;
+			std::function<void()> on_changed;
+		};
+
 		namespace Widgets
 		{
-			bool Checkbox(const char* label, float* v);
-			bool SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format);
+			bool Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {});
+			bool SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors = {});
 			bool SliderInt(const char* label, int* v, int v_min, int v_max, const char* format);
-			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items = -1);
+			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items = -1, std::initializer_list<ColorSlot> colors = {});
 
 			// Immediate colour picker kept for Lua scripts (luabind.cpp).
 			bool ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags = 0);
@@ -53,6 +62,7 @@ namespace Sakura
 				std::string hint;
 				std::function<void(const ImVec2& pos, float width)> custom_draw;
 				float height = 39.0f;
+				std::vector<ColorSlot> colors;
 			};
 
 			struct RowOptions
@@ -69,9 +79,9 @@ namespace Sakura
 			void BeginPage();
 			const std::vector<Item>& Items();
 
-			void Checkbox(const char* label, float* v);
-			void SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format);
-			void Combo(const char* label, float* current_item, const char* items_separated_by_zeros);
+			void Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {});
+			void SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors = {});
+			void Combo(const char* label, float* current_item, const char* items_separated_by_zeros, std::initializer_list<ColorSlot> colors = {});
 			void Button(const char* label, std::function<void()> onClick);
 			void Keybind(const char* label, float* key, bool menu_key = false);
 			void Color(const char* label, float* color, float* rainbow = nullptr, std::function<void()> onChanged = {});

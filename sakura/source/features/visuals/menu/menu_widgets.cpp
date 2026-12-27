@@ -10,6 +10,12 @@ extern char* KeyEventChar(int Key);
 namespace
 {
 	const float kRowContentH = 38.0f;
+	constexpr float kInlineSwatchSize = 18.0f;
+	constexpr float kInlineSwatchGap = 3.0f;
+	constexpr float kInlineRainbowW = 22.0f;
+	constexpr float kInlineRainbowH = 14.0f;
+	constexpr float kInlineRainbowGap = 6.0f;
+	constexpr float kInlineReserveGap = 10.0f;
 
 	ImFont* RowFont()
 	{
@@ -350,18 +356,29 @@ namespace
 	{
 		g_items.push_back(std::forward<T>(item));
 	}
+
+	void SetInlineColors(Sakura::Menu::Ui::Item& item, std::initializer_list<Sakura::Menu::ColorSlot> colors)
+	{
+		item.colors.reserve(colors.size());
+		for (const Sakura::Menu::ColorSlot& slot : colors)
+		{
+			if (slot.color)
+				item.colors.push_back(slot);
+		}
+	}
 }
 
-void Sakura::Menu::Ui::Checkbox(const char* label, float* v)
+void Sakura::Menu::Ui::Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors)
 {
 	Item item;
 	item.type = ItemType::Toggle;
 	item.label = label ? label : "";
 	item.value = v;
+	SetInlineColors(item, colors);
 	PushItem(std::move(item));
 }
 
-void Sakura::Menu::Ui::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format)
+void Sakura::Menu::Ui::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors)
 {
 	Item item;
 	item.type = ItemType::Slider;
@@ -370,15 +387,17 @@ void Sakura::Menu::Ui::SliderFloat(const char* label, float* v, float v_min, flo
 	item.min_value = v_min;
 	item.max_value = v_max;
 	item.format = format ? format : "%.0f";
+	SetInlineColors(item, colors);
 	PushItem(std::move(item));
 }
 
-void Sakura::Menu::Ui::Combo(const char* label, float* current_item, const char* items_separated_by_zeros)
+void Sakura::Menu::Ui::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, std::initializer_list<ColorSlot> colors)
 {
 	Item item;
 	item.type = ItemType::Combo;
 	item.label = label ? label : "";
 	item.value = current_item;
+	SetInlineColors(item, colors);
 	if (items_separated_by_zeros)
 	{
 		const char* p = items_separated_by_zeros;
@@ -454,15 +473,15 @@ void Sakura::Menu::Ui::Heading(const char* title)
 // Collector wrappers used by the tab sources
 // ---------------------------------------------------------------------------
 
-bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v)
+bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors)
 {
-	Sakura::Menu::Ui::Checkbox(label, v);
+	Sakura::Menu::Ui::Checkbox(label, v, colors);
 	return false;
 }
 
-bool Sakura::Menu::Widgets::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format)
+bool Sakura::Menu::Widgets::SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors)
 {
-	Sakura::Menu::Ui::SliderFloat(label, v, v_min, v_max, format);
+	Sakura::Menu::Ui::SliderFloat(label, v, v_min, v_max, format, colors);
 	return false;
 }
 
@@ -471,9 +490,9 @@ bool Sakura::Menu::Widgets::SliderInt(const char*, int*, int, int, const char*)
 	return false;
 }
 
-bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int)
+bool Sakura::Menu::Widgets::Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int, std::initializer_list<ColorSlot> colors)
 {
-	Sakura::Menu::Ui::Combo(label, current_item, items_separated_by_zeros);
+	Sakura::Menu::Ui::Combo(label, current_item, items_separated_by_zeros, colors);
 	return false;
 }
 
@@ -501,6 +520,171 @@ void Sakura::Menu::Ui::DrawHeading(const char* title, const ImVec2& pos)
 	float fs = FontSizeOf(font);
 	ImDrawList* dl = ImGui::GetWindowDrawList();
 	dl->AddText(font, fs, ImVec2(pos.x, pos.y + 6.0f + (16.0f - fs) * 0.5f), AccentColor(), title);
+}
+
+namespace
+{
+	bool HasInlineColors(const Sakura::Menu::Ui::Item& item)
+	{
+		return item.type != Sakura::Menu::Ui::ItemType::Color && !item.colors.empty();
+	}
+
+	bool InlineColorsHaveRainbow(const Sakura::Menu::Ui::Item& item)
+	{
+		for (const Sakura::Menu::ColorSlot& slot : item.colors)
+		{
+			if (slot.rainbow)
+				return true;
+		}
+		return false;
+	}
+
+	float InlineColorsWidth(const Sakura::Menu::Ui::Item& item)
+	{
+		const float count = static_cast<float>(item.colors.size());
+		float width = count * kInlineSwatchSize + (count - 1.0f) * kInlineSwatchGap;
+		if (InlineColorsHaveRainbow(item))
+			width += kInlineRainbowGap + kInlineRainbowW;
+		return width;
+	}
+
+	void DrawInlineColors(const Sakura::Menu::Ui::Item& item, float start_x, float center_y, float alpha)
+	{
+		ImDrawList* dl = ImGui::GetCurrentWindow()->DrawList;
+		const float swatch_y = center_y - kInlineSwatchSize * 0.5f;
+		const float time = static_cast<float>(ImGui::GetTime());
+		float x = start_x;
+
+		bool has_rainbow = false;
+		bool any_rainbow_on = false;
+		bool all_rainbow_on = true;
+		for (const Sakura::Menu::ColorSlot& slot : item.colors)
+		{
+			if (!slot.rainbow)
+				continue;
+			has_rainbow = true;
+			const bool on = *slot.rainbow != 0.0f;
+			any_rainbow_on = any_rainbow_on || on;
+			all_rainbow_on = all_rainbow_on && on;
+		}
+
+		for (size_t i = 0; i < item.colors.size(); ++i)
+		{
+			const Sakura::Menu::ColorSlot& slot = item.colors[i];
+			ImGui::PushID(static_cast<int>(i));
+			const ImVec2 swatch_pos(x, swatch_y);
+			const ImVec2 swatch_max(x + kInlineSwatchSize, swatch_y + kInlineSwatchSize);
+			ImGui::SetCursorScreenPos(swatch_pos);
+			const bool clicked = ImGui::InvisibleButton("##inline_color", ImVec2(kInlineSwatchSize, kInlineSwatchSize));
+			const bool hovered = ImGui::IsItemHovered();
+			bool rainbow_on = slot.rainbow && *slot.rainbow != 0.0f;
+
+			if (hovered && slot.rainbow && ImGui::IsMouseClicked(1))
+			{
+				rainbow_on = !rainbow_on;
+				*slot.rainbow = rainbow_on ? 1.0f : 0.0f;
+			}
+			if (clicked)
+				ImGui::OpenPopup("##inline_color_popup");
+
+			ImVec4 swatch_col;
+			if (rainbow_on)
+			{
+				float hue = fmodf(time * 0.22f + static_cast<float>(i) * 0.09f, 1.0f);
+				if (hue < 0.0f)
+					hue += 1.0f;
+				float r = 0.0f, g = 0.0f, b = 0.0f;
+				ImGui::ColorConvertHSVtoRGB(hue, 0.72f, 1.0f, r, g, b);
+				swatch_col = ImVec4(r, g, b, alpha);
+			}
+			else
+			{
+				swatch_col = ImVec4(slot.color[0], slot.color[1], slot.color[2], slot.color[3] * alpha);
+			}
+
+			dl->AddRectFilled(swatch_pos, swatch_max, ImGui::GetColorU32(swatch_col), 4.0f);
+			dl->AddRect(swatch_pos, swatch_max, hovered ? Sakura::Menu::Ui::AccentColor(alpha) : Sakura::Menu::Ui::BorderColor(alpha), 4.0f, 0, hovered ? 1.6f : 1.0f);
+
+			if (hovered)
+			{
+				const char* label = slot.label ? slot.label : "Color";
+				if (slot.rainbow)
+					ImGui::SetTooltip("%s\nLeft click: color\nRight click: rainbow", label);
+				else
+					ImGui::SetTooltip("%s\nLeft click: color", label);
+			}
+
+			if (ImGui::IsPopupOpen("##inline_color_popup"))
+			{
+				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10, 10));
+				ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 10.0f);
+				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 4));
+				ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+				ImVec4 pbase = ThemedColor(cvar.visual_menu_color_widgets, alpha);
+				ImVec4 phover = ImLerp(pbase, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.06f);
+				ImVec4 pactive = ImLerp(pbase, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.10f);
+				phover.w = alpha;
+				pactive.w = alpha;
+				ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(ThemedColor(cvar.visual_menu_color_widgets, 0.99f * alpha)));
+				ImGui::PushStyleColor(ImGuiCol_Border, Sakura::Menu::Ui::BorderColor(alpha));
+				ImGui::PushStyleColor(ImGuiCol_FrameBg, ImGui::GetColorU32(pbase));
+				ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImGui::GetColorU32(phover));
+				ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImGui::GetColorU32(pactive));
+				ImGui::PushStyleColor(ImGuiCol_Text, Sakura::Menu::Ui::TextColor(alpha));
+				if (ImGui::BeginPopup("##inline_color_popup"))
+				{
+					if (slot.label && slot.label[0])
+					{
+						ImGui::TextUnformatted(slot.label);
+						ImGui::Separator();
+					}
+					const ImGuiColorEditFlags picker_flags = ImGuiColorEditFlags_NoDragDrop | ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_AlphaBar;
+					if (ImGui::ColorPicker4("##picker", slot.color, picker_flags))
+					{
+						if (slot.on_changed)
+							slot.on_changed();
+					}
+					if (slot.rainbow)
+					{
+						bool on = *slot.rainbow != 0.0f;
+						if (ImGui::Checkbox("Rainbow", &on))
+							*slot.rainbow = on ? 1.0f : 0.0f;
+					}
+					ImGui::EndPopup();
+				}
+				ImGui::PopStyleColor(6);
+				ImGui::PopStyleVar(4);
+			}
+			ImGui::PopID();
+			x += kInlineSwatchSize + kInlineSwatchGap;
+		}
+
+		if (has_rainbow)
+		{
+			x += -kInlineSwatchGap + kInlineRainbowGap;
+			ImGui::PushID("##inline_rainbow");
+			const ImVec2 rainbow_pos(x, center_y - kInlineRainbowH * 0.5f);
+			ImGui::SetCursorScreenPos(rainbow_pos);
+			const bool clicked = ImGui::InvisibleButton("##inline_rainbow_toggle", ImVec2(kInlineRainbowW, kInlineRainbowH));
+			const bool hovered = ImGui::IsItemHovered();
+			if (clicked)
+			{
+				const float next = all_rainbow_on ? 0.0f : 1.0f;
+				for (const Sakura::Menu::ColorSlot& slot : item.colors)
+				{
+					if (slot.rainbow)
+						*slot.rainbow = next;
+				}
+			}
+			const ImU32 track = any_rainbow_on ? Sakura::Menu::Ui::AccentColor(alpha) : ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, alpha));
+			dl->AddRectFilled(rainbow_pos, ImVec2(x + kInlineRainbowW, rainbow_pos.y + kInlineRainbowH), track, kInlineRainbowH * 0.5f);
+			const float knob_x = any_rainbow_on ? x + kInlineRainbowW - 2.0f - 5.0f : x + 2.0f + 5.0f;
+			dl->AddCircleFilled(ImVec2(knob_x, rainbow_pos.y + kInlineRainbowH * 0.5f), 5.0f, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, alpha)), 12);
+			if (hovered)
+				ImGui::SetTooltip("Rainbow");
+			ImGui::PopID();
+		}
+	}
 }
 
 void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, float width, RowOptions& opts)
@@ -541,6 +725,14 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 	float main_w = content_w - (summary_w > 0.0f ? summary_w + 12.0f : 0.0f);
 	if (main_w < 40.0f)
 		main_w = ImMax(40.0f, content_w);
+
+	float inline_color_x = 0.0f;
+	if (HasInlineColors(item))
+	{
+		const float inline_w = InlineColorsWidth(item);
+		inline_color_x = content_x + main_w - inline_w;
+		main_w = ImMax(80.0f, main_w - inline_w - kInlineReserveGap);
+	}
 
 	ImGui::PushID(id);
 	ImGuiID row_hover_id = window->GetID("##row_hover_anim");
@@ -946,6 +1138,9 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 	default:
 		break;
 	}
+
+	if (HasInlineColors(item))
+		DrawInlineColors(item, inline_color_x, center_y, alpha);
 
 	if (summary_w > 0.0f)
 	{
