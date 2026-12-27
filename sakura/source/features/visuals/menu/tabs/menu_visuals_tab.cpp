@@ -39,7 +39,7 @@ void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 		Sakura::Menu::Widgets::Combo(
 			/*Box Type*/"Box Type",
 			&cvar.visual_box_type,
-			/*Box\0Corners\0Coal\0*/"Box\x00""Corners\x00""Coal\x00");
+			/*Box\0Corners\0Brackets\0FadeUp\0*/"Box\x00""Corners\x00""Brackets\x00""FadeUp\x00");
 		Sakura::Menu::Widgets::SliderFloat(/*Box fill opacity*/"Box fill opacity", &cvar.visual_box_fill, 0.f, 100.f, "%.0f%%");
 
 
@@ -372,7 +372,7 @@ void Sakura::Menu::Tabs::Visuals::WorldEsp()
 		Sakura::Menu::Widgets::Combo(
 			/*Box Type*/"Box Type",
 			&cvar.visual_box_world_type,
-			/*Box\0Corners\0Coal\0*/"Box\x00""Corners\x00""Coal\x00");
+			/*Box\0Corners\0Brackets\0FadeUp\0*/"Box\x00""Corners\x00""Brackets\x00""FadeUp\x00");
 		Sakura::Menu::Widgets::SliderFloat(/*Box fill opacity*/"Box fill opacity", &cvar.visual_box_world_fill, 0.f, 100.f, "%.0f%%");
 
 

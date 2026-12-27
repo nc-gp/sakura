@@ -33,7 +33,7 @@ void Corners(Vector2D Pos, Vector2D Size, ImU32 color)
 	ImGui::GetCurrentWindow()->DrawList->AddLine({ Pos.x + Size.x, Pos.y + Size.y }, { Pos.x + Size.x, Pos.y + Size.y - (Size.x / 4) }, color);
 }
 
-void Coal(Vector2D Pos, Vector2D Size, ImU32 color)
+void Brackets(Vector2D Pos, Vector2D Size, ImU32 color)
 {
 	ImGui::GetCurrentWindow()->DrawList->AddLine({ Pos.x, Pos.y }, { Pos.x, Pos.y + Size.y }, color);
 	ImGui::GetCurrentWindow()->DrawList->AddLine({ Pos.x, Pos.y }, { Pos.x + (Size.x / 4), Pos.y }, color);
@@ -42,6 +42,29 @@ void Coal(Vector2D Pos, Vector2D Size, ImU32 color)
 	ImGui::GetCurrentWindow()->DrawList->AddLine({ Pos.x + Size.x, Pos.y }, { Pos.x + Size.x, Pos.y + Size.y }, color);
 	ImGui::GetCurrentWindow()->DrawList->AddLine({ Pos.x + Size.x, Pos.y }, { Pos.x + Size.x - (Size.x / 4), Pos.y }, color);
 	ImGui::GetCurrentWindow()->DrawList->AddLine({ Pos.x + Size.x, Pos.y + Size.y }, { Pos.x + Size.x - (Size.x / 4), Pos.y + Size.y }, color);
+}
+
+void FadeUp(Vector2D Pos, Vector2D Size, ImU32 color)
+{
+	ImDrawList* dl = ImGui::GetCurrentWindow()->DrawList;
+
+	// whole pixels keep the 1 px lines sharp
+	const float x = floorf(Pos.x), y = floorf(Pos.y);
+	const float r = floorf(Pos.x + Size.x), b = floorf(Pos.y + Size.y);
+
+	const ImU32 clear = color & ~IM_COL32_A_MASK;    // same color, alpha 0
+	const ImU32 black = color & IM_COL32_A_MASK;     // black, same alpha
+	const ImU32 blackClear = IM_COL32(0, 0, 0, 0);
+
+	// outline first
+	for (const float sx : { x, r - 1.f })
+		dl->AddRectFilledMultiColor({ sx - 1.f, y }, { sx + 2.f, b }, blackClear, blackClear, black, black);
+	dl->AddRectFilled({ x - 1.f, b - 2.f }, { r + 1.f, b + 1.f }, black);
+
+	// color on top
+	for (const float sx : { x, r - 1.f })
+		dl->AddRectFilledMultiColor({ sx, y }, { sx + 1.f, b }, clear, clear, color, color);
+	dl->AddRectFilled({ x, b - 1.f }, { r, b }, color);
 }
 
 void Sakura::Esp::Player::DrawBox(const float x, const float y, const float w, const float h, const ImRGBA color)
@@ -68,11 +91,15 @@ void Sakura::Esp::Player::DrawBox(const float x, const float y, const float w, c
 		Corners({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
 		break;
 	case 2:
-		Coal({ x - 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x - 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x + 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x + 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
+		Brackets({ x - 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x - 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x + 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x + 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
+		break;
+	case 3:
+		FadeUp({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
+		break;
 	}
 }
 
@@ -387,11 +414,14 @@ void Sakura::Esp::World::DrawBox(const float x, const float y, const float w, co
 		Corners({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
 		break;
 	case 2:
-		Coal({ x - 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x - 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x + 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x + 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
-		Coal({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
+		Brackets({ x - 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x - 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x + 1, y - 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x + 1, y + 1 }, { w, h }, ImColor(0.f, 0.f, 0.f, color.a));
+		Brackets({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
+		break;
+	case 3:
+		FadeUp({ x, y }, { w, h }, ImColor(color.r, color.g, color.b, color.a));
 		break;
 	}
 }

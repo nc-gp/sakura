@@ -21,6 +21,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 
 ### Changed
 
+- Renamed the **Coal** ESP box type to **Brackets** and added the **FadeUp** box type (sharp 1 px black outline, solid bottom edge, vertical sides fading from transparent at the top to full color at the bottom) for both player and world ESP.
 - Naming/typo sweep across internal code and docs (`InitializeImGui`, `bPopupOpen`, `changeWindowFocus`, `HookStudioModelRendererFunctions`, `Sakura::Color`, `IsCurWeaponShotgun`, `occurred`, `iMinimum`) and cleaned up stale **Misc -> Config** references to the current **Sakura** / **Lua** tabs. Lua API breaking rename: `LocalPlayer.IsCurWeaponShotGun` -> `LocalPlayer.IsCurWeaponShotgun`.
 - Moved per-frame ESP/hitbox accumulators into an owned `Sakura::FrameContext` object (`Sakura::Frame()`) with a single `Reset()` call in `HUD_Frame`; updated all producers/consumers and removed the unused `WorldEspPrev` buffer.
 - Redesigned **Misc -> Players** into a full-width panel: a three-mode attack selector with inline explanation, Terrorist/Counter-Terrorist columns with live player cards (name, VIP/Dead tags, per-player Off / No mark / On control), On/Off counts, **Clear marks**, and the **Don't draw players set to Off** toggle. The old cycling mode/player helpers were removed.
