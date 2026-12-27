@@ -13,6 +13,18 @@ bool Sakura::Player::IsAlive(const int index)
 	return false;
 }
 
+int Sakura::Player::DefaultHealth()
+{
+	if (client_state && client_state->levelname)
+	{
+		if (strstr(client_state->levelname, "1hp"))
+			return 1;
+		if (strstr(client_state->levelname, "35hp"))
+			return 35;
+	}
+	return 100;
+}
+
 bool Sakura::Player::Local::IsAlive()
 {
 	if (pmove == nullptr) return false; // fixing crash on inject

@@ -16,6 +16,8 @@ namespace
 	bool g_hasCapturedShotAngles = false;
 	float g_capturedShotAngles[3] = {};
 	uint64_t g_capturedShotTick = 0;
+	int g_capturedShotDamage = 0;
+	float g_capturedShotRangeModifier = 1.0f;
 
 	void CaptureLocalShotAngles(const usercmd_s* cmd)
 	{
@@ -28,6 +30,8 @@ namespace
 		g_capturedShotAngles[0] = cmd->viewangles[0] + g_Local.vPunchangle.x;
 		g_capturedShotAngles[1] = cmd->viewangles[1] + g_Local.vPunchangle.y;
 		g_capturedShotAngles[2] = cmd->viewangles[2] + g_Local.vPunchangle.z;
+		g_capturedShotDamage = CurDamage();
+		g_capturedShotRangeModifier = CurWallPierce();
 		g_capturedShotTick = GetTickCount64();
 		g_hasCapturedShotAngles = true;
 	}
@@ -78,18 +82,24 @@ namespace
 		return nullptr;
 	}
 
-	float FindPlayerHitFraction(const Vector& start, const Vector& end, const int shooterIdx)
+	struct PlayerHitInfo
 	{
+		float fraction = 1.0f;
+		int playerIndex = 0;
+		int hitGroup = 0;
+	};
+
+	PlayerHitInfo FindPlayerHit(const Vector& start, const Vector& end, const int shooterIdx)
+	{
+		PlayerHitInfo best;
 		const Vector delta = end - start;
 		const float length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
 		if (length <= 0.0001f)
-			return 1.0f;
+			return best;
 
 		const Vector rayDirection = delta * (1.0f / length);
 		const int maxClients = g_Engine.GetMaxClients ? g_Engine.GetMaxClients() : 32;
 		const int shooterTeam = (shooterIdx >= 0 && shooterIdx < 33) ? g_Player[shooterIdx].iTeam : 0;
-
-		float bestFraction = 1.0f;
 
 		for (int i = 1; i <= maxClients; i++)
 		{
@@ -108,7 +118,7 @@ namespace
 				// PlayerAim holds the transformed studio hitboxes from the latest
 				// rendered frame; tracing those clips head/body shots exactly and
 				// follows the real model pose rather than the player hull.
-				const float maxDistance = length * bestFraction;
+				const float maxDistance = length * best.fraction;
 				for (const playeraimhitbox_t& hitbox : aim->PlayerAimHitbox)
 				{
 					float hitDistance = 0.0f;
@@ -116,8 +126,14 @@ namespace
 						continue;
 
 					const float fraction = hitDistance / length;
-					if (fraction < bestFraction)
-						bestFraction = fraction;
+					if (fraction < best.fraction)
+					{
+						best.fraction = fraction;
+						best.playerIndex = i;
+						best.hitGroup = hitbox.group;
+						if (best.hitGroup == 0 && hitbox.index == Sakura::Hitboxes::HITBOX_HEAD)
+							best.hitGroup = 1;
+					}
 				}
 				continue;
 			}
@@ -138,7 +154,7 @@ namespace
 			const Vector boxMax(ent->origin.x + maxs.x, ent->origin.y + maxs.y, ent->origin.z + maxs.z);
 
 			float tMin = 0.0f;
-			float tMax = bestFraction;
+			float tMax = best.fraction;
 			bool miss = false;
 
 			for (int axis = 0; axis < 3; axis++)
@@ -179,23 +195,73 @@ namespace
 				}
 			}
 
-			if (!miss && tMin >= 0.0f && tMin < bestFraction)
-				bestFraction = tMin;
+			if (!miss && tMin >= 0.0f && tMin < best.fraction)
+			{
+				best.fraction = tMin;
+				best.playerIndex = i;
+				best.hitGroup = 0;
+
+				const float span = boxMax.z - boxMin.z;
+				if (span > 0.0f)
+				{
+					const float hitZ = start.z + delta.z * tMin;
+					const float relative = (hitZ - boxMin.z) / span;
+					if (relative >= 0.80f)
+						best.hitGroup = 1;
+					else if (relative >= 0.50f)
+						best.hitGroup = 2;
+					else if (relative >= 0.35f)
+						best.hitGroup = 3;
+					else
+						best.hitGroup = 6;
+				}
+			}
 		}
 
-		return bestFraction;
+		return best;
+	}
+
+	int CalculateEstimatedDamage(const int hitGroup, const float distance)
+	{
+		const int baseDamage = (g_hasCapturedShotAngles && g_capturedShotDamage > 0) ? g_capturedShotDamage : CurDamage();
+		if (baseDamage <= 0)
+			return 0;
+
+		float rangeModifier = g_hasCapturedShotAngles ? g_capturedShotRangeModifier : CurWallPierce();
+		if (rangeModifier <= 0.0f || rangeModifier > 1.0f)
+			rangeModifier = 1.0f;
+
+		float damage = static_cast<float>(baseDamage) * powf(rangeModifier, distance / 500.0f);
+		switch (hitGroup)
+		{
+		case 1:
+			damage *= 4.0f;
+			break;
+		case 3:
+			damage *= 1.25f;
+			break;
+		case 6:
+		case 7:
+			damage *= 0.75f;
+			break;
+		default:
+			break;
+		}
+
+		const int rounded = static_cast<int>(damage + 0.5f);
+		return rounded > 0 ? rounded : 0;
 	}
 
 	bool DidSpreadCauseMiss(const int idx, const float* vecSrc, const float* vecDirShooting, const float* right, const float* up, const float* vecSpread, const float flDistance)
 	{
 		const Vector source(vecSrc[0], vecSrc[1], vecSrc[2]);
 		const Vector actualEnd = TraceBulletPath(vecSrc, vecDirShooting, right, up, vecSpread, flDistance);
-		if (FindPlayerHitFraction(source, actualEnd, idx) < 1.0f)
+		if (FindPlayerHit(source, actualEnd, idx).fraction < 1.0f)
 			return false;
 
 		const Vector centerDirection(vecDirShooting[0], vecDirShooting[1], vecDirShooting[2]);
 		const Vector centerEnd = TraceWorldRay(source, centerDirection, flDistance);
-		return FindPlayerHitFraction(source, centerEnd, idx) < 1.0f;
+		return FindPlayerHit(source, centerEnd, idx).fraction < 1.0f;
 	}
 
 	void SpawnBeam(const int beamIndex, Vector start, Vector end, const bool local, const int idx)
@@ -242,6 +308,31 @@ namespace
 		bool haveBulletPath = false;
 
 		const bool hasShotArgs = vecSrc && effectiveDir && effectiveRight && effectiveUp && vecSpread;
+
+		if (local && cvar.visual_health != 0.0f && hasShotArgs)
+		{
+			const Vector source(vecSrc);
+			const Vector worldEnd = TraceBulletPath(vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance);
+			const PlayerHitInfo hit = FindPlayerHit(source, worldEnd, idx);
+			if (hit.fraction < 1.0f && hit.playerIndex > 0 && hit.playerIndex < 33)
+			{
+				const Vector hitPoint(
+					source.x + (worldEnd.x - source.x) * hit.fraction,
+					source.y + (worldEnd.y - source.y) * hit.fraction,
+					source.z + (worldEnd.z - source.z) * hit.fraction);
+				const Vector hitDelta = hitPoint - source;
+				const float hitDistance = sqrtf(hitDelta.x * hitDelta.x + hitDelta.y * hitDelta.y + hitDelta.z * hitDelta.z);
+				const int damage = CalculateEstimatedDamage(hit.hitGroup, hitDistance);
+				if (damage > 0)
+				{
+					int newHealth = g_Player[hit.playerIndex].iHealth - damage;
+					if (newHealth < 0)
+						newHealth = 0;
+					g_Player[hit.playerIndex].iHealth = newHealth;
+				}
+			}
+		}
+
 		if (local && cvar.notifications_missed_shot_spread != 0.0f && hasShotArgs && g_Engine.pEventAPI &&
 			DidSpreadCauseMiss(idx, vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance))
 		{
@@ -262,13 +353,13 @@ namespace
 			// PM_TraceLine only reports world hits; clip the visual line at the
 			// first enemy hitbox so headshots/body shots do not extend past the
 			// target to the wall or ground behind them.
-			const float hitFraction = FindPlayerHitFraction(source, impact, idx);
-			if (hitFraction < 1.0f)
+			const PlayerHitInfo hit = FindPlayerHit(source, impact, idx);
+			if (hit.fraction < 1.0f)
 			{
 				impact = Vector(
-					source.x + (impact.x - source.x) * hitFraction,
-					source.y + (impact.y - source.y) * hitFraction,
-					source.z + (impact.z - source.z) * hitFraction);
+					source.x + (impact.x - source.x) * hit.fraction,
+					source.y + (impact.y - source.y) * hit.fraction,
+					source.z + (impact.z - source.z) * hit.fraction);
 			}
 
 			beamStart = source;

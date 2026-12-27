@@ -26,6 +26,8 @@ struct playeraimhitbox_t
 	Vector Hitbox;
 	float HitboxPointsFOV[8] = {};
 	Vector HitboxMulti[8];
+	int index = 0;
+	int group = 0;
 };
 
 struct playeraim_t

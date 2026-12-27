@@ -39,7 +39,7 @@ public:
 	bool deathMark = false;
 	bool bAliveInScoreTab = false;
 	bool bVip = false;
-	int iHealth = 0;
+	int iHealth = 100;
 	int iTeam = 0;
 
 	Vector vEye;
@@ -61,6 +61,7 @@ namespace Sakura
 		};
 
 		bool IsAlive(const int index);
+		int DefaultHealth();
 	};
 };
 

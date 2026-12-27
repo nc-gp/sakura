@@ -55,8 +55,22 @@ int ScoreAttrib(const char* pszName, int iSize, void* pbuf)
 	int info = READ_BYTE(); 
 	if (id > 0 && id <= g_Engine.GetMaxClients())
 	{
+		const bool wasAlive = g_Player[id].bAliveInScoreTab;
+		const bool isAlive = !(info & (1 << 0));
+
 		g_Player[id].bVip = (info & (1 << 2));
-		g_Player[id].bAliveInScoreTab = !(info & (1 << 0));
+		g_Player[id].bAliveInScoreTab = isAlive;
+
+		if (isAlive && !wasAlive)
+		{
+			g_Player[id].iHealth = Sakura::Player::DefaultHealth();
+			Sakura::Esp::Player::ResetHealth(id);
+		}
+		else if (!isAlive && wasAlive)
+		{
+			g_Player[id].iHealth = 0;
+			Sakura::Esp::Player::ResetHealth(id);
+		}
 	}
 	return Sakura::Message::User::pScoreAttrib(pszName, iSize, pbuf);
 }
@@ -81,11 +95,11 @@ int ResetHUD(const char *pszName, int iSize, void *pbuf)
 	Sound_No_Index.deque::clear();
 	Sound_Index.deque::clear();
 
+	const int defaultHealth = Sakura::Player::DefaultHealth();
 	for (int i = 1; i <= g_Engine.GetMaxClients(); ++i)
 	{
-		if (strstr(client_state->levelname, "1hp")) g_Player[i].iHealth = 1;
-		else if (strstr(client_state->levelname, "35hp")) g_Player[i].iHealth = 35;
-		else g_Player[i].iHealth = 100;
+		g_Player[i].iHealth = defaultHealth;
+		Sakura::Esp::Player::ResetHealth(i);
 
 		g_Player[i].deathMark = false;
 		DM_Once[i] = false;
@@ -102,6 +116,12 @@ int DeathMsg(const char *pszName, int iSize, void *pbuf)
 	int killer = READ_BYTE();
 	int victim = READ_BYTE();
 	int headshot = READ_BYTE();
+
+	if (victim > 0 && victim <= g_Engine.GetMaxClients())
+	{
+		g_Player[victim].iHealth = 0;
+		Sakura::Esp::Player::ResetHealth(victim);
+	}
 
 	if (killer != victim && killer == pmove->player_index + 1 && victim > 0 && victim <= g_Engine.GetMaxClients())
 	{

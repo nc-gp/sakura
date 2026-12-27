@@ -34,26 +34,6 @@ void Sakura::Esp::DynamicSound(int entid, DWORD entchannel, char* szSoundFile, f
 	{
 		if (entid > 0 && entid < 33)
 		{
-			int damage = 0;
-
-			if (strstr(szSoundFile, "bhit_helmet"))
-				damage = g_Engine.pfnRandomLong(65, 70);
-
-			if (strstr(szSoundFile, "bhit_kevlar"))
-				damage = g_Engine.pfnRandomLong(15, 20);
-
-			if (strstr(szSoundFile, "bhit_flesh"))
-				damage = g_Engine.pfnRandomLong(25, 30);
-
-			if (strstr(szSoundFile, "headshot"))
-				damage = g_Engine.pfnRandomLong(75, 80);
-
-			if (damage <= g_Player[entid].iHealth)
-				g_Player[entid].iHealth -= damage;
-
-			if (strstr(szSoundFile, "die") || strstr(szSoundFile, "death"))
-				g_Player[entid].iHealth = 100;
-
 			if (cvar.visual_sound_steps)
 			{
 				player_sound_index_t sound_index;

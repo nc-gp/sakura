@@ -4,6 +4,13 @@ std::vector<playeresp_t> PlayerEsp;
 std::vector<worldesp_t> WorldEsp;
 std::vector<worldespprev_t> WorldEspPrev;
 
+namespace
+{
+	double g_healthAnimation[33][Sakura::Animation::max_count] = {};
+	double g_healthTimestamp[33] = {};
+	bool g_healthInitialized[33] = {};
+}
+
 void Rect(Vector2D Pos, Vector2D Size, ImU32 color)
 {
 	ImGui::GetCurrentWindow()->DrawList->AddRect({ Pos.x, Pos.y }, { Pos.x + Size.x, Pos.y + Size.y }, color);
@@ -67,33 +74,93 @@ void Sakura::Esp::Player::DrawBox(const float x, const float y, const float w, c
 	}
 }
 
-void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float y, const float h)
-{
-	if (!cvar.visual_health)
-		return;
-
-	static int playerHealth[33];
-	static double hp[33][Sakura::Animation::max_count], change_timestamp;
-
-	playerHealth[index] = g_Player[index].iHealth;
-
-	Sakura::Animation::Calculate(hp[index], change_timestamp, playerHealth[index], 100, 0.8);
-
-	float red = static_cast<float>(255 - (playerHealth[index] * 2.55));
-	float green = static_cast<float>(playerHealth[index] * 2.55);
-	float healthHeight = static_cast<float>((h / 100) * hp[index][Sakura::Animation::calculated]);
-
-	ImGui::GetCurrentWindow()->DrawList->AddRect({ x - 8, y + h + 1 }, { x - 4, y - 1 }, ImColor(0.f, 0.f, 0.f, 1.f));
-	ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ x - 7, y + h }, { x - 5, (y + h) - healthHeight }, ImColor(red / 255.f, green / 222.f, 0.f, 1.f));
-
-	if (playerHealth[index] < 100)
+	void Sakura::Esp::Player::ResetHealth(const int index)
 	{
-		char healthString[16];
-		snprintf(healthString, sizeof(healthString), "%d", static_cast<int>(hp[index][Sakura::Animation::calculated]));
-		int calc = static_cast<int>(ImGui::CalcTextSize(healthString).x);
-		ImGui::GetCurrentWindow()->DrawList->AddText({ x - 7 - calc, (y + h) - healthHeight }, Sakura::Colors::White(), healthString);
+		if (index <= 0 || index >= 33)
+			return;
+
+		double health = g_Player[index].iHealth;
+		if (health < 0.0)
+			health = 0.0;
+		else if (health > 100.0)
+			health = 100.0;
+
+		for (int i = 0; i < Sakura::Animation::max_count; ++i)
+			g_healthAnimation[index][i] = health;
+
+		g_healthTimestamp[index] = client_state ? client_state->time : 0.0;
+		g_healthInitialized[index] = true;
 	}
-}
+
+	void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float y, const float h)
+	{
+		if (!cvar.visual_health || index <= 0 || index >= 33)
+			return;
+
+		if (!g_healthInitialized[index])
+			ResetHealth(index);
+
+		int targetHealth = g_Player[index].iHealth;
+		if (targetHealth < 0)
+			targetHealth = 0;
+		else if (targetHealth > 100)
+			targetHealth = 100;
+
+		Sakura::Animation::Calculate(g_healthAnimation[index], g_healthTimestamp[index], static_cast<double>(targetHealth), 100.0, 0.8);
+
+		float animatedHealth = static_cast<float>(g_healthAnimation[index][Sakura::Animation::calculated]);
+		if (animatedHealth < 0.0f)
+			animatedHealth = 0.0f;
+		else if (animatedHealth > 100.0f)
+			animatedHealth = 100.0f;
+
+		const float pct = animatedHealth / 100.0f;
+		float colorR = 1.0f;
+		float colorG = 0.20f;
+		float colorB = 0.20f;
+		if (pct >= 0.5f)
+		{
+			const float t = (pct - 0.5f) * 2.0f;
+			colorR = 1.0f + (0.35f - 1.0f) * t;
+			colorG = 0.82f + (0.95f - 0.82f) * t;
+			colorB = 0.25f + (0.45f - 0.25f) * t;
+		}
+		else
+		{
+			const float t = pct * 2.0f;
+			colorR = 1.0f;
+			colorG = 0.20f + (0.82f - 0.20f) * t;
+			colorB = 0.20f + (0.25f - 0.20f) * t;
+		}
+
+		ImDrawList* drawList = ImGui::GetCurrentWindow()->DrawList;
+		const float barLeft = x - 8.0f;
+		const float barRight = x - 4.0f;
+
+		// dark track with a thin outline
+		drawList->AddRectFilled({ barLeft - 1.0f, y - 1.0f }, { barRight + 1.0f, y + h + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f));
+		drawList->AddRectFilled({ barLeft, y }, { barRight, y + h }, ImColor(0.08f, 0.07f, 0.10f, 1.0f));
+
+		const float fillHeight = h * pct;
+		if (fillHeight > 0.0f)
+			drawList->AddRectFilled({ barLeft, y + h - fillHeight }, { barRight, y + h }, ImColor(colorR, colorG, colorB, 1.0f));
+
+		if (targetHealth < 100)
+		{
+			char healthString[16];
+			snprintf(healthString, sizeof(healthString), "%d", static_cast<int>(animatedHealth + 0.5f));
+			const ImVec2 textSize = ImGui::CalcTextSize(healthString);
+			const float textX = x - 10.0f - textSize.x;
+			float textY = y + h - fillHeight - textSize.y * 0.5f;
+			if (textY < y)
+				textY = y;
+			else if (textY > y + h - textSize.y)
+				textY = y + h - textSize.y;
+
+			drawList->AddText({ textX + 1.0f, textY + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f), healthString);
+			drawList->AddText({ textX, textY }, ImColor(1.0f, 1.0f, 1.0f, 1.0f), healthString);
+		}
+	}
 
 void Sakura::Esp::Player::DrawVip(const int index, const float x, const float y)
 {
