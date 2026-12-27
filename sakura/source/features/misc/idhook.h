@@ -19,8 +19,6 @@ namespace IdHook
 {
 	extern int FirstKillPlayer[33];
 	void ClearPlayer();
-	void AddPlayer(int i);
-	void First_Kill_Mode();
 }
 
 #endif

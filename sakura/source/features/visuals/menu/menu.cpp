@@ -875,7 +875,7 @@ static std::string CurrentLayoutKey()
 		switch (misctab)
 		{
 		case 0: return "Misc/Movement";
-		case 1: return "Misc/Players";
+		case 1: return "";
 		case 2: return "Misc/Network";
 		case 3: return "Misc/Route";
 		case 4: return "Misc/Alerts";
@@ -1201,11 +1201,6 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 			{ "Legit Fire Key", {} }, { "Triggerbot Key", {} }, { "Rage Auto Fire Key", {} },
 		} },
 	};
-	static const std::vector<GroupDef> misc_players = {
-		{ "Player list", {
-			{ "Don't draw on OFF", {} }, { "Attack all", {} }, { "Attack on first - don't attack off", {} }, { "Attack only on", {} }, { "Clear players", {} }, { "@custom", {} },
-		} },
-	};
 	static const std::vector<GroupDef> misc_network = {
 		{ "Backtrack", {
 			{ "Enable", {} }, { "Light", {} }, { "Latency", {} }, { "Chams", {} }, { "Chams Wireframe", { "Chams Wireframe Type", "Wireframe point size", "Wireframe line width" } },
@@ -1280,7 +1275,6 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	if (key == "Visuals/Sound") return sound;
 	if (key == "Visuals/Menu") return visuals_menu;
 	if (key == "Misc/Keys") return misc_keys;
-	if (key == "Misc/Players") return misc_players;
 	if (key == "Misc/Network") return misc_network;
 	if (key == "Misc/Route") return misc_route;
 	if (key == "Misc/Alerts") return misc_alerts;
@@ -1587,6 +1581,56 @@ static std::vector<SearchEntry> CollectSearchEntries(const char* query)
 			Ui::BeginPage();
 			CallLegacyMisc(i);
 			append_items("Misc, " + labels[i]);
+		}
+	}
+	// Misc Players is custom-drawn; expose its controls to search directly.
+	{
+		auto add_search = [&](Ui::Item item)
+		{
+			if (item.label.empty())
+				return;
+			if (ToLowerAscii(item.label).find(needle) != std::string::npos)
+			{
+				SearchEntry e;
+				e.item = std::move(item);
+				e.note = "Misc, Players";
+				results.push_back(std::move(e));
+			}
+		};
+		{
+			Ui::Item item;
+			item.type = Ui::ItemType::Toggle;
+			item.label = "Don't draw players set to Off";
+			item.value = &cvar.visual_idhook_only;
+			add_search(std::move(item));
+		}
+		{
+			Ui::Item item;
+			item.type = Ui::ItemType::Button;
+			item.label = "Attack all";
+			item.action = [] { cvar.aim_id_mode = IDHOOK_ATTACK_ALL; };
+			add_search(std::move(item));
+		}
+		{
+			Ui::Item item;
+			item.type = Ui::ItemType::Button;
+			item.label = "On first";
+			item.action = [] { cvar.aim_id_mode = IDHOOK_ATTACK_ON_DONT_ATTACK_OFF; };
+			add_search(std::move(item));
+		}
+		{
+			Ui::Item item;
+			item.type = Ui::ItemType::Button;
+			item.label = "Only On";
+			item.action = [] { cvar.aim_id_mode = IDHOOK_ATTACK_ON; };
+			add_search(std::move(item));
+		}
+		{
+			Ui::Item item;
+			item.type = Ui::ItemType::Button;
+			item.label = "Clear marks";
+			item.action = [] { IdHook::ClearPlayer(); };
+			add_search(std::move(item));
 		}
 	}
 	// Sakura
@@ -2733,9 +2777,9 @@ void DrawMenuWindow()
 				DrawTargetPanel(root_pos, list_x + list_w + 16.0f + slide_x, list_y, 250.0f, list_h, target_hitbox, target_fov, target_rage);
 				RenderSingleColumn(blocks, list_x, list_y, list_w, list_h, slide_x);
 			}
-			else if (tab == 4 || tab == 5)
+			else if (tab == 4 || tab == 5 || (tab == 3 && misctab == 1))
 			{
-				// Sakura and Lua contain full-width custom panels; keep them in one column.
+				// Sakura, Lua and Players contain full-width custom panels; keep them in one column.
 				RenderSingleColumn(blocks, list_x, list_y, full_list_w, list_h, slide_x);
 			}
 			else
