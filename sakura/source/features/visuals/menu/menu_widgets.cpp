@@ -10,11 +10,8 @@ extern char* KeyEventChar(int Key);
 namespace
 {
 	const float kRowContentH = 38.0f;
-	constexpr float kInlineSwatchSize = 18.0f;
+	constexpr float kInlineSwatchSize = 20.0f;
 	constexpr float kInlineSwatchGap = 3.0f;
-	constexpr float kInlineRainbowW = 22.0f;
-	constexpr float kInlineRainbowH = 14.0f;
-	constexpr float kInlineRainbowGap = 6.0f;
 	constexpr float kInlineReserveGap = 10.0f;
 
 	ImFont* RowFont()
@@ -529,23 +526,10 @@ namespace
 		return item.type != Sakura::Menu::Ui::ItemType::Color && !item.colors.empty();
 	}
 
-	bool InlineColorsHaveRainbow(const Sakura::Menu::Ui::Item& item)
-	{
-		for (const Sakura::Menu::ColorSlot& slot : item.colors)
-		{
-			if (slot.rainbow)
-				return true;
-		}
-		return false;
-	}
-
 	float InlineColorsWidth(const Sakura::Menu::Ui::Item& item)
 	{
 		const float count = static_cast<float>(item.colors.size());
-		float width = count * kInlineSwatchSize + (count - 1.0f) * kInlineSwatchGap;
-		if (InlineColorsHaveRainbow(item))
-			width += kInlineRainbowGap + kInlineRainbowW;
-		return width;
+		return count * kInlineSwatchSize + (count - 1.0f) * kInlineSwatchGap;
 	}
 
 	void DrawInlineColors(const Sakura::Menu::Ui::Item& item, float start_x, float center_y, float alpha)
@@ -554,19 +538,6 @@ namespace
 		const float swatch_y = center_y - kInlineSwatchSize * 0.5f;
 		const float time = static_cast<float>(ImGui::GetTime());
 		float x = start_x;
-
-		bool has_rainbow = false;
-		bool any_rainbow_on = false;
-		bool all_rainbow_on = true;
-		for (const Sakura::Menu::ColorSlot& slot : item.colors)
-		{
-			if (!slot.rainbow)
-				continue;
-			has_rainbow = true;
-			const bool on = *slot.rainbow != 0.0f;
-			any_rainbow_on = any_rainbow_on || on;
-			all_rainbow_on = all_rainbow_on && on;
-		}
 
 		for (size_t i = 0; i < item.colors.size(); ++i)
 		{
@@ -579,7 +550,7 @@ namespace
 			const bool hovered = ImGui::IsItemHovered();
 			bool rainbow_on = slot.rainbow && *slot.rainbow != 0.0f;
 
-			if (hovered && slot.rainbow && ImGui::IsMouseClicked(1))
+			if (slot.rainbow && ImGui::IsItemClicked(ImGuiMouseButton_Right))
 			{
 				rainbow_on = !rainbow_on;
 				*slot.rainbow = rainbow_on ? 1.0f : 0.0f;
@@ -657,32 +628,6 @@ namespace
 			}
 			ImGui::PopID();
 			x += kInlineSwatchSize + kInlineSwatchGap;
-		}
-
-		if (has_rainbow)
-		{
-			x += -kInlineSwatchGap + kInlineRainbowGap;
-			ImGui::PushID("##inline_rainbow");
-			const ImVec2 rainbow_pos(x, center_y - kInlineRainbowH * 0.5f);
-			ImGui::SetCursorScreenPos(rainbow_pos);
-			const bool clicked = ImGui::InvisibleButton("##inline_rainbow_toggle", ImVec2(kInlineRainbowW, kInlineRainbowH));
-			const bool hovered = ImGui::IsItemHovered();
-			if (clicked)
-			{
-				const float next = all_rainbow_on ? 0.0f : 1.0f;
-				for (const Sakura::Menu::ColorSlot& slot : item.colors)
-				{
-					if (slot.rainbow)
-						*slot.rainbow = next;
-				}
-			}
-			const ImU32 track = any_rainbow_on ? Sakura::Menu::Ui::AccentColor(alpha) : ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, alpha));
-			dl->AddRectFilled(rainbow_pos, ImVec2(x + kInlineRainbowW, rainbow_pos.y + kInlineRainbowH), track, kInlineRainbowH * 0.5f);
-			const float knob_x = any_rainbow_on ? x + kInlineRainbowW - 2.0f - 5.0f : x + 2.0f + 5.0f;
-			dl->AddCircleFilled(ImVec2(knob_x, rainbow_pos.y + kInlineRainbowH * 0.5f), 5.0f, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, alpha)), 12);
-			if (hovered)
-				ImGui::SetTooltip("Rainbow");
-			ImGui::PopID();
 		}
 	}
 }
