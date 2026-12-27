@@ -39,6 +39,7 @@ class PlayerInfo
 {
 public:
 	bool deathMark = false;
+	bool deathHeadshot = false;
 	bool bAliveInScoreTab = false;
 	bool bVip = false;
 	int iHealth = 0;

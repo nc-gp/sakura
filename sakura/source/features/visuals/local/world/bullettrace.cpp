@@ -304,7 +304,17 @@ namespace
 		{
 			const Vector source(vecSrc);
 			Vector impact = TraceBulletPath(vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance);
-			const PlayerHitInfo hit = FindPlayerHit(source, impact, idx);
+			PlayerHitInfo hit = FindPlayerHit(source, impact, idx);
+			if (hit.fraction < 1.0f && hit.playerIndex > 0 && hit.playerIndex < 33 &&
+				g_Player[hit.playerIndex].deathMark && g_Player[hit.playerIndex].deathHeadshot &&
+				g_Player[hit.playerIndex].deathTime != 0 &&
+				GetTickCount64() - g_Player[hit.playerIndex].deathTime <= 2000)
+			{
+				// The server already confirmed this kill as a headshot; keep the
+				// damage popup consistent even if the client spread trace clipped a
+				// lower hitbox on the lethal frame.
+				hit.hitGroup = Hitmarker::HitGroupHead;
+			}
 
 			if (hit.fraction < 1.0f)
 			{
