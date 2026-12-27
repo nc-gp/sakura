@@ -410,7 +410,7 @@ void pfnSPRSet(HSPRITE hPic, int r, int g, int b)
 {
 	if (cvar.visual_hud && Sakura::ScreenShot::IsVisuals() && (int)hPic != 13 && (int)hPic != 12) // radar sprite - thanks to oxik
 	{
-		ImRGBA color = Sakura::Colors::GetCustomizedColor(cvar.visual_hud_color, cvar.rainbow_hud);
+		ImRGBA color = Sakura::Color::GetCustomizedColor(cvar.visual_hud_color, cvar.rainbow_hud);
 
 		r = (int)(color.r * 255);
 		g = (int)(color.g * 255);

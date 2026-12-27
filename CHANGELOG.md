@@ -6,6 +6,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 
 ### Added
 
+- Lua API expansion: `Entity.*` queries (validity, player/spectator, origin/angles, velocity/basevelocity, hull bounds, health/team/owner/sequence, model name), `Trace.Line` / `Trace.Visible` with `trace_result` fields plus `PM_*` and `CHAR_TEX_*` constants, and velocity/prediction helpers (`LocalPlayer.GetEyePosition`, `LocalPlayer.GetVelocity`, `LocalPlayer.GetBaseVelocity`, `LocalPlayer.PredictOrigin`, `LocalPlayer.IsSpectator`, `Player.GetAngles`, `Player.GetVelocity`, `Player.GetBaseVelocity`, `Player.GetMins`, `Player.GetMaxs`, `Player.PredictOrigin`, `Player.IsSpectator`). Registered the existing `ImGui.Spacing` wrapper and added `examples/lua/trace_esp.lua`.
 - `ARCHITECTURE.md` documenting source layout, load/abort flow, hook inventory, frame data flow, config format, Lua runtime and threading.
 - `LUA_API.md` plus `examples/lua/menu_window.lua` and `examples/lua/keybind_handler.lua`.
 - Structured offset diagnostics with module path/base/size and PE timestamp/checksum fingerprints; startup now validates required offsets/tables and aborts load cleanly instead of killing `hl.exe`.
@@ -20,6 +21,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 
 ### Changed
 
+- Naming/typo sweep across internal code and docs (`InitializeImGui`, `bPopupOpen`, `changeWindowFocus`, `HookStudioModelRendererFunctions`, `Sakura::Color`, `IsCurWeaponShotgun`, `occurred`, `iMinimum`) and cleaned up stale **Misc -> Config** references to the current **Sakura** / **Lua** tabs. Lua API breaking rename: `LocalPlayer.IsCurWeaponShotGun` -> `LocalPlayer.IsCurWeaponShotgun`.
 - Moved per-frame ESP/hitbox accumulators into an owned `Sakura::FrameContext` object (`Sakura::Frame()`) with a single `Reset()` call in `HUD_Frame`; updated all producers/consumers and removed the unused `WorldEspPrev` buffer.
 - Redesigned **Misc -> Players** into a full-width panel: a three-mode attack selector with inline explanation, Terrorist/Counter-Terrorist columns with live player cards (name, VIP/Dead tags, per-player Off / No mark / On control), On/Off counts, **Clear marks**, and the **Don't draw players set to Off** toggle. The old cycling mode/player helpers were removed.
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.

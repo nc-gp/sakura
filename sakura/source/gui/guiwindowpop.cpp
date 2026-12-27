@@ -1,14 +1,14 @@
 #include "../client.h"
 
-bool popoup = true;
+bool bPopupOpen = true;
 void DrawPopupWindow()
 {
 	static DWORD closewindow = GetTickCount() + 21000;
 	if (closewindow < GetTickCount())
-		popoup = false;
+		bPopupOpen = false;
 	
 	static bool hidemouse = true;
-	if (hidemouse && !popoup)
+	if (hidemouse && !bPopupOpen)
 	{
 		if(!bShowMenu)
 			ImGui::GetIO().MouseDrawCursor = false;
@@ -16,8 +16,8 @@ void DrawPopupWindow()
 		hidemouse = false;
 	}
 	if (GetTickCount() - HudRedraw <= 100)
-		popoup = false;
-	if (!popoup)
+		bPopupOpen = false;
+	if (!bPopupOpen)
 		return;
 	
 	static bool showmouse = true;
@@ -29,10 +29,10 @@ void DrawPopupWindow()
 
 	ImGui::SetNextWindowPos(ImVec2(100, 100), ImGuiCond_Once);
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, (ImVec4)Sakura::Menu::GetMenuColor(0.7f));
-	if(ImGui::Begin("##noname_d", &popoup, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse))
+	if(ImGui::Begin("##noname_d", &bPopupOpen, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse))
 	{
 		if (ImGui::IsWindowHovered())
-			popoup = false;
+			bPopupOpen = false;
 		
 		ImGui::PushFont(Sakura::Menu::Fonts::titleCheatFont);
 		ImGui::Text(" \n    Sakura loaded!     ");

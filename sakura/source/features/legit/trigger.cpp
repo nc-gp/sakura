@@ -316,7 +316,7 @@ void Sakura::Triggerbot::DrawTarget(playeraim_t& Aim)
 		if (bHitboxPointsVisible[SkeletonHitboxMatrix[i][0]] && bHitboxPointsVisible[SkeletonHitboxMatrix[i][1]])
 		{
 			if (WorldToScreen(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[SkeletonHitboxMatrix[i][0]], CalcAnglesMin) && WorldToScreen(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[SkeletonHitboxMatrix[i][1]], CalcAnglesMax))
-				ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, { IM_ROUND(CalcAnglesMax[0]), IM_ROUND(CalcAnglesMax[1]) }, Sakura::Colors::Green());
+				ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, { IM_ROUND(CalcAnglesMax[0]), IM_ROUND(CalcAnglesMax[1]) }, Sakura::Color::Green());
 		}
 	}
 }

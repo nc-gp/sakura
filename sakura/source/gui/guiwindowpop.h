@@ -2,6 +2,6 @@
 #define _POP_
 
 void DrawPopupWindow();
-extern bool popoup;
+extern bool bPopupOpen;
 
 #endif

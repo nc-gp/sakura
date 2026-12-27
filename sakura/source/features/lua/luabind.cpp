@@ -9,6 +9,91 @@ std::vector<HSAMPLE> Sakura::Lua::Sounds;
 
 Vector Sakura::Lua::Game::vLastConvertedVector(0, 0, 0);
 
+
+namespace
+{
+	cl_entity_s* LuaEntityAt(const int index)
+	{
+		if (index < 0 || index >= MAX_EDICTS || !g_Engine.GetEntityByIndex)
+			return nullptr;
+
+		return g_Engine.GetEntityByIndex(index);
+	}
+
+	cl_entity_s* LuaPlayerEntityAt(const int index)
+	{
+		if (index < 1 || index >= 32)
+			return nullptr;
+
+		return LuaEntityAt(index);
+	}
+
+	bool ParseLuaTraceArgs(lua_State* L, Vector& start, Vector& end, int& ignoreEntity, int& flags)
+	{
+		const int argc = lua_gettop(L);
+
+		if (argc < 2)
+		{
+			luaL_error(L, "Trace expects start and end Vector arguments");
+			return false;
+		}
+
+		if (!luabridge::Stack<Vector>::isInstance(L, 1) || !luabridge::Stack<Vector>::isInstance(L, 2))
+		{
+			luaL_error(L, "Trace start and end must be Vector objects");
+			return false;
+		}
+
+		start = luabridge::Stack<Vector>::get(L, 1);
+		end = luabridge::Stack<Vector>::get(L, 2);
+
+		ignoreEntity = -1;
+		if (argc >= 3 && !lua_isnil(L, 3))
+			ignoreEntity = static_cast<int>(luaL_checkinteger(L, 3));
+
+		flags = PM_GLASS_IGNORE;
+		if (argc >= 4 && !lua_isnil(L, 4))
+			flags = static_cast<int>(luaL_checkinteger(L, 4));
+
+		return true;
+	}
+
+	Sakura::Lua::TraceResult RunLuaTrace(const Vector& start, const Vector& end, const int ignoreEntity, const int flags)
+	{
+		Sakura::Lua::TraceResult result;
+		result.endpos = end;
+		result.fraction = 1.0f;
+
+		if (!pmove || !g_Engine.pEventAPI || !g_Engine.pEventAPI->EV_PlayerTrace)
+			return result;
+
+		pmtrace_t tr;
+		memset(&tr, 0, sizeof(tr));
+		tr.fraction = 1.0f;
+
+		Vector startCopy = start;
+		Vector endCopy = end;
+		g_Engine.pEventAPI->EV_PlayerTrace((float*)&startCopy, (float*)&endCopy, flags, ignoreEntity, &tr);
+
+		result.fraction = tr.fraction;
+		result.endpos = Vector(tr.endpos[0], tr.endpos[1], tr.endpos[2]);
+		result.normal = Vector(tr.plane.normal[0], tr.plane.normal[1], tr.plane.normal[2]);
+		result.startsolid = tr.startsolid != 0;
+		result.allsolid = tr.allsolid != 0;
+		result.inopen = tr.inopen != 0;
+		result.inwater = tr.inwater != 0;
+		result.hitgroup = tr.hitgroup;
+
+		if (g_Engine.pEventAPI->EV_IndexFromTrace)
+			result.entity = g_Engine.pEventAPI->EV_IndexFromTrace(&tr);
+
+		if (g_Engine.pEventAPI->EV_TraceTexture && g_Engine.pEventAPI->EV_IndexFromTrace)
+			result.textureType = static_cast<int>(Sakura::Texture::GetTextureType(&tr, (float*)&startCopy, (float*)&endCopy));
+
+		return result;
+	}
+}
+
 const char* Sakura::Lua::CallbackName(const SAKURA_CALLBACK_TYPE type)
 {
 	switch (type)
@@ -262,6 +347,40 @@ Vector Sakura::Lua::LocalPlayer::GetEyePosition()
 	return pmove->origin + pmove->view_ofs;
 }
 
+Vector Sakura::Lua::LocalPlayer::GetVelocity()
+{
+	if (!pmove)
+		return Vector();
+
+	Vector velocity = pmove->velocity;
+	return velocity;
+}
+
+Vector Sakura::Lua::LocalPlayer::GetBaseVelocity()
+{
+	if (!pmove)
+		return Vector();
+
+	Vector velocity = pmove->basevelocity;
+	return velocity;
+}
+
+Vector Sakura::Lua::LocalPlayer::PredictOrigin(const float seconds)
+{
+	if (!pmove)
+		return Vector();
+
+	Vector origin = pmove->origin;
+	Vector velocity = pmove->velocity;
+	Vector baseVelocity = pmove->basevelocity;
+	return origin + (velocity + baseVelocity) * seconds;
+}
+
+bool Sakura::Lua::LocalPlayer::IsSpectator()
+{
+	return pmove && pmove->spectator != 0;
+}
+
 bool Sakura::Lua::LocalPlayer::IsCurWeaponKnife()
 {
 	return ::IsCurWeaponKnife();
@@ -287,9 +406,9 @@ bool Sakura::Lua::LocalPlayer::IsCurWeaponRifle()
 	return ::IsCurWeaponRifle();
 }
 
-bool Sakura::Lua::LocalPlayer::IsCurWeaponShotGun()
+bool Sakura::Lua::LocalPlayer::IsCurWeaponShotgun()
 {
-	return ::IsCurWeaponShotGun();
+	return ::IsCurWeaponShotgun();
 }
 
 bool Sakura::Lua::LocalPlayer::IsCurWeaponMachineGun()
@@ -475,7 +594,7 @@ void Sakura::Lua::ImGui::Window(const char* szTitle, ImGuiWindowFlags flags, lua
 		}
 		catch (luabridge::LuaException const& error)
 		{
-			Sakura::Lua::Error("Error has occured in the lua \"Window Create\" script: %s", error.what());
+			Sakura::Lua::Error("Error has occurred in the lua \"Window Create\" script: %s", error.what());
 		}
 	}
 	::ImGui::End();
@@ -514,9 +633,9 @@ int Sakura::Lua::ImGui::Combo(const char* szText, int iCurrentValue, const char*
 	return Sakura::Menu::Widgets::LuaCombo(szText, iCurrentValue, szOptions);
 }
 
-int Sakura::Lua::ImGui::SliderInt(const char* szText, int iTheValue, int iMinimium, int iMaximum)
+int Sakura::Lua::ImGui::SliderInt(const char* szText, int iTheValue, int iMinimum, int iMaximum)
 {
-	return Sakura::Menu::Widgets::LuaSliderInt(szText, iTheValue, iMinimium, iMaximum);
+	return Sakura::Menu::Widgets::LuaSliderInt(szText, iTheValue, iMinimum, iMaximum);
 }
 
 float Sakura::Lua::ImGui::KeyBind(const char* szText, int iKey)
@@ -558,6 +677,228 @@ void Sakura::Lua::ImGui::Drawings::AddText(ImVec2& position, ImColor& color, con
 void Sakura::Lua::ImGui::Drawings::AddRectFilled(ImVec2& start, ImVec2& end, ImColor& color, float rounding, int corners)
 {
 	::ImGui::GetWindowDrawList()->AddRectFilled(start, end, color, rounding, corners);
+}
+
+Vector Sakura::Lua::Player::GetAngles(const int index)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	if (!player)
+		return Vector();
+
+	return player->angles;
+}
+
+Vector Sakura::Lua::Player::GetVelocity(const int index)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	if (!player)
+		return Vector();
+
+	Vector velocity = player->curstate.velocity;
+	return velocity;
+}
+
+Vector Sakura::Lua::Player::GetBaseVelocity(const int index)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	if (!player)
+		return Vector();
+
+	Vector velocity = player->curstate.basevelocity;
+	return velocity;
+}
+
+Vector Sakura::Lua::Player::GetMins(const int index)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	if (!player)
+		return Vector();
+
+	Vector mins = player->curstate.mins;
+	return mins;
+}
+
+Vector Sakura::Lua::Player::GetMaxs(const int index)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	if (!player)
+		return Vector();
+
+	Vector maxs = player->curstate.maxs;
+	return maxs;
+}
+
+Vector Sakura::Lua::Player::PredictOrigin(const int index, const float seconds)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	if (!player)
+		return Vector(9999, 0, 0);
+
+	Vector origin = player->origin;
+	Vector velocity = player->curstate.velocity;
+	Vector baseVelocity = player->curstate.basevelocity;
+	return origin + (velocity + baseVelocity) * seconds;
+}
+
+bool Sakura::Lua::Player::IsSpectator(const int index)
+{
+	cl_entity_s* player = LuaPlayerEntityAt(index);
+	return player && player->curstate.spectator != 0;
+}
+
+bool Sakura::Lua::Entity::IsValid(const int index)
+{
+	return LuaEntityAt(index) != nullptr;
+}
+
+bool Sakura::Lua::Entity::IsPlayer(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity && entity->player != 0;
+}
+
+bool Sakura::Lua::Entity::IsSpectator(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity && entity->curstate.spectator != 0;
+}
+
+Vector Sakura::Lua::Entity::GetOrigin(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity ? Vector(entity->origin) : Vector(9999, 0, 0);
+}
+
+Vector Sakura::Lua::Entity::GetAngles(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity)
+		return Vector();
+
+	return entity->angles;
+}
+
+Vector Sakura::Lua::Entity::GetVelocity(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity)
+		return Vector();
+
+	Vector velocity = entity->curstate.velocity;
+	return velocity;
+}
+
+Vector Sakura::Lua::Entity::GetBaseVelocity(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity)
+		return Vector();
+
+	Vector velocity = entity->curstate.basevelocity;
+	return velocity;
+}
+
+Vector Sakura::Lua::Entity::GetMins(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity)
+		return Vector();
+
+	Vector mins = entity->curstate.mins;
+	return mins;
+}
+
+Vector Sakura::Lua::Entity::GetMaxs(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity)
+		return Vector();
+
+	Vector maxs = entity->curstate.maxs;
+	return maxs;
+}
+
+Vector Sakura::Lua::Entity::PredictOrigin(const int index, const float seconds)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity)
+		return Vector(9999, 0, 0);
+
+	Vector origin = entity->origin;
+	Vector velocity = entity->curstate.velocity;
+	Vector baseVelocity = entity->curstate.basevelocity;
+	return origin + (velocity + baseVelocity) * seconds;
+}
+
+int Sakura::Lua::Entity::GetHealth(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity ? entity->curstate.health : 0;
+}
+
+int Sakura::Lua::Entity::GetTeam(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity ? entity->curstate.team : 0;
+}
+
+int Sakura::Lua::Entity::GetOwner(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity ? entity->curstate.owner : 0;
+}
+
+int Sakura::Lua::Entity::GetSequence(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	return entity ? entity->curstate.sequence : 0;
+}
+
+std::string Sakura::Lua::Entity::GetModelName(const int index)
+{
+	cl_entity_s* entity = LuaEntityAt(index);
+	if (!entity || !entity->model || !entity->model->name)
+		return "Unknown";
+
+	return Sakura::Strings::getfilename(entity->model->name);
+}
+
+Sakura::Lua::TraceResult Sakura::Lua::Trace::Line(const Vector& start, const Vector& end, const int ignoreEntity, const int flags)
+{
+	return RunLuaTrace(start, end, ignoreEntity, flags);
+}
+
+bool Sakura::Lua::Trace::Visible(const Vector& start, const Vector& end, const int ignoreEntity, const int flags)
+{
+	const TraceResult result = RunLuaTrace(start, end, ignoreEntity, flags);
+	return pmove && result.fraction >= 0.999f && !result.startsolid && !result.allsolid;
+}
+
+int Sakura::Lua::Trace::LineLua(lua_State* L)
+{
+	Vector start, end;
+	int ignoreEntity = -1;
+	int flags = PM_GLASS_IGNORE;
+	if (!ParseLuaTraceArgs(L, start, end, ignoreEntity, flags))
+		return 0;
+
+	const TraceResult result = RunLuaTrace(start, end, ignoreEntity, flags);
+	luabridge::Stack<TraceResult>::push(L, result);
+	return 1;
+}
+
+int Sakura::Lua::Trace::VisibleLua(lua_State* L)
+{
+	Vector start, end;
+	int ignoreEntity = -1;
+	int flags = PM_GLASS_IGNORE;
+	if (!ParseLuaTraceArgs(L, start, end, ignoreEntity, flags))
+		return 0;
+
+	const TraceResult result = RunLuaTrace(start, end, ignoreEntity, flags);
+	const bool visible = pmove && result.fraction >= 0.999f && !result.startsolid && !result.allsolid;
+	lua_pushboolean(L, visible ? 1 : 0);
+	return 1;
 }
 
 void Sakura::Lua::Log::File(const char* text)
@@ -807,6 +1148,19 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addProperty(/*flags*/"flags", &screenfade_t::fadeFlags)
 		.endClass()
 					
+		.beginClass<Sakura::Lua::TraceResult>(/*trace_result*/"trace_result")
+			.addProperty(/*fraction*/"fraction", &Sakura::Lua::TraceResult::fraction)
+			.addProperty(/*endpos*/"endpos", &Sakura::Lua::TraceResult::endpos)
+			.addProperty(/*normal*/"normal", &Sakura::Lua::TraceResult::normal)
+			.addProperty(/*entity*/"entity", &Sakura::Lua::TraceResult::entity)
+			.addProperty(/*hitgroup*/"hitgroup", &Sakura::Lua::TraceResult::hitgroup)
+			.addProperty(/*textureType*/"textureType", &Sakura::Lua::TraceResult::textureType)
+			.addProperty(/*startsolid*/"startsolid", &Sakura::Lua::TraceResult::startsolid)
+			.addProperty(/*allsolid*/"allsolid", &Sakura::Lua::TraceResult::allsolid)
+			.addProperty(/*inopen*/"inopen", &Sakura::Lua::TraceResult::inopen)
+			.addProperty(/*inwater*/"inwater", &Sakura::Lua::TraceResult::inwater)
+		.endClass()
+
 		.beginNamespace(/*Hooks*/"Hooks")
 			.addFunction(/*Register*/"Register", &Sakura::Lua::Hooks::RegisterCallBack)
 		.endNamespace()
@@ -835,6 +1189,7 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction(/*Button*/"Button", &Sakura::Lua::ImGui::Button)
 			.addFunction(/*Checkbox*/"Checkbox", &Sakura::Lua::ImGui::Checkbox)
 			.addFunction(/*SameLine*/"SameLine", &Sakura::Lua::ImGui::SameLine)
+			.addFunction(/*Spacing*/"Spacing", &Sakura::Lua::ImGui::Spacing)
 			.addFunction(/*Combo*/"Combo", &Sakura::Lua::ImGui::Combo)
 			.addFunction(/*Slider*/"Slider", &Sakura::Lua::ImGui::SliderInt)
 			.addFunction(/*KeyBind*/"KeyBind", &Sakura::Lua::ImGui::KeyBind)
@@ -860,11 +1215,16 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction(/*PressButton*/"PressButton", &Sakura::Lua::LocalPlayer::PressButton)
 			.addFunction(/*ReleaseButton*/"ReleaseButton", &Sakura::Lua::LocalPlayer::ReleaseButton)
 			.addFunction(/*GetOrigin*/"GetOrigin", &Sakura::Lua::LocalPlayer::GetOrigin)
+			.addFunction(/*GetEyePosition*/"GetEyePosition", &Sakura::Lua::LocalPlayer::GetEyePosition)
+			.addFunction(/*GetVelocity*/"GetVelocity", &Sakura::Lua::LocalPlayer::GetVelocity)
+			.addFunction(/*GetBaseVelocity*/"GetBaseVelocity", &Sakura::Lua::LocalPlayer::GetBaseVelocity)
+			.addFunction(/*PredictOrigin*/"PredictOrigin", &Sakura::Lua::LocalPlayer::PredictOrigin)
 			.addFunction(/*GetHealth*/"GetHealth", &Sakura::Lua::LocalPlayer::GetHealth)
 			.addFunction(/*GetFlashPercentage*/"GetFlashPercentage", &Sakura::Lua::LocalPlayer::GetFlashPercentage)
 			.addFunction(/*GetViewAngles*/"GetViewAngles", &Sakura::Lua::LocalPlayer::GetViewAngles)
 			.addFunction(/*SetViewAngles*/"SetViewAngles", &Sakura::Lua::LocalPlayer::SetViewAngles)
 			.addFunction(/*IsAlive*/"IsAlive", &Sakura::Lua::LocalPlayer::IsAlive)
+			.addFunction(/*IsSpectator*/"IsSpectator", &Sakura::Lua::LocalPlayer::IsSpectator)
 			.addFunction(/*IsScoped*/"IsScoped", &Sakura::Lua::LocalPlayer::IsScoped)
 			.addFunction(/*IsInGame*/"IsInGame", &Sakura::Player::Local::InGame)
 			.addFunction(/*IsFlashed*/"IsFlashed", &Sakura::Lua::LocalPlayer::IsFlashed)
@@ -873,7 +1233,7 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction(/*IsCurWeaponNade*/"IsCurWeaponNade", &Sakura::Lua::LocalPlayer::IsCurWeaponNade)
 			.addFunction(/*IsCurWeaponSniper*/"IsCurWeaponSniper", &Sakura::Lua::LocalPlayer::IsCurWeaponSniper)
 			.addFunction(/*IsCurWeaponRifle*/"IsCurWeaponRifle", &Sakura::Lua::LocalPlayer::IsCurWeaponRifle)
-			.addFunction(/*IsCurWeaponShotGun*/"IsCurWeaponShotGun", &Sakura::Lua::LocalPlayer::IsCurWeaponShotGun)
+			.addFunction(/*IsCurWeaponShotgun*/"IsCurWeaponShotgun", &Sakura::Lua::LocalPlayer::IsCurWeaponShotgun)
 			.addFunction(/*IsCurWeaponMachineGun*/"IsCurWeaponMachineGun", &Sakura::Lua::LocalPlayer::IsCurWeaponMachineGun)
 			.addFunction(/*IsCurWeaponSubMachineGun*/"IsCurWeaponSubMachineGun", &Sakura::Lua::LocalPlayer::IsCurWeaponSubMachineGun)
 			.addFunction(/*GetWeapon*/"GetWeapon", &GetWeapon)
@@ -891,7 +1251,37 @@ bool Sakura::Lua::Init(lua_State* L)
 			.addFunction(/*GetActualDistance*/"GetActualDistance", &Sakura::Lua::Player::GetActualDistance)
 			.addFunction(/*GetPing*/"GetPing", &Sakura::Lua::Player::GetPing)
 			.addFunction(/*GetHealth*/"GetHealth", &Sakura::Lua::Player::GetHealth)
+			.addFunction(/*GetAngles*/"GetAngles", &Sakura::Lua::Player::GetAngles)
+			.addFunction(/*GetVelocity*/"GetVelocity", &Sakura::Lua::Player::GetVelocity)
+			.addFunction(/*GetBaseVelocity*/"GetBaseVelocity", &Sakura::Lua::Player::GetBaseVelocity)
+			.addFunction(/*GetMins*/"GetMins", &Sakura::Lua::Player::GetMins)
+			.addFunction(/*GetMaxs*/"GetMaxs", &Sakura::Lua::Player::GetMaxs)
+			.addFunction(/*PredictOrigin*/"PredictOrigin", &Sakura::Lua::Player::PredictOrigin)
 			.addFunction(/*IsAlive*/"IsAlive", &Sakura::Lua::Player::IsAlive)
+			.addFunction(/*IsSpectator*/"IsSpectator", &Sakura::Lua::Player::IsSpectator)
+		.endNamespace()
+
+		.beginNamespace(/*Entity*/"Entity")
+			.addFunction(/*IsValid*/"IsValid", &Sakura::Lua::Entity::IsValid)
+			.addFunction(/*IsPlayer*/"IsPlayer", &Sakura::Lua::Entity::IsPlayer)
+			.addFunction(/*IsSpectator*/"IsSpectator", &Sakura::Lua::Entity::IsSpectator)
+			.addFunction(/*GetOrigin*/"GetOrigin", &Sakura::Lua::Entity::GetOrigin)
+			.addFunction(/*GetAngles*/"GetAngles", &Sakura::Lua::Entity::GetAngles)
+			.addFunction(/*GetVelocity*/"GetVelocity", &Sakura::Lua::Entity::GetVelocity)
+			.addFunction(/*GetBaseVelocity*/"GetBaseVelocity", &Sakura::Lua::Entity::GetBaseVelocity)
+			.addFunction(/*GetMins*/"GetMins", &Sakura::Lua::Entity::GetMins)
+			.addFunction(/*GetMaxs*/"GetMaxs", &Sakura::Lua::Entity::GetMaxs)
+			.addFunction(/*PredictOrigin*/"PredictOrigin", &Sakura::Lua::Entity::PredictOrigin)
+			.addFunction(/*GetHealth*/"GetHealth", &Sakura::Lua::Entity::GetHealth)
+			.addFunction(/*GetTeam*/"GetTeam", &Sakura::Lua::Entity::GetTeam)
+			.addFunction(/*GetOwner*/"GetOwner", &Sakura::Lua::Entity::GetOwner)
+			.addFunction(/*GetSequence*/"GetSequence", &Sakura::Lua::Entity::GetSequence)
+			.addFunction(/*GetModelName*/"GetModelName", &Sakura::Lua::Entity::GetModelName)
+		.endNamespace()
+
+		.beginNamespace(/*Trace*/"Trace")
+			.addCFunction(/*Line*/"Line", &Sakura::Lua::Trace::LineLua)
+			.addCFunction(/*Visible*/"Visible", &Sakura::Lua::Trace::VisibleLua)
 		.endNamespace()
 
 				.beginNamespace("Settings")
@@ -933,6 +1323,24 @@ bool Sakura::Lua::Init(lua_State* L)
 	
 	DefineLuaGlobal(L, /*ENTITY_TYPE_NORMAL*/"ENTITY_TYPE_NORMAL", ENTITY_TYPE_NORMAL);
 	DefineLuaGlobal(L, /*ENTITY_TYPE_PLAYER*/"ENTITY_TYPE_PLAYER", ENTITY_TYPE_PLAYER);
+
+	DefineLuaGlobal(L, /*PM_NORMAL*/"PM_NORMAL", PM_NORMAL);
+	DefineLuaGlobal(L, /*PM_STUDIO_IGNORE*/"PM_STUDIO_IGNORE", PM_STUDIO_IGNORE);
+	DefineLuaGlobal(L, /*PM_STUDIO_BOX*/"PM_STUDIO_BOX", PM_STUDIO_BOX);
+	DefineLuaGlobal(L, /*PM_GLASS_IGNORE*/"PM_GLASS_IGNORE", PM_GLASS_IGNORE);
+	DefineLuaGlobal(L, /*PM_WORLD_ONLY*/"PM_WORLD_ONLY", PM_WORLD_ONLY);
+
+	DefineLuaGlobal(L, /*CHAR_TEX_CONCRETE*/"CHAR_TEX_CONCRETE", CHAR_TEX_CONCRETE);
+	DefineLuaGlobal(L, /*CHAR_TEX_METAL*/"CHAR_TEX_METAL", CHAR_TEX_METAL);
+	DefineLuaGlobal(L, /*CHAR_TEX_DIRT*/"CHAR_TEX_DIRT", CHAR_TEX_DIRT);
+	DefineLuaGlobal(L, /*CHAR_TEX_VENT*/"CHAR_TEX_VENT", CHAR_TEX_VENT);
+	DefineLuaGlobal(L, /*CHAR_TEX_GRATE*/"CHAR_TEX_GRATE", CHAR_TEX_GRATE);
+	DefineLuaGlobal(L, /*CHAR_TEX_TILE*/"CHAR_TEX_TILE", CHAR_TEX_TILE);
+	DefineLuaGlobal(L, /*CHAR_TEX_SLOSH*/"CHAR_TEX_SLOSH", CHAR_TEX_SLOSH);
+	DefineLuaGlobal(L, /*CHAR_TEX_WOOD*/"CHAR_TEX_WOOD", CHAR_TEX_WOOD);
+	DefineLuaGlobal(L, /*CHAR_TEX_COMPUTER*/"CHAR_TEX_COMPUTER", CHAR_TEX_COMPUTER);
+	DefineLuaGlobal(L, /*CHAR_TEX_GLASS*/"CHAR_TEX_GLASS", CHAR_TEX_GLASS);
+	DefineLuaGlobal(L, /*CHAR_TEX_FLESH*/"CHAR_TEX_FLESH", CHAR_TEX_FLESH);
 	
 	DefineLuaGlobal(L, /*FL_FLY*/"FL_FLY", FL_FLY);
 	DefineLuaGlobal(L, /*FL_SWIM*/"FL_SWIM", FL_SWIM);

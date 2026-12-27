@@ -39,7 +39,7 @@ void DeathMark::Create(cl_entity_s* ent)
 		g_Player[ent->index].playerDeathMark[0].curstate.renderamt = 1;
 		g_Player[ent->index].playerDeathMark[0].curstate.renderfx = kRenderFxGlowShell;
 
-		ImRGBA deathmarkColor = Sakura::Colors::GetCustomizedColor(cvar.visual_deathmark_color, cvar.rainbow_deathmark_glow);
+		ImRGBA deathmarkColor = Sakura::Color::GetCustomizedColor(cvar.visual_deathmark_color, cvar.rainbow_deathmark_glow);
 
 		g_Player[ent->index].playerDeathMark[0].curstate.rendercolor.r = static_cast<byte>(deathmarkColor.r * 255.0f);
 		g_Player[ent->index].playerDeathMark[0].curstate.rendercolor.g = static_cast<byte>(deathmarkColor.g * 255.0f);

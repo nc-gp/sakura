@@ -23,6 +23,20 @@ namespace Sakura
 			SAKURA_CALLBACK_ALL_CALLBACKS
 		};
 
+		struct TraceResult
+		{
+			Vector endpos;
+			Vector normal;
+			float fraction = 1.0f;
+			int entity = 0;
+			int hitgroup = 0;
+			int textureType = 0;
+			bool startsolid = false;
+			bool allsolid = false;
+			bool inopen = false;
+			bool inwater = false;
+		};
+
 		class LuaScripts
 		{
 		public:
@@ -105,7 +119,7 @@ namespace Sakura
 				{
 					if (script.GetState())
 					{
-						Error("Error has occured in the lua \"%s\" script: %s", CallbackName(type), error.what());
+						Error("Error has occurred in the lua \"%s\" script: %s", CallbackName(type), error.what());
 						script.RemoveAllCallbacks();
 					}
 
@@ -168,10 +182,14 @@ namespace Sakura
 			Vector GetViewAngles();
 			Vector GetOrigin();
 			Vector GetEyePosition();
+			Vector GetVelocity();
+			Vector GetBaseVelocity();
+			Vector PredictOrigin(const float seconds);
 
 			screenfade_t GetScreenFade();
 
 			bool IsAlive();
+			bool IsSpectator();
 			bool IsScoped();
 			bool IsFlashed();
 			bool CheckFlag(const int flag);
@@ -181,7 +199,7 @@ namespace Sakura
 			bool IsCurWeaponNade();
 			bool IsCurWeaponSniper();
 			bool IsCurWeaponRifle();
-			bool IsCurWeaponShotGun();
+			bool IsCurWeaponShotgun();
 			bool IsCurWeaponMachineGun();
 			bool IsCurWeaponSubMachineGun();
 
@@ -200,9 +218,43 @@ namespace Sakura
 			int GetPing(const int index);
 			float GetActualDistance(const int index);
 			bool IsAlive(const int index);
+			bool IsSpectator(const int index);
 			Vector GetOrigin(const int index);
+			Vector GetAngles(const int index);
+			Vector GetVelocity(const int index);
+			Vector GetBaseVelocity(const int index);
+			Vector GetMins(const int index);
+			Vector GetMaxs(const int index);
+			Vector PredictOrigin(const int index, const float seconds);
 			std::string GetName(const int index);
 			std::string GetModelName(const int index);
+		};
+
+		namespace Entity
+		{
+			bool IsValid(const int index);
+			bool IsPlayer(const int index);
+			bool IsSpectator(const int index);
+			Vector GetOrigin(const int index);
+			Vector GetAngles(const int index);
+			Vector GetVelocity(const int index);
+			Vector GetBaseVelocity(const int index);
+			Vector GetMins(const int index);
+			Vector GetMaxs(const int index);
+			Vector PredictOrigin(const int index, const float seconds);
+			int GetHealth(const int index);
+			int GetTeam(const int index);
+			int GetOwner(const int index);
+			int GetSequence(const int index);
+			std::string GetModelName(const int index);
+		};
+
+		namespace Trace
+		{
+			TraceResult Line(const Vector& start, const Vector& end, int ignoreEntity = -1, int flags = PM_GLASS_IGNORE);
+			bool Visible(const Vector& start, const Vector& end, int ignoreEntity = -1, int flags = PM_GLASS_IGNORE);
+			int LineLua(lua_State* L);
+			int VisibleLua(lua_State* L);
 		};
 
 		namespace Log
@@ -225,7 +277,7 @@ namespace Sakura
 			void SameLine();
 			void Spacing();
 			int Combo(const char* szText, int iCurrentValue, const char* szOptions);
-			int SliderInt(const char* szText, int iTheValue, int iMinimium, int iMaximum);
+			int SliderInt(const char* szText, int iTheValue, int iMinimum, int iMaximum);
 			float KeyBind(const char* szText, int iKey);
 
 			ImColor Color(const char* szText, ImColor& color);

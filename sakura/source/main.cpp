@@ -283,7 +283,7 @@ DWORD WINAPI Load()
 
 	HookStudioFunctions();
 
-	HookStudiModelRendererFunctions();
+	HookStudioModelRendererFunctions();
 
 	Sakura::Message::User::Hook();
 	if (c_Offset.HasCriticalFailures())

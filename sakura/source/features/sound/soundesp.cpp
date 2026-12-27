@@ -264,7 +264,7 @@ void Sakura::Esp::DrawSoundIndex()
 			ent->index == pmove->player_index + 1)
 			continue;
 
-		const ImRGBA soundColor = Sakura::Colors::GetCustomizedTeamColor(soundIndex.index, cvar.visual_sound_steps_color_tt, cvar.visual_sound_steps_color_ct);
+		const ImRGBA soundColor = Sakura::Color::GetCustomizedTeamColor(soundIndex.index, cvar.visual_sound_steps_color_tt, cvar.visual_sound_steps_color_ct);
 		DrawSoundRing(soundIndex.origin, soundIndex.timestamp, now, soundColor);
 
 		if (localEnt && ent->curstate.messagenum == localEnt->curstate.messagenum)
@@ -280,7 +280,7 @@ void Sakura::Esp::DrawSoundNoIndex()
 		return;
 
 	const DWORD now = GetTickCount();
-	const ImRGBA soundColor = Sakura::Colors::GetCustomizedColor(cvar.visual_sound_steps_color);
+	const ImRGBA soundColor = Sakura::Color::GetCustomizedColor(cvar.visual_sound_steps_color);
 
 	for (const player_sound_no_index_t& soundNoIndex : Sound_No_Index)
 	{

@@ -28,8 +28,8 @@ void DrawTraceGrenade()
 		float flTimeAlive;
 		float flStep = (3.00f / 50.0f);
 
-		ImRGBA grenadeLineColor = Sakura::Colors::GetCustomizedColor(cvar.visual_grenade_trajectory_line_color, cvar.rainbow_grenade_trajectory_line);
-		ImRGBA grenadePointColor = Sakura::Colors::GetCustomizedColor(cvar.visual_grenade_trajectory_point_color, cvar.rainbow_grenade_trajectory_point);
+		ImRGBA grenadeLineColor = Sakura::Color::GetCustomizedColor(cvar.visual_grenade_trajectory_line_color, cvar.rainbow_grenade_trajectory_line);
+		ImRGBA grenadePointColor = Sakura::Color::GetCustomizedColor(cvar.visual_grenade_trajectory_point_color, cvar.rainbow_grenade_trajectory_point);
 
 		for (flTimeAlive = 0; flTimeAlive < 3.00f; flTimeAlive += flStep)
 		{

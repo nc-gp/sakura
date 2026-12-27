@@ -165,7 +165,7 @@ int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0, sakuratab = 0,
 
 bool bShowMenu = false;
 bool keysmenu[256];
-bool changewindowfocus = true;
+bool changeWindowFocus = true;
 
 ImFont* Sakura::Menu::Fonts::defaultFont = nullptr;
 ImFont* Sakura::Menu::Fonts::icons = nullptr;

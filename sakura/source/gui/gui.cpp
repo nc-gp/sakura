@@ -9,7 +9,7 @@ LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARA
 
 LRESULT CALLBACK HOOK_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	if (bShowMenu || popoup)
+	if (bShowMenu || bPopupOpen)
 		ImGui_ImplWin32_WndProcHandler(hWnd, uMsg, wParam, lParam);
 
 	return CallWindowProc(hGameWndProc, hWnd, uMsg, wParam, lParam);
@@ -18,7 +18,7 @@ LRESULT CALLBACK HOOK_WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
 bool bOldOpenGL = true; 
 GLint iMajor, iMinor;
 bool bInitializeImGui = false;
-void InistalizeImgui(HDC hdc)
+void InitializeImGui(HDC hdc)
 {
 	if (!bInitializeImGui)
 	{
@@ -125,7 +125,7 @@ void MenuHandle()
                 ImGui::GetIO().MouseDrawCursor = true;
 
                 if (bShowMenu)
-                    changewindowfocus = true;
+                    changeWindowFocus = true;
             }
             else
                 ImGui::GetIO().MouseDrawCursor = false;
@@ -139,7 +139,7 @@ void MenuHandle()
             g_Client.IN_DeactivateMouse();
 
             if (bShowMenu)
-                changewindowfocus = true;
+                changeWindowFocus = true;
         }
         else
         {
@@ -182,7 +182,7 @@ void HookImGui(HDC hdc)
 {
 	ColorChange();
 	ClearSound();
-	InistalizeImgui(hdc);
+	InitializeImGui(hdc);
 
 	if (!bOldOpenGL)
 		ImGui_ImplOpenGL3_NewFrame();

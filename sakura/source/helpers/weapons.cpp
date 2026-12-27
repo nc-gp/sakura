@@ -1401,7 +1401,7 @@ bool IsCurWeaponRifle()
     return false;
 }
 
-bool IsCurWeaponShotGun()
+bool IsCurWeaponShotgun()
 {
     if (g_Local.weapon.m_iWeaponID == WEAPON_XM1014 || g_Local.weapon.m_iWeaponID == WEAPON_M3)
         return true;
@@ -1448,7 +1448,7 @@ int CurWeaponClassType() {
     if (IsCurWeaponRifle())
         return WEAPONCLASS_RIFLE;
 
-    if (IsCurWeaponShotGun())
+    if (IsCurWeaponShotgun())
         return WEAPONCLASS_SHOTGUN;
 
     if (IsCurWeaponMachineGun())

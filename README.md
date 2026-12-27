@@ -61,7 +61,7 @@
 2. Start Counter-Strike 1.6 and confirm OpenGL is selected in the video options.
 3. Run `sakura.exe` (accept the UAC prompt when asked) while the game is running.
 4. Inject with the loader window. A success popup appears and the in-game menu opens with `Insert` by default.
-5. Use **Misc -> Config -> Unload** in the menu to unload cleanly back to the game.
+5. Use the red **Unload** button in the menu footer to unload cleanly back to the game.
 
 ### Runtime folder layout
 
@@ -100,13 +100,13 @@ rage_fov=45
 
 - Older unversioned configs and renamed keys are migrated automatically.
 - Missing keys keep their registered defaults; unknown/removed keys and malformed values are logged in `sakura.log` under `[config]`.
-- Use **Misc -> Config** to create, select, reload, save or set the default config.
+- Use **Sakura -> Config** to create, select, reload, save or set the default config.
 - **Auto config save** saves the current config when the menu closes.
 
 ### Lua scripts
 
 1. Copy a script from `examples\lua\` into `scripts\` (for example `example.lua`).
-2. Open the menu and click **Misc -> Config -> Reload Lua**, or restart the game.
+2. Open the menu and click **Reload Lua** in the **Lua** tab, or restart the game.
 3. Scripts with a menu pane appear under the **Scripts** tab; their values persist in `scripts\settings\`.
 
 See [LUA_API.md](LUA_API.md) for the full API and [examples/lua/](examples/lua/) for sample scripts.

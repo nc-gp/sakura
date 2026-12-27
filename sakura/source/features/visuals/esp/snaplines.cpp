@@ -13,7 +13,7 @@ void Snaplines::Draw(cl_entity_s* ent)
 		if (!cvar.visual_visual_team && g_Player[ent->index].iTeam == g_Local.iTeam)
 			return;
 
-		ImRGBA snaplineColor = Sakura::Colors::GetCustomizedTeamColor(ent->index, cvar.visual_lines_color_tt, cvar.visual_lines_color_ct, cvar.rainbow_snaplines_tt, cvar.rainbow_snaplines_ct);
+		ImRGBA snaplineColor = Sakura::Color::GetCustomizedTeamColor(ent->index, cvar.visual_lines_color_tt, cvar.visual_lines_color_ct, cvar.rainbow_snaplines_tt, cvar.rainbow_snaplines_ct);
 
 		Vector localOffsets = cvar.visual_chase_cam ? (pmove->origin + pmove->view_ofs + Vector(0, 0, 10)) : pmove->origin;
 		Vector enemyOffsets = cvar.visual_chase_cam ? g_Player[ent->index].vEye : ent->origin;

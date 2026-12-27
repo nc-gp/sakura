@@ -63,13 +63,13 @@ void Sakura::Light::Studio(alight_s* plight)
 
 	if (isLocalPlayer && cvar.visual_lambert_local)
 	{
-		const ImRGBA localPlayerColor = Colors::GetCustomizedColor(cvar.visual_lambert_color_local, cvar.rainbow_lambert_local);
+		const ImRGBA localPlayerColor = Color::GetCustomizedColor(cvar.visual_lambert_color_local, cvar.rainbow_lambert_local);
 		Sakura::Light::Entity(plight, localPlayerColor);
 	}
 
 	if (isLocalFake && cvar.visual_fakelag_history_local_light)
 	{
-		const ImRGBA localFakePlayerColor = Sakura::Colors::GetCustomizedColor(cvar.visual_fakelag_history_local_light_color, cvar.rainbow_local_history);
+		const ImRGBA localFakePlayerColor = Sakura::Color::GetCustomizedColor(cvar.visual_fakelag_history_local_light_color, cvar.rainbow_local_history);
 		Sakura::Light::Entity(plight, localFakePlayerColor);
 	}
 
@@ -78,7 +78,7 @@ void Sakura::Light::Studio(alight_s* plight)
 		if (cvar.visual_idhook_only && IdHook::FirstKillPlayer[ent->index] == IDHOOK_PLAYER_OFF)
 			return;
 
-		const ImRGBA playerColor = Sakura::Colors::GetCustomizedTeamColor(ent->index, cvar.visual_lambert_color_tt, cvar.visual_lambert_color_ct,
+		const ImRGBA playerColor = Sakura::Color::GetCustomizedTeamColor(ent->index, cvar.visual_lambert_color_tt, cvar.visual_lambert_color_ct,
 			cvar.rainbow_player_light_tt, cvar.rainbow_player_light_ct);
 
 		Sakura::Light::Entity(plight, playerColor);
@@ -86,20 +86,20 @@ void Sakura::Light::Studio(alight_s* plight)
 
 	if (isPlayerFake && cvar.misc_backtrack_light)
 	{
-		const ImRGBA playerFakeColor = Sakura::Colors::GetCustomizedColor(cvar.misc_backtrack_light_color, cvar.rainbow_backtrack_light);
+		const ImRGBA playerFakeColor = Sakura::Color::GetCustomizedColor(cvar.misc_backtrack_light_color, cvar.rainbow_backtrack_light);
 		Sakura::Light::Entity(plight, playerFakeColor);
 	}
 
 	if (isWorld && cvar.visual_lambert_world)
 	{
-		const ImRGBA worldColor = Sakura::Colors::GetCustomizedColor(cvar.visual_lambert_world_color, cvar.rainbow_world_light);
+		const ImRGBA worldColor = Sakura::Color::GetCustomizedColor(cvar.visual_lambert_world_color, cvar.rainbow_world_light);
 		Sakura::Light::Entity(plight, worldColor);
 	}
 
 
 	if (isViewModel && cvar.visual_lambert_viewmodel)
 	{
-		const ImRGBA viewModelColor = Sakura::Colors::GetCustomizedColor(cvar.visual_lambert_viewmodel_color, cvar.rainbow_viewmodel_light);
+		const ImRGBA viewModelColor = Sakura::Color::GetCustomizedColor(cvar.visual_lambert_viewmodel_color, cvar.rainbow_viewmodel_light);
 		Sakura::Light::Entity(plight, viewModelColor);
 	}
 
@@ -170,7 +170,7 @@ void Sakura::DynamicLight::Draw()
 		if (g_Player[playerIndex].iTeam == g_Local.iTeam && !cvar.visual_visual_team)
 			continue;
 
-		const ImRGBA dynamicLightColor = Sakura::Colors::GetCustomizedTeamColor(playerIndex, cvar.visual_player_dynamiclight_color_tt, cvar.visual_player_dynamiclight_color_ct);
+		const ImRGBA dynamicLightColor = Sakura::Color::GetCustomizedTeamColor(playerIndex, cvar.visual_player_dynamiclight_color_tt, cvar.visual_player_dynamiclight_color_ct);
 
 		Sakura::DynamicLight::Light(ent, dynamicLightColor);
 	}

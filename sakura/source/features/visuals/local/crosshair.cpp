@@ -366,7 +366,7 @@ void DrawCrossHair()
 			iBarSize = static_cast<int>((float)(ScreenWidth * iBarSize) / m_iCrosshairScaleBase);
 		}
 
-		ImRGBA crosshairColor = Sakura::Colors::GetCustomizedColor(cvar.visual_crosshair_color);
+		ImRGBA crosshairColor = Sakura::Color::GetCustomizedColor(cvar.visual_crosshair_color);
 
 		MakeAngle(angle);
 		for (size_t i = 0; i < 4; ++i)

@@ -179,7 +179,7 @@ bool IsCurWeaponC4(void);
 bool IsCurWeaponSniper(void);
 bool IsCurWeaponPistol(void);
 bool IsCurWeaponRifle(void);
-bool IsCurWeaponShotGun(void);
+bool IsCurWeaponShotgun(void);
 bool IsCurWeaponMachineGun(void);
 bool IsCurWeaponSubMachineGun(void);
 bool IsFreezePeriod(void);

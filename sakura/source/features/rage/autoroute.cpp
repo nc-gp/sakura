@@ -845,8 +845,8 @@ void DrawRouteLine()
 	if (cvar.route_activate && cvar.route_draw && Sakura::Player::Local::IsAlive())
 	{
 
-		ImColor routeLineColor = Sakura::Colors::Rainbow();
-		ImColor routePointColor = Sakura::Colors::Rainbow();
+		ImColor routeLineColor = Sakura::Color::Rainbow();
+		ImColor routePointColor = Sakura::Color::Rainbow();
 
 		if (!cvar.rainbow_route_line)
 			routeLineColor = ImColor(cvar.route_line_color[0], cvar.route_line_color[1], cvar.route_line_color[2], cvar.route_line_color[3]);
@@ -886,7 +886,7 @@ void DrawRouteLine()
 							{
 								float label_size = IM_ROUND(ImGui::CalcTextSize(str, NULL, true).x / 2);
 								ImGui::GetCurrentWindow()->DrawList->AddRect({ IM_ROUND(vecScreenMin[0]) - label_size - 2, IM_ROUND(vecScreenMin[1]) - 24 }, { IM_ROUND(vecScreenMin[0]) + label_size + 3, IM_ROUND(vecScreenMin[1]) - 10 }, routePointColor);
-								ImGui::GetCurrentWindow()->DrawList->AddText({ IM_ROUND(vecScreenMin[0]) - label_size, IM_ROUND(vecScreenMin[1]) - 25 }, Sakura::Colors::White(), str);
+								ImGui::GetCurrentWindow()->DrawList->AddText({ IM_ROUND(vecScreenMin[0]) - label_size, IM_ROUND(vecScreenMin[1]) - 25 }, Sakura::Color::White(), str);
 								ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(vecScreenMin[0]) - 1, IM_ROUND(vecScreenMin[1]) - 1 }, { IM_ROUND(vecScreenMin[0]) + 2, IM_ROUND(vecScreenMin[1]) + 2 }, routePointColor);
 							}
 						}

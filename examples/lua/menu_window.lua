@@ -2,7 +2,7 @@
     Floating ImGui window example.
 
     Copy to: <sakura dir>\scripts\menu_window.lua
-    Open the in-game menu, go to Misc -> Config -> Reload Lua, then look for
+    Open the in-game menu, press Reload Lua in the Lua tab, then look for
     the "Sakura Lua Window" window.
 ]]
 

@@ -178,7 +178,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 			glEnable(GL_LINE_SMOOTH);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-			ImRGBA viewModelHitboxColor = Sakura::Colors::GetCustomizedColor(cvar.skeleton_view_model_hitbox_color, cvar.rainbow_viewmodel_hitbox);
+			ImRGBA viewModelHitboxColor = Sakura::Color::GetCustomizedColor(cvar.skeleton_view_model_hitbox_color, cvar.rainbow_viewmodel_hitbox);
 
 			for (int i = 0; i < pStudioHeader->numhitboxes; ++i)
 			{
@@ -507,7 +507,7 @@ void Sakura::Esp::Player::DrawSkeleton()
 		if (!Sakura::Player::IsAlive(Bones.index))
 			continue;
 
-		ImRGBA skeletonColor = Sakura::Colors::GetCustomizedTeamColor(Bones.index, cvar.skeleton_player_bone_color_tt, cvar.skeleton_player_bone_color_ct,
+		ImRGBA skeletonColor = Sakura::Color::GetCustomizedTeamColor(Bones.index, cvar.skeleton_player_bone_color_tt, cvar.skeleton_player_bone_color_ct,
 			cvar.rainbow_skeleton_tt, cvar.rainbow_skeleton_ct);
 
 		float CalcAnglesMin[2], CalcAnglesMax[2];
@@ -526,7 +526,7 @@ void Sakura::Esp::Player::DrawSkeleton()
 		if (!Sakura::Player::IsAlive(Hitbox.index))
 			continue;
 
-		ImRGBA hitboxColor = Sakura::Colors::GetCustomizedTeamColor(Hitbox.index, cvar.skeleton_player_hitbox_color_tt, cvar.skeleton_player_hitbox_color_ct);
+		ImRGBA hitboxColor = Sakura::Color::GetCustomizedTeamColor(Hitbox.index, cvar.skeleton_player_hitbox_color_tt, cvar.skeleton_player_hitbox_color_ct);
 
 		for (size_t x = 0; x < 12; ++x)
 		{
@@ -543,7 +543,7 @@ void Sakura::Esp::Player::DrawSkeleton()
 		{
 			char str[256];
 			sprintf(str, "%d", HitboxNum.Hitbox);
-			ImGui::GetCurrentWindow()->DrawList->AddText({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, Sakura::Colors::White(), str);
+			ImGui::GetCurrentWindow()->DrawList->AddText({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, Sakura::Color::White(), str);
 		}
 	}
 }
@@ -551,8 +551,8 @@ void Sakura::Esp::Player::DrawSkeleton()
 void Sakura::Esp::World::DrawSkeleton()
 {
 	const Sakura::FrameContext& frame = Sakura::Frame();
-	const ImRGBA worldBoneColor = Sakura::Colors::GetCustomizedColor(cvar.skeleton_world_bone_color, cvar.rainbow_world_bone);
-	const ImRGBA worldHitboxColor = Sakura::Colors::GetCustomizedColor(cvar.skeleton_world_hitbox_color, cvar.rainbow_world_hitbox);
+	const ImRGBA worldBoneColor = Sakura::Color::GetCustomizedColor(cvar.skeleton_world_bone_color, cvar.rainbow_world_bone);
+	const ImRGBA worldHitboxColor = Sakura::Color::GetCustomizedColor(cvar.skeleton_world_hitbox_color, cvar.rainbow_world_hitbox);
 
 	for (const worldbone_t& Bone : frame.WorldBone)
 	{

@@ -152,6 +152,6 @@ typedef struct StudioModelRenderer_s
 //extern float chams_backtrack_b;
 //extern float chams_backtrack;
 
-void HookStudiModelRendererFunctions();
+void HookStudioModelRendererFunctions();
 
 #endif

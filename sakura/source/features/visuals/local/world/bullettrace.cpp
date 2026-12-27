@@ -206,7 +206,7 @@ namespace
 		}
 		else
 		{
-			const ImRGBA color = Sakura::Colors::GetTeamColor(idx);
+			const ImRGBA color = Sakura::Color::GetTeamColor(idx);
 			g_Engine.pEfxAPI->R_BeamPoints(start, end, beamIndex, 0.001f, 0.9f, 0, 32, 2, 0, 0, color.r, color.g, color.b);
 		}
 	}
@@ -384,7 +384,7 @@ void BulletTrace::Enemy(struct cl_entity_s* ent)
 
 			if (seq == SEQUENCE_SHOOT)
 			{
-				ImRGBA playerBeamColor = Sakura::Colors::GetTeamColor(ent->index);
+				ImRGBA playerBeamColor = Sakura::Color::GetTeamColor(ent->index);
 
 				g_Engine.pEfxAPI->R_BeamPoints(vecStart, tr.endpos, beamindex, 0.001f, 0.9f, 0, 32, 2, 0, 0, playerBeamColor.r, playerBeamColor.g, playerBeamColor.b);
 			}

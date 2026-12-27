@@ -26,7 +26,7 @@ namespace Sakura
 
 char* KeyEventChar(int Key);
 
-extern bool changewindowfocus;
+extern bool changeWindowFocus;
 extern bool keysmenu[256];
 extern bool bShowMenu;
 void DrawMenuWindow();

@@ -155,14 +155,14 @@ void Sakura::Chams::Studio()
 	{
 		if (cvar.visual_player_glow)
 		{
-			const ImRGBA playerGlowColor = Sakura::Colors::GetCustomizedTeamColor(ent->index, cvar.visual_player_glow_color_tt, cvar.visual_player_glow_color_ct, cvar.rainbow_glow_player_tt, cvar.rainbow_glow_player_ct);
+			const ImRGBA playerGlowColor = Sakura::Color::GetCustomizedTeamColor(ent->index, cvar.visual_player_glow_color_tt, cvar.visual_player_glow_color_ct, cvar.rainbow_glow_player_tt, cvar.rainbow_glow_player_ct);
 			Sakura::Chams::GlowEntity(ent, cvar.chams_player, cvar.visual_player_glow_thickness, playerGlowColor);
 		}
 
 		if (cvar.chams_player)
 		{
-			const ImRGBA playerChamsColor = Sakura::Colors::GetCustomizedTeamColor(ent->index, cvar.chams_player_color_tt, cvar.chams_player_color_ct, cvar.rainbow_chams_player_tt, cvar.rainbow_chams_player_ct);
-			const ImRGBA playerChamsWallColor = Sakura::Colors::GetCustomizedTeamColor(ent->index, cvar.chams_player_wall_color_tt, cvar.chams_player_wall_color_ct);
+			const ImRGBA playerChamsColor = Sakura::Color::GetCustomizedTeamColor(ent->index, cvar.chams_player_color_tt, cvar.chams_player_color_ct, cvar.rainbow_chams_player_tt, cvar.rainbow_chams_player_ct);
+			const ImRGBA playerChamsWallColor = Sakura::Color::GetCustomizedTeamColor(ent->index, cvar.chams_player_wall_color_tt, cvar.chams_player_wall_color_ct);
 			Sakura::Chams::TextureEntity(ent, cvar.chams_player, cvar.chams_player_wall, playerChamsColor, playerChamsWallColor, Sakura::Chams::player, Sakura::Chams::playerColor, cvar.chams_player_wireframe, cvar.chams_player_wireframe_mode, cvar.chams_player_wireframe_point_size, cvar.chams_player_wireframe_line_width);
 		
 			// dont render model if using wireframe
@@ -173,7 +173,7 @@ void Sakura::Chams::Studio()
 
 	if (isPlayerFake && cvar.misc_backtrack_chams)
 	{
-		const ImRGBA playerBacktrackChamsColor = Sakura::Colors::GetCustomizedColor(cvar.misc_backtrack_chams_color, cvar.rainbow_backtrack_chams);
+		const ImRGBA playerBacktrackChamsColor = Sakura::Color::GetCustomizedColor(cvar.misc_backtrack_chams_color, cvar.rainbow_backtrack_chams);
 		Sakura::Chams::TextureEntity(ent, cvar.misc_backtrack_chams, Sakura::Chams::CHAMS_NONE, playerBacktrackChamsColor, ImRGBA(), Sakura::Chams::playerFake, Sakura::Chams::playerFakeColor, cvar.misc_backtrack_wireframe, cvar.misc_backtrack_wireframe_mode, cvar.misc_backtrack_wireframe_point_size, cvar.misc_backtrack_wireframe_line_width);
 	
 		// dont render model if using wireframe
@@ -185,13 +185,13 @@ void Sakura::Chams::Studio()
 	{
 		if (cvar.visual_local_glow)
 		{
-			const ImRGBA localPlayerGlowColor = Sakura::Colors::GetCustomizedColor(cvar.visual_local_glow_color, cvar.rainbow_local_glow);
+			const ImRGBA localPlayerGlowColor = Sakura::Color::GetCustomizedColor(cvar.visual_local_glow_color, cvar.rainbow_local_glow);
 			Sakura::Chams::GlowEntity(ent, cvar.chams_local, cvar.visual_local_glow_thickness, localPlayerGlowColor);
 		}
 
 		if (cvar.chams_local)
 		{
-			const ImRGBA localPlayerChamsColor = Sakura::Colors::GetCustomizedColor(cvar.chams_local_color, cvar.rainbow_chams_local);
+			const ImRGBA localPlayerChamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_local_color, cvar.rainbow_chams_local);
 			Sakura::Chams::TextureEntity(ent, cvar.chams_local, Sakura::Chams::CHAMS_NONE, localPlayerChamsColor, ImRGBA(), Sakura::Chams::localPlayer, Sakura::Chams::localPlayerColor, cvar.chams_local_wireframe, cvar.chams_local_wireframe_mode, cvar.chams_local_wireframe_point_size, cvar.chams_local_wireframe_line_width);
 		
 			// dont render model if using wireframe
@@ -202,7 +202,7 @@ void Sakura::Chams::Studio()
 
 	if (isLocalFake && cvar.visual_fakelag_history_local_chams)
 	{
-		const ImRGBA localPlayerChamsFakeColor = Sakura::Colors::GetCustomizedColor(cvar.visual_fakelag_history_local_chams_color, cvar.rainbow_chams_local_fake);
+		const ImRGBA localPlayerChamsFakeColor = Sakura::Color::GetCustomizedColor(cvar.visual_fakelag_history_local_chams_color, cvar.rainbow_chams_local_fake);
 		Sakura::Chams::TextureEntity(ent, cvar.visual_fakelag_history_local_chams, Sakura::Chams::CHAMS_NONE, localPlayerChamsFakeColor, ImRGBA(), Sakura::Chams::localFakePlayer, Sakura::Chams::localFakePlayerColor, cvar.visual_fakelag_history_local_wireframe, cvar.visual_fakelag_history_local_wireframe_mode, cvar.visual_fakelag_history_local_wireframe_point_size, cvar.visual_fakelag_history_local_wireframe_line_width);
 	
 		// dont render model if using wireframe
@@ -212,8 +212,8 @@ void Sakura::Chams::Studio()
 
 	if (isWorld && cvar.chams_world)
 	{
-		const ImRGBA worldChamsColor = Sakura::Colors::GetCustomizedColor(cvar.chams_world_color, cvar.rainbow_chams_world);
-		const ImRGBA worldChamsWallColor = Sakura::Colors::GetCustomizedColor(cvar.chams_world_wall_color);
+		const ImRGBA worldChamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_color, cvar.rainbow_chams_world);
+		const ImRGBA worldChamsWallColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_wall_color);
 		Sakura::Chams::TextureEntity(ent, cvar.chams_world, cvar.chams_world_wall, worldChamsColor, worldChamsWallColor, Sakura::Chams::world, Sakura::Chams::worldColor, cvar.chams_world_wireframe, cvar.chams_world_wireframe_mode, cvar.chams_world_wireframe_point_size, cvar.chams_world_wireframe_line_width);
 	
 		// dont render model if using wireframe
@@ -225,13 +225,13 @@ void Sakura::Chams::Studio()
 	{
 		if (cvar.visual_viewmodel_glow)
 		{
-			const ImRGBA ViewModelGlowColor = Sakura::Colors::GetCustomizedColor(cvar.visual_viewmodel_glow_color, cvar.rainbow_viewmodel_glow);
+			const ImRGBA ViewModelGlowColor = Sakura::Color::GetCustomizedColor(cvar.visual_viewmodel_glow_color, cvar.rainbow_viewmodel_glow);
 			GlowEntity(ent, cvar.chams_view_model, cvar.visual_viewmodel_glow_thickness, ViewModelGlowColor);
 		}
 
 		if (cvar.chams_view_model)
 		{
-			const ImRGBA ViewModelChamsColor = Sakura::Colors::GetCustomizedColor(cvar.visual_skins_viewmodel_color, cvar.rainbow_viewmodel);
+			const ImRGBA ViewModelChamsColor = Sakura::Color::GetCustomizedColor(cvar.visual_skins_viewmodel_color, cvar.rainbow_viewmodel);
 			Sakura::Chams::TextureEntity(ent, cvar.chams_view_model, Sakura::Chams::CHAMS_NONE, ViewModelChamsColor, ImRGBA(), Sakura::Chams::viewmodel, Sakura::Chams::viewmodelColor, cvar.chams_view_model_wireframe, cvar.chams_view_model_wireframe_mode, cvar.chams_view_model_wireframe_point_size, cvar.chams_view_model_wireframe_line_width);
 
 			// dont render model if using wireframe

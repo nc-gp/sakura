@@ -4,14 +4,14 @@ float color_red		= 1.f;
 float color_green	= 0.f;
 float color_blue	= 1.f;
 
-ImColor Sakura::Colors::Red()		{ return ImColor(1.f, 0.f, 0.f, 1.f); }
-ImColor Sakura::Colors::Blue()		{ return ImColor(0.f, 0.f, 1.f, 1.f); }
-ImColor Sakura::Colors::White()		{ return ImColor(1.f, 1.f, 1.f, 1.f); }
-ImColor Sakura::Colors::Green()		{ return ImColor(0.f, 1.f, 0.f, 1.f); }
-ImColor Sakura::Colors::Black()		{ return ImColor(0.f, 0.f, 0.f, 1.f); }
-ImColor Sakura::Colors::Rainbow()	{ return ImColor(color_red, color_green, color_blue, 1.f); }
+ImColor Sakura::Color::Red()		{ return ImColor(1.f, 0.f, 0.f, 1.f); }
+ImColor Sakura::Color::Blue()		{ return ImColor(0.f, 0.f, 1.f, 1.f); }
+ImColor Sakura::Color::White()		{ return ImColor(1.f, 1.f, 1.f, 1.f); }
+ImColor Sakura::Color::Green()		{ return ImColor(0.f, 1.f, 0.f, 1.f); }
+ImColor Sakura::Color::Black()		{ return ImColor(0.f, 0.f, 0.f, 1.f); }
+ImColor Sakura::Color::Rainbow()	{ return ImColor(color_red, color_green, color_blue, 1.f); }
 
-ImRGBA Sakura::Colors::GetTeamColor(int playerIndex) {
+ImRGBA Sakura::Color::GetTeamColor(int playerIndex) {
 	if (g_Player[playerIndex].iTeam == TEAM_TT)
 		return ImRGBA(1.f, 0.f, 0.f, 1.f);
 
@@ -21,7 +21,7 @@ ImRGBA Sakura::Colors::GetTeamColor(int playerIndex) {
 	return ImRGBA(1.f, 1.f, 1.f, 1.f);
 }
 
-ImRGBA Sakura::Colors::GetCustomizedTeamColor(int playerIndex, float colorCvarTT[4], float colorCvarCT[4], bool checkRainbowTT, bool checkRainbowCT)
+ImRGBA Sakura::Color::GetCustomizedTeamColor(int playerIndex, float colorCvarTT[4], float colorCvarCT[4], bool checkRainbowTT, bool checkRainbowCT)
 {
 	if (g_Player[playerIndex].iTeam == TEAM_TT)
 	{
@@ -42,7 +42,7 @@ ImRGBA Sakura::Colors::GetCustomizedTeamColor(int playerIndex, float colorCvarTT
 	return ImRGBA(1.f, 1.f, 1.f, 1.f);
 }
 
-ImRGBA Sakura::Colors::GetCustomizedColor(float color[4], bool rainbowColor)
+ImRGBA Sakura::Color::GetCustomizedColor(float color[4], bool rainbowColor)
 {
 	if (rainbowColor)
 		return ImRGBA(color_red, color_green, color_blue, color[3]);

@@ -303,7 +303,7 @@ void DrawOverviewEntities()
 
 		float radius = cvar.radar_point_size;
 
-		ImRGBA circleColor = Sakura::Colors::GetTeamColor(g_Player[ent->index].iTeam);
+		ImRGBA circleColor = Sakura::Color::GetTeamColor(g_Player[ent->index].iTeam);
 
 		ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, ImColor(circleColor.r, circleColor.g, circleColor.b, circleColor.a));
 	}
@@ -371,7 +371,7 @@ void DrawOverviewEntitiesSoundIndex()
 
 		float radius = cvar.radar_point_size;
 
-		ImRGBA circleColor = Sakura::Colors::GetTeamColor(g_Player[ent->index].iTeam);
+		ImRGBA circleColor = Sakura::Color::GetTeamColor(g_Player[ent->index].iTeam);
 
 		ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, ImColor(circleColor.r, circleColor.g, circleColor.b, circleColor.a));
 	}
@@ -418,7 +418,7 @@ void DrawOverviewEntitiesSoundNoIndex()
 
 		float radius = cvar.radar_point_size;
 
-		ImColor circleColor = Sakura::Colors::Green();
+		ImColor circleColor = Sakura::Color::Green();
 
 		ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, circleColor);
 	}

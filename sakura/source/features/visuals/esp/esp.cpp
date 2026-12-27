@@ -344,7 +344,7 @@ void Sakura::Esp::Player::Draw()
 		if (!Sakura::Player::IsAlive(Esp.index))
 			continue;
 
-		ImRGBA boxColor = Sakura::Colors::GetCustomizedTeamColor(Esp.index, cvar.visual_box_color_tt, cvar.visual_box_color_ct,
+		ImRGBA boxColor = Sakura::Color::GetCustomizedTeamColor(Esp.index, cvar.visual_box_color_tt, cvar.visual_box_color_ct,
 			cvar.rainbow_box_tt, cvar.rainbow_box_ct);
 
 		float x, y, w, h, xo, yo;
@@ -366,7 +366,7 @@ void Sakura::Esp::World::DrawBox(const float x, const float y, const float w, co
 {
 	if (!cvar.visual_box_world) return;
 
-	ImRGBA color = Sakura::Colors::GetCustomizedColor(cvar.visual_box_world_color, cvar.rainbow_world_box);
+	ImRGBA color = Sakura::Color::GetCustomizedColor(cvar.visual_box_world_color, cvar.rainbow_world_box);
 
 	if (cvar.visual_box_world_fill > 0) ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ x, y }, { x + w, y + h }, ImColor(color.r, color.g, color.b, cvar.visual_box_world_fill / 100.f));
 
@@ -469,11 +469,11 @@ void Sakura::Esp::World::Draw()
 		float x, y, w, h, xo, yo;
 		if (bCalcScreenWorld(Esp, x, y, w, h, xo, yo))
 		{
-			ImU32 teamColor = g_Player[Esp.index].iTeam == 1 ? Sakura::Colors::Red() : Sakura::Colors::Blue();
+			ImU32 teamColor = g_Player[Esp.index].iTeam == 1 ? Sakura::Color::Red() : Sakura::Color::Blue();
 
 			DrawBox(x, y, w, h);
 			DrawName(Esp.index, x + (w / 2), y + h, teamColor);
-			DrawModel(Esp.name, x + (w / 2), y, Sakura::Colors::White());
+			DrawModel(Esp.name, x + (w / 2), y, Sakura::Color::White());
 		}
 	}
 }

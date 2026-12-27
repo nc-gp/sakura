@@ -90,9 +90,9 @@ Copy a script from `examples\lua\` into `scripts\` to try a Lua example. Config 
 2. Start `sakura\sakura\sakura.exe` (accept the UAC prompt) while the game is running.
 3. Click **Inject** (or enable auto-inject). The "Sakura loaded!" popup should appear; the menu opens with `gui_key` (default `Insert`).
 4. Check `sakura.log` next to the DLL for the startup line, selected offset layout lines, and any `[offset]` diagnostics or `[env]` summary.
-5. Create/save/reload a config in **Misc -> Config** and confirm the log has a `[config] loaded '...' (version 1): ...` summary; older configs should log a migration from version 0.
+5. Create/save/reload a config in **Sakura -> Config** and confirm the log has a `[config] loaded '...' (version 1): ...` summary; older configs should log a migration from version 0.
 6. Copy `examples\lua\example.lua` to `scripts\`, reload Lua, toggle settings in **Scripts**, and confirm values persist in `scripts\settings\example.lua.ini` after a restart.
-7. Use the menu's Unload button (**Misc -> Config -> Unload**) to verify a clean unload back to vanilla CS.
+7. Use the red **Unload** button in the menu footer to verify a clean unload back to vanilla CS.
 
 Optional assets (for example skin textures under `assets\skins\...`) are not shipped in this repository; missing files are logged and the affected feature falls back to default textures.
 

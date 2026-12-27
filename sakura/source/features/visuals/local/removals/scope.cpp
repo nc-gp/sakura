@@ -13,6 +13,6 @@ void Sakura::Scope::Draw()
 
 	ImVec2 wSize = { ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y };
 
-	ImGui::GetCurrentWindow()->DrawList->AddLine({ wSize.x / 2, 0 }, { wSize.x / 2, wSize.y }, Sakura::Colors::Black());
-	ImGui::GetCurrentWindow()->DrawList->AddLine({ 0, wSize.y / 2 }, { wSize.x, wSize.y / 2 }, Sakura::Colors::Black());
+	ImGui::GetCurrentWindow()->DrawList->AddLine({ wSize.x / 2, 0 }, { wSize.x / 2, wSize.y }, Sakura::Color::Black());
+	ImGui::GetCurrentWindow()->DrawList->AddLine({ 0, wSize.y / 2 }, { wSize.x, wSize.y / 2 }, Sakura::Color::Black());
 }

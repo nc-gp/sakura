@@ -609,7 +609,7 @@ void __declspec(naked) StudioProcessGait_Gate(void)
 	}
 }
 
-void HookStudiModelRendererFunctions()
+void HookStudioModelRendererFunctions()
 {
 	c_Offset.EnablePageWrite((DWORD)g_pStudioModelRenderer, sizeof(StudioModelRenderer_t));
 	g_pStudioModelRenderer->StudioRenderModel = StudioRenderModel_Gate;

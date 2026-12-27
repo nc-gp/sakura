@@ -160,7 +160,7 @@ The selected default config index is stored in `assets/config.sakura`. `default.
 - Top-level chunk runs at load with the script's settings already loaded from `scripts/settings/<script filename>.ini`.
 - Callbacks registered through `Hooks.Register(type, fn)` are dispatched from `Sakura::Lua::Dispatch()`; while a callback runs, `currentScriptIndex` points at that script so `Settings.*` read/write the correct per-script map.
 - `Settings.Save*` immediately rewrites that script's settings file; `Settings.Load*` returns the supplied default for missing keys.
-- A Lua exception in a callback is logged and clears that script's registered callbacks (the script remains loaded). Scripts can be reloaded from **Misc -> Config -> Reload Lua**.
+- A Lua exception in a callback is logged and clears that script's registered callbacks (the script remains loaded). Scripts can be reloaded from the **Reload Lua** button in the **Lua** tab.
 
 ## Threading model
 

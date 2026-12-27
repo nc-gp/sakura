@@ -14,7 +14,7 @@ extern float color_blue;
 
 namespace Sakura
 {
-	namespace Colors
+	namespace Color
 	{
 		ImColor Red();
 		ImColor Blue();
