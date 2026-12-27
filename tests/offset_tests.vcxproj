@@ -13,10 +13,12 @@
   <ItemGroup>
     <ClCompile Include="offset_tests.cpp" />
     <ClCompile Include="..\sakura\source\offsets\pattern_scan.cpp" />
+    <ClCompile Include="..\sakura\source\config\config_ini.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\sakura\source\offsets\pattern_scan.h" />
     <ClInclude Include="..\sakura\source\vectors\vector.h" />
+    <ClInclude Include="..\sakura\source\config\config_ini.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -66,7 +68,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\sakura\source\offsets;$(ProjectDir)..\sakura\source\vectors;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\sakura\source\offsets;$(ProjectDir)..\sakura\source\vectors;$(ProjectDir)..\sakura\source\config;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -79,7 +81,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\sakura\source\offsets;$(ProjectDir)..\sakura\source\vectors;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\sakura\source\offsets;$(ProjectDir)..\sakura\source\vectors;$(ProjectDir)..\sakura\source\config;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>

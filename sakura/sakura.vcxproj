@@ -541,6 +541,10 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
+    <ClCompile Include="source\config\config_ini.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\config\cvar.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\client.h</PrecompiledHeaderFile>
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
@@ -1098,6 +1102,7 @@
     <ClInclude Include="libs\opengl\glcorearb.h" />
     <ClInclude Include="libs\opengl\glu.h" />
     <ClInclude Include="source\client.h" />
+    <ClInclude Include="source\config\config_ini.h" />
     <ClInclude Include="source\config\cvar.hpp" />
     <ClInclude Include="source\features\aimbot.h" />
     <ClInclude Include="source\features\hns\bhop.h" />

@@ -94,7 +94,7 @@ Trace of one frame (useful mental model):
 - [x] **Static analysis baseline (S).** Done: enabled MSVC `/W4` for `sakura.vcxproj` and `loader.vcxproj`, ran `/analyze`, recorded baseline counts and issues in `STATIC_ANALYSIS.md`, and fixed the first batch (autoroute bounds, null checks, uninitialized pointer, snapshot handle double-close, loader proc validation, etc.).
 - [x] **Clean up remaining static-analysis /W4 warnings (M).** Done: initialized remaining `C26495` members, fixed `/W4` C4100/C4389/shadowing/C4239/C4189/C5321/C4005/C4715 findings, isolated vendored sources/headers so both `/W4` and `/analyze` report zero first-party findings, and reduced `client.h` blanket suppressions to the tracked legacy `C4244` exception (356 implicit conversions remain in `STATIC_ANALYSIS.md` as follow-up debt).
 - [ ] **Lightweight CI (M).** A GitHub Actions Windows runner can build `sakura.dll` (x86 Release; Win SDK has everything except legacy DXSDK). Loader will build after the DXSDK fix. Runtime tests need the game and stay manual.
-- [ ] **Tests for pure logic (M).** Progress: Vector/Vector2D math tests exist in `tests/offset_tests.cpp`. Remaining: QAngle/angle helpers, config INI round-trip, SteamID/CRC helpers, Lua wrapper helpers.
+- [ ] **Tests for pure logic (M).** Progress: Vector/Vector2D math tests and config INI round-trip/migration tests exist in `tests/offset_tests.cpp` (91 checks total; config helpers extracted to `config_ini.h/.cpp`). Remaining: QAngle/angle helpers, SteamID/CRC helpers, Lua wrapper helpers.
 - [x] **Define thread model (S).** Done: documented in `ARCHITECTURE.md` (game thread runs hooks/features/ImGui; `Load()` worker performs init and waits on `Sakura::Unloading`; no asynchronous config/Lua/logging work).
 
 ---

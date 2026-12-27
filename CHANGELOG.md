@@ -12,7 +12,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Versioned INI configs (`[SAKURA] Version=1`), renamed-key migration, ignored-key logging and malformed-value protection.
 - Per-script Lua settings persistence (`scripts/settings/<script>.ini`), including example ESP enable/names/distance and bunnyhop.
 - `.gitattributes`, `.editorconfig` and this changelog.
-- Standalone x86 unit tests for scan helpers, Vector math and all configured offset patterns/masks.
+- Standalone x86 unit tests for scan helpers, Vector math, config INI parsing/migration/round-trip helpers, and all configured offset patterns/masks (91 checks).
 - Static-analysis baseline in `STATIC_ANALYSIS.md` (MSVC `/W4` + `/analyze`) and loader/source safety fixes from the first pass.
 - Static player-hull ESP box option (`Static box`, `visual_box_static`) and triggerbot improvements on `feature/triggerbot-improvements`.
 
@@ -21,6 +21,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
 - Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.
 - Rewrote `README.md` as a player/developer guide with a documentation index; updated `BUILDING.md` with runtime layout and smoke-test steps.
+- Extracted pure config INI parsing/migration helpers into `config_ini.h/.cpp` so `cvar.cpp` and the x86 tests share the same validation, rename/removed-key and legacy color migration logic.
 - Removed all `XorStr` string obfuscation: 2,757 encoded literal expressions across 20 source files were decoded byte-for-byte into plain string literals, and `sakura/libs/xor/xorstr.h` plus its include project/filter entries were deleted. Config paths, cvar/menu strings and Lua/offset messages are now grep-visible with identical runtime values.
 
 ### Fixed

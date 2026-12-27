@@ -13,6 +13,7 @@
 
 #include "pattern_scan.h"
 #include "vector.h"
+#include "config_ini.h"
 
 namespace
 {
@@ -435,6 +436,123 @@ namespace
 	}
 }
 
+
+	void TestConfigIniParsingAndMigration()
+	{
+		using namespace Sakura::Config::Ini;
+
+		Check(TrimAscii(" \t\r\n value \t\r\n ") == "value", "TrimAscii trims surrounding whitespace");
+		Check(TrimAscii("   \t\r\n") == "", "TrimAscii trims whitespace-only text");
+		Check(ToLowerAscii("Rage_FOV[1]") == "rage_fov[1]", "ToLowerAscii lowercases ASCII keys");
+
+		float value = 0.0f;
+		Check(ParseFloatValue(" 12.5 ", value) && std::fabs(value - 12.5f) < 0.0001f, "ParseFloatValue parses decimal with whitespace");
+		Check(ParseFloatValue("-3.25", value) && std::fabs(value + 3.25f) < 0.0001f, "ParseFloatValue parses negative decimal");
+		Check(ParseFloatValue("1e3", value) && std::fabs(value - 1000.0f) < 0.0001f, "ParseFloatValue parses scientific notation");
+		Check(!ParseFloatValue("", value), "ParseFloatValue rejects empty text");
+		Check(!ParseFloatValue("abc", value), "ParseFloatValue rejects non-numeric text");
+		Check(!ParseFloatValue("12abc", value), "ParseFloatValue rejects trailing junk");
+		Check(!ParseFloatValue("nan", value), "ParseFloatValue rejects NaN");
+		Check(!ParseFloatValue("inf", value), "ParseFloatValue rejects Infinity");
+
+		Check(IsRemovedCvar("kz_bgs"), "IsRemovedCvar recognizes removed legacy key");
+		Check(IsRemovedCvar("legit[3].flash_check"), "IsRemovedCvar recognizes removed per-weapon flashcheck key");
+		Check(IsRemovedCvar("legit[3].flash_check_percentage"), "IsRemovedCvar recognizes removed per-weapon flashcheck percentage key");
+		Check(!IsRemovedCvar("legit[3].active"), "IsRemovedCvar keeps current per-weapon key");
+		Check(!IsRemovedCvar("visual_bullet_trace"), "IsRemovedCvar keeps current visual key");
+
+		float combo[4] = { 0.4705f, 0.4705f, 0.4705f, 0.5f };
+		float slider[4] = { 0.0745f, 0.0862f, 0.1019f, 0.5f };
+		MigrateLegacyMenuColors(0, combo, slider);
+		CheckNear(combo[0], 0.125f, 0.0001f, "legacy combo color red migrated");
+		CheckNear(combo[1], 0.098f, 0.0001f, "legacy combo color green migrated");
+		CheckNear(combo[2], 0.149f, 0.0001f, "legacy combo color blue migrated");
+		CheckNear(combo[3], 1.0f, 0.0001f, "legacy combo color alpha migrated");
+		CheckNear(slider[0], 0.290f, 0.0001f, "legacy slider color red migrated");
+		CheckNear(slider[1], 0.239f, 0.0001f, "legacy slider color green migrated");
+		CheckNear(slider[2], 0.322f, 0.0001f, "legacy slider color blue migrated");
+		CheckNear(slider[3], 1.0f, 0.0001f, "legacy slider color alpha migrated");
+
+		float currentCombo[4] = { 0.4705f, 0.4705f, 0.4705f, 0.5f };
+		float currentSlider[4] = { 0.0745f, 0.0862f, 0.1019f, 0.5f };
+		MigrateLegacyMenuColors(kConfigVersion, currentCombo, currentSlider);
+		CheckNear(currentCombo[0], 0.4705f, 0.0001f, "current config version keeps combo colors");
+		CheckNear(currentSlider[0], 0.0745f, 0.0001f, "current config version keeps slider colors");
+
+		float customCombo[4] = { 0.2f, 0.3f, 0.4f, 0.5f };
+		float customSlider[4] = { 0.1f, 0.2f, 0.3f, 0.5f };
+		MigrateLegacyMenuColors(0, customCombo, customSlider);
+		CheckNear(customCombo[0], 0.2f, 0.0001f, "custom legacy combo colors are not overwritten");
+		CheckNear(customSlider[0], 0.1f, 0.0001f, "custom legacy slider colors are not overwritten");
+	}
+
+	void TestConfigIniRoundTripAndRename()
+	{
+		using namespace Sakura::Config::Ini;
+		namespace fs = std::filesystem;
+
+		const fs::path path = fs::temp_directory_path() /
+			("sakura_config_ini_test_" + std::to_string(GetCurrentProcessId()) + ".ini");
+		std::error_code ec;
+		fs::remove(path, ec);
+
+		{
+			std::ofstream ofs(path);
+			ofs << "[" << kConfigSection << "]\n";
+			ofs << kVersionKey << "=" << kConfigVersion << "\n\n";
+			ofs << "[" << kCvarSection << "]\n";
+			ofs << "rage_fov=45.5\n";
+			ofs << "legit_autoscope=1\n";
+			ofs << "  Spaced_Key = 2.25  \n";
+			ofs << "duplicate=1\nduplicate=2\n";
+			ofs << "no_equals_line\n";
+			ofs << "=empty_key\n";
+			ofs << "   =space_key\n";
+			ofs << "legit[3].active=1\n";
+			ofs << "legit[3].flash_check=1\n";
+			ofs << "kz_bgs=1\n";
+			ofs << "\n[" << "OTHER" << "]\nother_key=9\n";
+		}
+
+		Check(fs::exists(path), "temporary config file was created");
+		Check(GetPrivateProfileIntA(kConfigSection, kVersionKey, 0, path.string().c_str()) == kConfigVersion,
+			"config version header round-trips through the INI reader");
+
+		const std::unordered_map<std::string, std::string> values = ReadCvarValues(path.string());
+		Check(values.size() == 7, "ReadCvarValues loads exactly the valid [CVAR] entries");
+		Check(values.find("rage_fov") != values.end() && values.at("rage_fov") == "45.5", "ReadCvarValues keeps numeric values");
+		Check(values.find("legit_autoscope") != values.end() && values.at("legit_autoscope") == "1", "ReadCvarValues keeps legacy rename source");
+		Check(values.find("spaced_key") != values.end() && values.at("spaced_key") == "2.25", "ReadCvarValues trims and lowercases keys/values");
+		Check(values.find("duplicate") != values.end() && values.at("duplicate") == "2", "ReadCvarValues keeps the last duplicate key");
+		Check(values.find("legit[3].active") != values.end(), "ReadCvarValues keeps bracketed keys");
+		Check(values.find("other_key") == values.end(), "ReadCvarValues ignores entries from other sections");
+		Check(values.find("") == values.end() && values.find("no_equals_line") == values.end(),
+			"ReadCvarValues ignores malformed lines and empty keys");
+
+		float fov = 0.0f;
+		const auto fovIt = values.find("rage_fov");
+		Check(fovIt != values.end() && ParseFloatValue(fovIt->second, fov) && std::fabs(fov - 45.5f) < 0.0001f,
+			"config value parses back to the original float");
+
+		std::string rawValue;
+		const CvarRename* renamedBy = nullptr;
+		Check(ResolveCvarValue(values, "rage_fov", rawValue, renamedBy) && rawValue == "45.5" && renamedBy == nullptr,
+			"ResolveCvarValue reads direct keys");
+		Check(ResolveCvarValue(values, "legit_fastzoom", rawValue, renamedBy) && rawValue == "1" &&
+			renamedBy != nullptr && std::string(renamedBy->oldName) == "legit_autoscope" &&
+			std::string(renamedBy->newName) == "legit_fastzoom",
+			"ResolveCvarValue migrates renamed legacy keys");
+		Check(!ResolveCvarValue(values, "missing_key", rawValue, renamedBy) && renamedBy == nullptr,
+			"ResolveCvarValue reports missing keys");
+
+		std::unordered_map<std::string, std::string> both = values;
+		both["legit_fastzoom"] = "2";
+		Check(ResolveCvarValue(both, "legit_fastzoom", rawValue, renamedBy) && rawValue == "2" && renamedBy == nullptr,
+			"ResolveCvarValue prefers a direct current key over the legacy rename source");
+
+		fs::remove(path, ec);
+	}
+
 int main(int argc, char** argv)
 {
 	static_assert(sizeof(void*) == 4, "offset tests must be built as 32-bit (x86)");
@@ -448,6 +566,10 @@ int main(int argc, char** argv)
 
 	std::printf("[test] Vector math\n");
 	TestVectorMath();
+
+	std::printf("[test] Config INI helpers and migration\n");
+	TestConfigIniParsingAndMigration();
+	TestConfigIniRoundTripAndRename();
 
 	std::printf("[test] Configured pattern fixtures\n");
 	const std::filesystem::path sourcePath = FindOffsetSource(argc, argv);

@@ -109,6 +109,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="source\config\config_ini.cpp">
+      <Filter>source\config</Filter>
+    </ClCompile>
     <ClCompile Include="source\config\cvar.cpp">
       <Filter>source\config</Filter>
     </ClCompile>
@@ -534,6 +537,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="source\config\config_ini.h">
+      <Filter>source\config</Filter>
+    </ClInclude>
     <ClInclude Include="source\config\cvar.hpp">
       <Filter>source\config</Filter>
     </ClInclude>
