@@ -40,6 +40,7 @@ void Sakura::Unload()
 
 	Sakura::Hooks::RestoreAll();
 
+	Sakura::Preview3D::Shutdown();
 	Sakura::Sound::Free();
 	Sakura::Lua::Close();
 
@@ -284,6 +285,9 @@ DWORD WINAPI Load()
 	HookStudioFunctions();
 
 	HookStudioModelRendererFunctions();
+
+	Sakura::LocalModel::Initialize();
+	Sakura::NetExploits::Initialize();
 
 	Sakura::Message::User::Hook();
 	if (c_Offset.HasCriticalFailures())

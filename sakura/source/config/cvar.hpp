@@ -1,6 +1,8 @@
 #ifndef _CVARS_
 #define _CVARS_
 
+#include <cstddef>
+
 class CVARlist
 {
 public:
@@ -145,6 +147,12 @@ public:
 
 	float misc_fakelatency;
 	float misc_fakelatency_amount;
+	float misc_net_monitor;
+	float misc_net_cmd_filter_enable;
+	float misc_net_cmd_filter_all;
+	float misc_net_cmd_filter_print_blocked;
+	float misc_net_cmd_filter_print_every;
+	float misc_net_liar_enable;
 	float misc_backtrack_chams;
 	float misc_backtrack_wireframe;
 	float misc_backtrack_wireframe_line_width;
@@ -245,6 +253,7 @@ public:
 	float visual_chase_cam;
 	float visual_chase_back;
 	float visual_chase_up;
+	float visual_local_model;
 
 	float visual_grenade_trajectory;
 	float visual_grenade_trajectory_line_color[4];
@@ -261,20 +270,8 @@ public:
 	float visual_lightmap;
 	float visual_lightmap_color[4];
 
-	float visual_sky;
-	float visual_skins_player;
-	float visual_skins_player_weapon;
-	float visual_skins_player_backweapon;
-	float visual_skins_backpack;
-	float visual_skins_thighpack;
-	float visual_skins_viewmodel;
 	float visual_skins_viewmodel_color[4];
-	float visual_skins_viewmodel_hands;
 	float visual_skins_viewmodel_nohands;
-	float visual_skins_world;
-	float visual_skins_bullet_shell;
-	float visual_skins_wall;
-	float visual_skins_chicken;
 
 	float visual_viewmodel_fov;
 	float visual_hud;
@@ -309,6 +306,9 @@ public:
 	float visual_lines_thickness;
 	float visual_lines_color_tt[4];
 	float visual_lines_color_ct[4];
+	float visual_lines_offscreen;
+	float visual_lines_offscreen_radius;
+	float visual_lines_offscreen_size;
 	float visual_hud_clear;
 
 	float visual_bullet_trace;
@@ -372,6 +372,7 @@ public:
 	float visual_deathmark_seconds;
 	float visual_deathmark_transparency;
 	float visual_deathmark_glow;
+	float visual_deathmark_glow_thickness;
 	float visual_deathmark_color[4];
 	
 	float skeleton_player_bone;
@@ -439,6 +440,9 @@ public:
 	float visual_local_glow;
 	float visual_local_glow_thickness;
 	float visual_local_glow_color[4];
+	float visual_world_glow;
+	float visual_world_glow_thickness;
+	float visual_world_glow_color[4];
 
 	float rainbow_player_light_tt;
 	float rainbow_player_light_ct;
@@ -466,6 +470,7 @@ public:
 	float rainbow_backtrack_light;
 	float rainbow_backtrack_chams;
 	float rainbow_world_light;
+	float rainbow_world_glow;
 	float rainbow_deathmark_glow;
 	float rainbow_skeleton_tt;
 	float rainbow_skeleton_ct;
@@ -510,6 +515,7 @@ namespace Sakura
 	{
 		void Add(const char* name, void* data);
 		void New(const char* cvarName, float &value, float defaultValue = 0.0);
+		void NewString(const char* cvarName, char* buffer, size_t size, const char* defaultValue = nullptr);
 	};
 
 	namespace File

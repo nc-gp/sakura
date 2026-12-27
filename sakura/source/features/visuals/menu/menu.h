@@ -29,6 +29,8 @@ char* KeyEventChar(int Key);
 extern bool changeWindowFocus;
 extern bool keysmenu[256];
 extern bool bShowMenu;
+extern int tab;
+extern int visualstab;
 void DrawMenuWindow();
 
 #endif

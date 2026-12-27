@@ -261,14 +261,15 @@ int CL_IsThirdPerson()
 
 void HUD_Frame(double time)
 {
-	SetSkins();
 	Sakura::ScreenShot::Run();
-	Sakura::Sky::ChangeTexture();
 	Sakura::Fade::Logic();
 	Sakura::Map::Light();
 	Sakura::Fog::Draw();
 
 	Sakura::Frame().Reset();
+	const double currentTime = client_state ? client_state->time : (g_Engine.GetClientTime ? static_cast<double>(g_Engine.GetClientTime()) : static_cast<double>(time));
+	DeathMark::Update(currentTime);
+	Sakura::LocalModel::GetSelectedModel();
 	g_Client.HUD_Frame(time);
 }
 
@@ -336,15 +337,16 @@ int HUD_AddEntity(int type, cl_entity_s* ent, const char* modelname)
 	if (!Sakura::ScreenShot::IsVisuals())
 		return g_Client.HUD_AddEntity(type, ent, modelname);
 
+	DeathMark::AddVisibleEntities();
+	if (DeathMark::IsMarkEntity(ent))
+		return g_Client.HUD_AddEntity(type, ent, modelname);
+
 	bool isPlayer = false;
 	bool isLocalPlayer = false;
 
 	if (ent && ent->player)
 	{
 		const int playerIndex = ent->index;
-
-		if (cvar.visual_deathmark_enable && g_Player[playerIndex].deathMark)
-			DeathMark::Create(ent);
 
 		isPlayer = Sakura::Player::IsAlive(playerIndex) && playerIndex != pmove->player_index + 1;
 		isLocalPlayer = Sakura::Player::Local::IsAlive() && playerIndex == pmove->player_index + 1;

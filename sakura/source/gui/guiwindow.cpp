@@ -60,6 +60,7 @@ void DrawFullScreenWindow()
 		Sakura::Esp::DrawSoundIndex();
 		Sakura::Esp::Player::DrawSkeleton();
 		Sakura::Esp::Player::Draw();
+		Snaplines::DrawOffscreen();
 		DrawTraceGrenade();
 		DrawWeaponName();
 		Sakura::Aimbot::Draws();

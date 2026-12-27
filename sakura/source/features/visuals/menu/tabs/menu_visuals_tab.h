@@ -28,7 +28,8 @@ namespace Sakura
 				void WorldEsp();
 				void WorldLight();
 				void WorldChams();
-				void WorldMap();
+				void WorldGlow();
+				void Map();
 				void DeathMarks();
 				void Skins();
 				void Removals();

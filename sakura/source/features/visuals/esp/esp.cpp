@@ -130,9 +130,14 @@ void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float
 	if (!g_healthInitialized[index])
 		ResetHealth(index);
 
+	const bool alive = Sakura::Player::IsAlive(index);
+	const bool uncertain = alive && g_Player[index].healthUncertain;
 	int targetHealth = g_Player[index].iHealth;
-	if (targetHealth < 0)
-		targetHealth = 0;
+	// Estimated health can undershoot while the player is still alive; an alive
+	// player always has at least 1 HP.
+	const int minHealth = alive ? 1 : 0;
+	if (targetHealth < minHealth)
+		targetHealth = minHealth;
 	else if (targetHealth > 100)
 		targetHealth = 100;
 
@@ -192,6 +197,17 @@ void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float
 	// dark track with a thin outline
 	drawList->AddRectFilled({ barLeft - 1.0f, y - 1.0f }, { barRight + 1.0f, y + h + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f));
 	drawList->AddRectFilled({ barLeft, y }, { barRight, y + h }, ImColor(0.08f, 0.07f, 0.10f, 1.0f));
+
+	if (uncertain)
+	{
+		const char* unknownHealth = "?";
+		const ImVec2 textSize = ImGui::CalcTextSize(unknownHealth);
+		const float textX = x - 10.0f - textSize.x;
+		const float textY = y + h * 0.5f - textSize.y * 0.5f;
+		drawList->AddText({ textX + 1.0f, textY + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f), unknownHealth);
+		drawList->AddText({ textX, textY }, ImColor(1.0f, 0.82f, 0.40f, 1.0f), unknownHealth);
+		return;
+	}
 
 	const float fillHeight = h * pct;
 	const float trailHeight = h * trailPct;

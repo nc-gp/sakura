@@ -3,34 +3,6 @@
 int Sakura::Texture::gcTextures = 0;
 char Sakura::Texture::grgszTextureName[CTEXTURESMAX][CBTEXTURENAMEMAX];
 char Sakura::Texture::grgchTextureType[CTEXTURESMAX];
-GLuint Sakura::Texture::texture_id[2048];
-
-void Sakura::Texture::Load(char* image, int index)
-{
-	char filename[256];
-	int width, height;
-	sprintf(filename, "%s%s", Sakura::CheatDir, image);
-
-	GLint last_texture;
-	glGetIntegerv(GL_TEXTURE_BINDING_2D, &last_texture);
-
-	if (Sakura::Texture::texture_id[index])
-		glDeleteTextures(1, &Sakura::Texture::texture_id[index]);
-
-	GLuint glindex;
-	glGenTextures(1, &glindex);
-
-	Sakura::Texture::texture_id[index] = glindex + 20000;
-	glBindTexture(GL_TEXTURE_2D, Sakura::Texture::texture_id[index]);
-
-	unsigned char* soilimage = SOIL_load_image(filename, &width, &height, 0, SOIL_LOAD_RGBA);
-
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, soilimage);
-	SOIL_free_image_data(soilimage);
-	glBindTexture(GL_TEXTURE_2D, last_texture);
-}
 
 char Sakura::Texture::PM_FindTextureType(char *name)
 {

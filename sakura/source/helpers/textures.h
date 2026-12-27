@@ -23,9 +23,7 @@ namespace Sakura
 		extern int gcTextures;
 		extern char grgszTextureName[CTEXTURESMAX][CBTEXTURENAMEMAX];
 		extern char grgchTextureType[CTEXTURESMAX];
-		extern GLuint texture_id[2048];
 
-		void Load(char* image, int index);
 		void PM_SwapTextures(int i, int j);
 		void PM_SortTextures();
 		void PM_InitTextureTypes(playermove_s *ppmove);

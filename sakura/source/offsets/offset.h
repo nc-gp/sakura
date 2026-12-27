@@ -77,6 +77,14 @@ public:
 	DWORD FindClientState();
 	DWORD FindClientStatic();
 	DWORD FindNetchanTransmit();
+	DWORD FindClParseFuncs();
+	DWORD FindNetMessage();
+	DWORD FindMsgReadCount();
+	DWORD FindMsgReadString();
+	DWORD FindMsgReadLong();
+	DWORD FindMsgWriteByte();
+	DWORD FindMsgWriteLong();
+	DWORD FindMsgWriteString();
 	//DWORD FindFireBullets();
 	PUserMsg FindUserMsgBase();
 	DWORD FindScreenshot();

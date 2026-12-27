@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="source">
@@ -142,6 +142,9 @@
     <ClCompile Include="source\features\misc\afk.cpp">
       <Filter>source\features\misc</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\misc\netexploits.cpp">
+      <Filter>source\features\misc</Filter>
+    </ClCompile>
     <ClCompile Include="source\features\misc\fakelatency.cpp">
       <Filter>source\features\misc</Filter>
     </ClCompile>
@@ -178,6 +181,9 @@
     <ClCompile Include="source\client.cpp">
       <Filter>source</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\visuals\menu\tabs\menu_server_tab.cpp">
+      <Filter>source\features\visuals\menu\tabs</Filter>
+    </ClCompile>
     <ClCompile Include="source\features\visuals\menu\tabs\menu_visuals_tab.cpp">
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClCompile>
@@ -202,6 +208,9 @@
     <ClCompile Include="source\features\visuals\menu\menu.cpp">
       <Filter>source\features\visuals\menu</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\visuals\menu\preview3d.cpp">
+      <Filter>source\features\visuals\menu</Filter>
+    </ClCompile>
     <ClCompile Include="source\features\visuals\toasts\toasts.cpp">
       <Filter>source\features\visuals\notifications</Filter>
     </ClCompile>
@@ -210,9 +219,6 @@
     </ClCompile>
     <ClCompile Include="source\features\visuals\local\removals\scope.cpp">
       <Filter>source\features\visuals\local\removals</Filter>
-    </ClCompile>
-    <ClCompile Include="source\features\visuals\local\skins\skins.cpp">
-      <Filter>source\features\visuals\local\skins</Filter>
     </ClCompile>
     <ClCompile Include="source\features\visuals\local\skins\viewmodel.cpp">
       <Filter>source\features\visuals\local\skins</Filter>
@@ -226,9 +232,6 @@
     <ClCompile Include="source\features\visuals\local\world\lightmap.cpp">
       <Filter>source\features\visuals\local\world</Filter>
     </ClCompile>
-    <ClCompile Include="source\features\visuals\local\world\sky.cpp">
-      <Filter>source\features\visuals\local\world</Filter>
-    </ClCompile>
     <ClCompile Include="source\features\visuals\local\world\bullettrace.cpp">
       <Filter>source\features\visuals\local\world</Filter>
     </ClCompile>
@@ -236,6 +239,9 @@
       <Filter>source\features\visuals\local</Filter>
     </ClCompile>
     <ClCompile Include="source\features\visuals\local\fov.cpp">
+      <Filter>source\features\visuals\local</Filter>
+    </ClCompile>
+    <ClCompile Include="source\features\visuals\local\localmodel.cpp">
       <Filter>source\features\visuals\local</Filter>
     </ClCompile>
     <ClCompile Include="source\features\visuals\local\thirdperson.cpp">
@@ -570,6 +576,9 @@
     <ClInclude Include="source\features\misc\afk.h">
       <Filter>source\features\misc</Filter>
     </ClInclude>
+    <ClInclude Include="source\features\misc\netexploits.h">
+      <Filter>source\features\misc</Filter>
+    </ClInclude>
     <ClInclude Include="source\features\misc\fakelatency.h">
       <Filter>source\features\misc</Filter>
     </ClInclude>
@@ -606,6 +615,9 @@
     <ClInclude Include="source\features\visuals\menu\tabs\menu_visuals_tab.h">
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClInclude>
+    <ClInclude Include="source\features\visuals\menu\tabs\menu_server_tab.h">
+      <Filter>source\features\visuals\menu\tabs</Filter>
+    </ClInclude>
     <ClInclude Include="source\features\visuals\menu\tabs\menu_sakura_tab.h">
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClInclude>
@@ -624,6 +636,9 @@
     <ClInclude Include="source\features\visuals\menu\menu.h">
       <Filter>source\features\visuals\menu</Filter>
     </ClInclude>
+    <ClInclude Include="source\features\visuals\menu\preview3d.h">
+      <Filter>source\features\visuals\menu</Filter>
+    </ClInclude>
     <ClInclude Include="source\features\visuals\menu\menu_widgets.h">
       <Filter>source\features\visuals\menu</Filter>
     </ClInclude>
@@ -635,9 +650,6 @@
     </ClInclude>
     <ClInclude Include="source\features\visuals\local\removals\fade.h">
       <Filter>source\features\visuals\local\removals</Filter>
-    </ClInclude>
-    <ClInclude Include="source\features\visuals\local\skins\skins.h">
-      <Filter>source\features\visuals\local\skins</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\local\skins\viewmodel.h">
       <Filter>source\features\visuals\local\skins</Filter>
@@ -651,9 +663,6 @@
     <ClInclude Include="source\features\visuals\local\world\lightmap.h">
       <Filter>source\features\visuals\local\world</Filter>
     </ClInclude>
-    <ClInclude Include="source\features\visuals\local\world\sky.h">
-      <Filter>source\features\visuals\local\world</Filter>
-    </ClInclude>
     <ClInclude Include="source\features\visuals\local\world\bullettrace.h">
       <Filter>source\features\visuals\local\world</Filter>
     </ClInclude>
@@ -661,6 +670,9 @@
       <Filter>source\features\visuals\local</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\local\fov.h">
+      <Filter>source\features\visuals\local</Filter>
+    </ClInclude>
+    <ClInclude Include="source\features\visuals\local\localmodel.h">
       <Filter>source\features\visuals\local</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\local\thirdperson.h">

@@ -104,6 +104,12 @@ void Sakura::Chams::GlowEntity(cl_entity_s* ent, const float isChams, const floa
 
 void Sakura::Chams::Studio()
 {
+	if (Sakura::Preview3D::IsRendering())
+	{
+		Sakura::Preview3D::RenderStudioModel();
+		return;
+	}
+
 	if (!Sakura::ScreenShot::IsVisuals())
 	{
 		oStudioRenderModel();
@@ -210,15 +216,24 @@ void Sakura::Chams::Studio()
 			return;
 	}
 
-	if (isWorld && cvar.chams_world)
+	if (isWorld)
 	{
-		const ImRGBA worldChamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_color, cvar.rainbow_chams_world);
-		const ImRGBA worldChamsWallColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_wall_color);
-		Sakura::Chams::TextureEntity(ent, cvar.chams_world, cvar.chams_world_wall, worldChamsColor, worldChamsWallColor, Sakura::Chams::world, Sakura::Chams::worldColor, cvar.chams_world_wireframe, cvar.chams_world_wireframe_mode, cvar.chams_world_wireframe_point_size, cvar.chams_world_wireframe_line_width);
-	
-		// dont render model if using wireframe
-		if (cvar.chams_world_wireframe)
-			return;
+		if (cvar.visual_world_glow)
+		{
+			const ImRGBA worldGlowColor = Sakura::Color::GetCustomizedColor(cvar.visual_world_glow_color, cvar.rainbow_world_glow);
+			Sakura::Chams::GlowEntity(ent, cvar.chams_world, cvar.visual_world_glow_thickness, worldGlowColor);
+		}
+
+		if (cvar.chams_world)
+		{
+			const ImRGBA worldChamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_color, cvar.rainbow_chams_world);
+			const ImRGBA worldChamsWallColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_wall_color);
+			Sakura::Chams::TextureEntity(ent, cvar.chams_world, cvar.chams_world_wall, worldChamsColor, worldChamsWallColor, Sakura::Chams::world, Sakura::Chams::worldColor, cvar.chams_world_wireframe, cvar.chams_world_wireframe_mode, cvar.chams_world_wireframe_point_size, cvar.chams_world_wireframe_line_width);
+
+			// dont render model if using wireframe
+			if (cvar.chams_world_wireframe)
+				return;
+		}
 	}
 
 	if (isViewModel)

@@ -39,6 +39,7 @@ public:
 	bool deathMark = false;
 	bool bAliveInScoreTab = false;
 	bool bVip = false;
+	bool healthUncertain = false;
 	int iHealth = 100;
 	int iTeam = 0;
 

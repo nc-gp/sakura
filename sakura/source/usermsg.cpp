@@ -42,9 +42,6 @@ int SetFOV(const char* pszName, int iSize, void* pbuf)
 
 int ServerName(const char* pszName, int iSize, void* pbuf)
 {
-	BEGIN_READ(pbuf, iSize);
-	char* m_szServerName = READ_STRING();
-	snprintf(sServerName, sizeof(sServerName), "%s", m_szServerName ? m_szServerName : "");
 	return Sakura::Message::User::pServerName(pszName, iSize, pbuf);
 }
 
@@ -64,7 +61,9 @@ int ScoreAttrib(const char* pszName, int iSize, void* pbuf)
 		if (isAlive && !wasAlive)
 		{
 			g_Player[id].iHealth = Sakura::Player::DefaultHealth();
+			g_Player[id].healthUncertain = false;
 			Sakura::Esp::Player::ResetHealth(id);
+			DeathMark::Clear(id);
 		}
 		else if (!isAlive && wasAlive)
 		{
@@ -88,6 +87,7 @@ int ResetHUD(const char *pszName, int iSize, void *pbuf)
 		strncpy_s(currentMap, levelName, _TRUNCATE);
 		currentMap[sizeof(currentMap) - 1] = '\0';
 		LoadOverview((char*)Sakura::Strings::getfilename(levelName).c_str());
+		Sakura::LocalModel::ResetCache();
 	}
 
 	Sakura::Player::Local::RunCommands();
@@ -96,13 +96,12 @@ int ResetHUD(const char *pszName, int iSize, void *pbuf)
 	Sound_Index.deque::clear();
 
 	const int defaultHealth = Sakura::Player::DefaultHealth();
+	DeathMark::Reset();
 	for (int i = 1; i <= g_Engine.GetMaxClients(); ++i)
 	{
 		g_Player[i].iHealth = defaultHealth;
+		g_Player[i].healthUncertain = false;
 		Sakura::Esp::Player::ResetHealth(i);
-
-		g_Player[i].deathMark = false;
-		DM_Once[i] = false;
 	}
 
 	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RESETHUD_MESSAGE);
@@ -120,13 +119,14 @@ int DeathMsg(const char *pszName, int iSize, void *pbuf)
 	if (victim > 0 && victim <= g_Engine.GetMaxClients())
 	{
 		g_Player[victim].iHealth = 0;
+		g_Player[victim].healthUncertain = false;
 		Sakura::Esp::Player::ResetHealth(victim);
 	}
 
 	if (killer != victim && killer == pmove->player_index + 1 && victim > 0 && victim <= g_Engine.GetMaxClients())
 	{
 		dwReactionTime = GetTickCount();
-		g_Player[victim].deathMark = true;
+		DeathMark::Trigger(victim);
 	}
 
 	if (victim == pmove->player_index + 1)
