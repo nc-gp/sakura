@@ -623,6 +623,12 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
+    <ClCompile Include="source\features\misc\netexploits.cpp">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\client.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\client.h</PrecompiledHeaderFile>
+      <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
+    </ClCompile>
     <ClCompile Include="source\features\misc\fakelatency.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\client.h</PrecompiledHeaderFile>
@@ -779,15 +785,15 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
-    <ClCompile Include="source\features\visuals\local\skins\skins.cpp">
+    <ClCompile Include="source\features\visuals\local\skins\viewmodel.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
-    <ClCompile Include="source\features\visuals\local\skins\viewmodel.cpp">
-      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
+    <ClCompile Include="source\features\visuals\local\localmodel.cpp">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\client.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\client.h</PrecompiledHeaderFile>
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
@@ -822,12 +828,6 @@
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="source\features\visuals\local\world\lightmap.cpp">
-      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
-      <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
-      <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
-    </ClCompile>
-    <ClCompile Include="source\features\visuals\local\world\sky.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
@@ -876,6 +876,12 @@
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="source\features\visuals\menu\tabs\menu_sakura_tab.cpp">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
+      <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="source\features\visuals\menu\tabs\menu_server_tab.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\..\client.h</PrecompiledHeaderFile>
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
@@ -1116,6 +1122,7 @@
     <ClInclude Include="source\features\legit\trigger.h" />
     <ClInclude Include="source\features\lua\luabind.h" />
     <ClInclude Include="source\features\misc\afk.h" />
+    <ClInclude Include="source\features\misc\netexploits.h" />
     <ClInclude Include="source\features\misc\fakelatency.h" />
     <ClInclude Include="source\features\misc\idhook.h" />
     <ClInclude Include="source\features\misc\skipframes.h" />
@@ -1142,15 +1149,14 @@
     <ClInclude Include="source\features\visuals\local\removals\fade.h" />
     <ClInclude Include="source\features\visuals\local\removals\hands.h" />
     <ClInclude Include="source\features\visuals\local\removals\scope.h" />
-    <ClInclude Include="source\features\visuals\local\skins\skins.h" />
     <ClInclude Include="source\features\visuals\local\skins\viewmodel.h" />
+    <ClInclude Include="source\features\visuals\local\localmodel.h" />
     <ClInclude Include="source\features\visuals\local\thirdperson.h" />
     <ClInclude Include="source\features\visuals\local\tracegrenade.h" />
     <ClInclude Include="source\features\visuals\local\world\bullettrace.h" />
     <ClInclude Include="source\features\visuals\local\world\deathmark.h" />
     <ClInclude Include="source\features\visuals\local\world\fog.h" />
     <ClInclude Include="source\features\visuals\local\world\lightmap.h" />
-    <ClInclude Include="source\features\visuals\local\world\sky.h" />
     <ClInclude Include="source\features\visuals\menu\menu.h" />
     <ClInclude Include="source\features\visuals\menu\preview3d.h" />
     <ClInclude Include="source\features\visuals\menu\menu_widgets.h" />
@@ -1160,6 +1166,7 @@
     <ClInclude Include="source\features\visuals\menu\tabs\menu_lua_tab.h" />
     <ClInclude Include="source\features\visuals\menu\tabs\menu_rage_tab.h" />
     <ClInclude Include="source\features\visuals\menu\tabs\menu_visuals_tab.h" />
+    <ClInclude Include="source\features\visuals\menu\tabs\menu_server_tab.h" />
     <ClInclude Include="source\features\visuals\toasts\toasts.h" />
     <ClInclude Include="source\fonts\font.h" />
     <ClInclude Include="source\fonts\icons.h" />

@@ -104,7 +104,8 @@ namespace
 			return;
 		}
 
-		if (type == HitSoundType::None || g_Player[entid].iHealth <= 0)
+		const bool alive = g_Player[entid].bAliveInScoreTab != 0;
+		if (type == HitSoundType::None || (g_Player[entid].iHealth <= 0 && !alive))
 			return;
 
 		// CS emits a second pain sound for non-lethal hits; treat it as one hit.
@@ -117,7 +118,14 @@ namespace
 			return;
 
 		const int newHealth = g_Player[entid].iHealth - damage;
-		g_Player[entid].iHealth = newHealth > 0 ? newHealth : 0;
+		// Health is estimated from hit sounds, so an alive player must never be
+		// shown or tracked as 0 HP until the game actually marks them dead.
+		// If the estimate overshoots, the real health is unknown: flag it so the
+		// overlay shows '?' instead of a false exact number.
+		if (alive && newHealth < 1)
+			g_Player[entid].healthUncertain = true;
+		const int minHealth = alive ? 1 : 0;
+		g_Player[entid].iHealth = newHealth > minHealth ? newHealth : minHealth;
 	}
 
 	void DrawSoundRing(const Vector& origin, const DWORD timestamp, const DWORD now, const ImRGBA& color)

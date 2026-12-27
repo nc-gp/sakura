@@ -16,6 +16,28 @@ void Sakura::Light::Studio(alight_s* plight)
 {
 	if (Sakura::Preview3D::IsRendering())
 	{
+		const Sakura::Preview3D::PreviewTarget target = Sakura::Preview3D::GetTarget();
+		if (target == Sakura::Preview3D::PreviewTarget::Local)
+		{
+			if (cvar.visual_lambert_local)
+			{
+				const ImRGBA previewColor = Sakura::Color::GetCustomizedColor(cvar.visual_lambert_color_local, cvar.rainbow_lambert_local);
+				Sakura::Light::Entity(plight, previewColor);
+			}
+		}
+		else if (target == Sakura::Preview3D::PreviewTarget::World)
+		{
+			if (cvar.visual_lambert_world)
+			{
+				const ImRGBA previewColor = Sakura::Color::GetCustomizedColor(cvar.visual_lambert_world_color, cvar.rainbow_world_light);
+				Sakura::Light::Entity(plight, previewColor);
+			}
+		}
+		else if (cvar.visual_lambert)
+		{
+			const ImRGBA previewColor = Sakura::Color::GetCustomizedColor(cvar.visual_lambert_color_tt, cvar.rainbow_player_light_tt);
+			Sakura::Light::Entity(plight, previewColor);
+		}
 		g_Studio.StudioEntityLight(plight);
 		return;
 	}

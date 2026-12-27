@@ -161,7 +161,7 @@ namespace
 int Sakura::Menu::currentAlphaFade;
 int Sakura::Menu::itemWidth = 245;
 int tab = 0;
-int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0, sakuratab = 0, luatab = 0;
+int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0, sakuratab = 0, luatab = 0, servertab = 0;
 
 bool bShowMenu = false;
 bool keysmenu[256];
@@ -478,7 +478,7 @@ static std::vector<std::string> PageLabels(int section)
 		v.push_back(/*Player*/"Player");
 		v.push_back(/*Local*/"Local");
 		v.push_back(/*World*/"World");
-		v.push_back(/*Radar*/"Radar");
+		v.push_back(/*Map*/"Map");
 		v.push_back(/*Skins*/"Skins");
 		v.push_back(/*Removals*/"Removals");
 		v.push_back(/*Sound*/"Sound");
@@ -498,6 +498,10 @@ static std::vector<std::string> PageLabels(int section)
 		break;
 	case 5:
 		v.push_back("Scripts");
+		break;
+	case 6:
+		v.push_back("Reported values");
+		v.push_back("Command filter");
 		break;
 	}
 	return v;
@@ -537,7 +541,7 @@ static std::vector<std::string> SubTabLabelsFor(int section, int page)
 		v.push_back("Esp");
 		v.push_back("Light");
 		v.push_back("Chams");
-		v.push_back("Map");
+		v.push_back("Glow");
 		return v;
 	}
 	return v;
@@ -637,6 +641,7 @@ static int CurrentPageIndex()
 	case 3: return misctab;
 	case 4: return sakuratab;
 	case 5: return luatab;
+	case 6: return servertab;
 	}
 	return 0;
 }
@@ -651,6 +656,7 @@ static void SetCurrentPageIndex(int idx)
 	case 3: misctab = idx; break;
 	case 4: sakuratab = idx; break;
 	case 5: luatab = idx; break;
+	case 6: servertab = idx; break;
 	}
 }
 
@@ -726,10 +732,10 @@ static void CallVisualsTab(int page, int sub)
 		case 0: Sakura::Menu::Tabs::Visuals::WorldEsp(); break;
 		case 1: Sakura::Menu::Tabs::Visuals::WorldLight(); break;
 		case 2: Sakura::Menu::Tabs::Visuals::WorldChams(); break;
-		case 3: Sakura::Menu::Tabs::Visuals::WorldMap(); break;
+		case 3: Sakura::Menu::Tabs::Visuals::WorldGlow(); break;
 		}
 		break;
-	case 3: Sakura::Menu::Tabs::Visuals::Radar(); break;
+	case 3: Sakura::Menu::Tabs::Visuals::Map(); break;
 	case 4: Sakura::Menu::Tabs::Visuals::Skins(); break;
 	case 5: Sakura::Menu::Tabs::Visuals::Removals(); break;
 	case 6: Sakura::Menu::Tabs::Visuals::Sound(); break;
@@ -767,6 +773,15 @@ static void CallLuaTab(int page)
 		Sakura::Menu::Tabs::LuaTab::Scripts();
 }
 
+static void CallServerTab(int page)
+{
+	switch (page)
+	{
+	case 0: Sakura::Menu::Tabs::Server::ReportedValues(); break;
+	case 1: Sakura::Menu::Tabs::Server::CommandFilter(); break;
+	}
+}
+
 static void CollectCurrentPage()
 {
 	Ui::BeginPage();
@@ -802,6 +817,10 @@ static void CollectCurrentPage()
 	else if (tab == 5)
 	{
 		CallLuaTab(luatab);
+	}
+	else if (tab == 6)
+	{
+		CallServerTab(servertab);
 	}
 }
 
@@ -862,10 +881,10 @@ static std::string CurrentLayoutKey()
 			case 0: return "Visuals/World/ESP";
 			case 1: return "Visuals/World/Light";
 			case 2: return "Visuals/World/Chams";
-			case 3: return "Visuals/World/Map";
+			case 3: return "Visuals/World/Glow";
 			}
 		}
-		else if (visualstab == 3) return "Visuals/Radar";
+		else if (visualstab == 3) return "Visuals/Map";
 		else if (visualstab == 4) return "Visuals/Skins";
 		else if (visualstab == 5) return "Visuals/Removals";
 		else if (visualstab == 6) return "Visuals/Sound";
@@ -917,6 +936,7 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 			{ "Skeleton", {} },
 			{ "Hitbox", {} },
 			{ "Snaplines", { "Snaplines thickness" } },
+			{ "Off-screen arrows", { "Arrow radius", "Arrow size" } },
 			{ "Line of sight", { "Line of sight distance" } },
 			{ "Bullet trace", {} },
 		} },
@@ -990,7 +1010,7 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	};
 	static const std::vector<GroupDef> character = {
 		{ "Look", {
-			{ "Light", {} }, { "Glow", { "Glow thickness" } }, { "Chams", { "Chams wireframe", "Wireframe type", "Wireframe point size", "Wireframe line width" } },
+			{ "Light", {} }, { "Glow", { "Glow thickness" } }, { "Model", {} }, { "Chams", { "Chams wireframe", "Wireframe type", "Wireframe point size", "Wireframe line width" } },
 		} },
 		{ "Camera", {
 			{ "Third person", { "Third person back", "Third person up" } },
@@ -1076,7 +1096,7 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	};
 	static const std::vector<GroupDef> player_deathmark = {
 		{ "Main", {
-			{ "Enable", {} }, { "Glow", {} },
+			{ "Enable", {} }, { "Glow", { "Glow thickness" } },
 		} },
 		{ "Appearance", {
 			{ "Stays", {} }, { "Transparency", {} },
@@ -1142,31 +1162,20 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 			{ "Chams Wireframe", { "Chams Wireframe Type", "Wireframe point size", "Wireframe line width" } },
 		} },
 	};
-	static const std::vector<GroupDef> world_map = {
+	static const std::vector<GroupDef> world_glow = {
+		{ "Main", {
+			{ "Glow", { "Glow thickness" } },
+		} },
+	};
+	static const std::vector<GroupDef> map_tab = {
+		{ "Radar", {
+			{ "Enable radar", { "Zoom", "Point size" } },
+		} },
 		{ "Light", {
 			{ "Light", {} },
 		} },
 		{ "Fog", {
 			{ "Fog", { "Fog density" } },
-		} },
-	};
-	static const std::vector<GroupDef> radar = {
-		{ "Main", {
-			{ "Enable radar", { "Zoom", "Point size" } },
-		} },
-	};
-	static const std::vector<GroupDef> skins = {
-		{ "World", {
-			{ "Sky", {} }, { "World", {} }, { "Chicken", {} },
-		} },
-		{ "Player", {
-			{ "Player", {} }, { "Player Weapon", {} }, { "Player Backweapon", {} }, { "Player Backpack", {} }, { "Player Thighpack", {} },
-		} },
-		{ "View model", {
-			{ "View Model Weapon", {} }, { "View Model Hands", {} }, { "Bullet Shell", {} },
-		} },
-		{ "Actions", {
-			{ "Reload Textures", {} }, { "Reload Sky Texture", {} },
 		} },
 	};
 	static const std::vector<GroupDef> removals = {
@@ -1268,9 +1277,8 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	if (key == "Visuals/World/ESP") return world_esp;
 	if (key == "Visuals/World/Light") return world_light;
 	if (key == "Visuals/World/Chams") return world_chams;
-	if (key == "Visuals/World/Map") return world_map;
-	if (key == "Visuals/Radar") return radar;
-	if (key == "Visuals/Skins") return skins;
+	if (key == "Visuals/World/Glow") return world_glow;
+	if (key == "Visuals/Map") return map_tab;
 	if (key == "Visuals/Removals") return removals;
 	if (key == "Visuals/Sound") return sound;
 	if (key == "Visuals/Menu") return visuals_menu;
@@ -1903,12 +1911,35 @@ static void DrawPreviewPanel(ImVec2 root_pos, float x, float y, float w, float h
 
 	ImVec2 pv_sz = bold->CalcTextSizeA(bfs, FLT_MAX, 0.0f, "Preview");
 	dl->AddText(bold, bfs, ImVec2(pmin.x + 14.0f, pmin.y + 12.0f), Ui::TextColor(alpha), "Preview");
-	ImVec2 enemy_sz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, "Enemy");
-	dl->AddText(small_font, sfs, ImVec2(pmax.x - 14.0f - enemy_sz.x, pmin.y + 12.0f + (bfs - sfs) * 0.5f), Ui::MutedColor(alpha), "Enemy");
+	const char* previewTargetLabel = visualstab == 0 ? "Enemy" : (visualstab == 1 ? "Local" : "World");
+	ImVec2 enemy_sz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, previewTargetLabel);
+	dl->AddText(small_font, sfs, ImVec2(pmax.x - 14.0f - enemy_sz.x, pmin.y + 12.0f + (bfs - sfs) * 0.5f), Ui::MutedColor(alpha), previewTargetLabel);
 
 	float svg_x = pmin.x + (w - 220.0f) * 0.5f;
 	float svg_y = pmin.y + 12.0f + 18.0f;
 	auto S = [&](float sx, float sy) { return ImVec2(svg_x + sx, svg_y + sy); };
+
+	static bool previewDragging = false;
+	const bool previewLeftDown = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+	const bool previewHovered = ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(S(0, 0), S(220, 350));
+	if (!previewLeftDown)
+		previewDragging = false;
+	if (previewHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+	{
+		if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+		{
+			Sakura::Preview3D::ResetCamera();
+			previewDragging = false;
+		}
+		else
+			previewDragging = true;
+	}
+	if (previewDragging && previewLeftDown)
+	{
+		const ImVec2 mouseDelta = ImGui::GetIO().MouseDelta;
+		if (mouseDelta.x != 0.0f || mouseDelta.y != 0.0f)
+			Sakura::Preview3D::RotateCamera(mouseDelta.x, mouseDelta.y);
+	}
 
 	const ImU32 body_col = ImGui::GetColorU32(ImVec4(0.290f, 0.239f, 0.322f, alpha));
 	const ImU32 white = ImGui::GetColorU32(ImVec4(1, 1, 1, alpha));
@@ -1922,7 +1953,8 @@ static void DrawPreviewPanel(ImVec2 root_pos, float x, float y, float w, float h
 	const ImU32 reload_col = ImGui::GetColorU32(ImVec4(1.0f, 0.82f, 0.40f, alpha));
 
 	// 3D offscreen player preview with 2D silhouette fallback
-	if (Sakura::Preview3D::HasTexture())
+	const bool hasPreviewTexture = Sakura::Preview3D::HasTexture();
+	if (hasPreviewTexture)
 	{
 		const ImTextureID previewTexture = reinterpret_cast<ImTextureID>(static_cast<DWORD_PTR>(Sakura::Preview3D::GetTextureId()));
 		dl->AddImage(previewTexture, S(0, 0), S(220, 350), ImVec2(0, 1), ImVec2(1, 0), ImGui::GetColorU32(ImVec4(1, 1, 1, alpha)));
@@ -1942,58 +1974,184 @@ static void DrawPreviewPanel(ImVec2 root_pos, float x, float y, float w, float h
 		dl->AddConvexPolyFilled(lLeg, 4, body_col);
 	}
 
-	if (cvar.visual_box)
-		dl->AddRect(S(53, 42), S(167, 342), box_col, 0.0f, 0, 2.0f);
-	if (cvar.visual_health)
-	{
-		dl->AddRectFilled(S(43, 42), S(48, 342), ImGui::GetColorU32(ImVec4(0.204f, 0.165f, 0.231f, alpha)), 0.0f);
-		dl->AddRectFilled(S(43, 114), S(48, 342), health_col, 0.0f);
-	}
-	if (cvar.visual_reload_bar)
-		dl->AddRectFilled(S(172, 42), S(177, 342), reload_col, 0.0f);
-	if (cvar.skeleton_player_bone)
-	{
-		dl->AddLine(S(110, 75), S(110, 200), skeleton_col, 2.0f);
-		dl->AddLine(S(77, 120), S(143, 120), skeleton_col, 2.0f);
-		dl->AddLine(S(77, 120), S(71, 195), skeleton_col, 2.0f);
-		dl->AddLine(S(143, 120), S(149, 195), skeleton_col, 2.0f);
-		dl->AddLine(S(110, 200), S(93, 335), skeleton_col, 2.0f);
-		dl->AddLine(S(110, 200), S(127, 335), skeleton_col, 2.0f);
-	}
-	if (cvar.skeleton_player_hitbox)
-	{
-		dl->AddCircle(S(110, 75), 27.0f, hitbox_col, 32, 2.0f);
-		dl->AddRect(S(83, 106), S(137, 196), hitbox_col, 0.0f, 0, 2.0f);
-	}
-	if (cvar.visual_lines)
-		dl->AddLine(S(110, 370), S(110, 344), snapline_col, 2.0f);
-	if (cvar.visual_line_of_sight)
-		dl->AddLine(S(110, 75), S(210, 55), los_col, 2.0f);
-	if (cvar.visual_bullet_trace)
-	{
-		ImVec2 a = S(135, 165), b = S(215, 200);
-		ImVec2 d(b.x - a.x, b.y - a.y);
-		float len = sqrtf(d.x * d.x + d.y * d.y);
-		if (len > 0.0f)
-		{
-			d.x /= len; d.y /= len;
-			for (float t = 0.0f; t < len; t += 10.0f)
-			{
-				float e = ImMin(t + 6.0f, len);
-				dl->AddLine(ImVec2(a.x + d.x * t, a.y + d.y * t), ImVec2(a.x + d.x * e, a.y + d.y * e), trace_col, 2.0f);
-			}
-		}
-	}
-
 	auto centered = [&](const char* text, float cx, float baseline_y, ImU32 col)
 	{
 		ImVec2 tsz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, text);
 		dl->AddText(small_font, sfs, ImVec2(svg_x + cx - tsz.x * 0.5f, svg_y + baseline_y - tsz.y + 2.0f), col, text);
 	};
-	if (cvar.visual_name) centered("EvilScream", 110.0f, 32.0f, white);
-	if (cvar.visual_vip) centered("VIP", 110.0f, 16.0f, white);
-	if (cvar.visual_weapon) centered("AK-47", 110.0f, 356.0f, white);
-	if (cvar.visual_model) centered("leet", 110.0f, 369.0f, white);
+
+	auto centeredTop = [&](const char* text, float cx, float top_y, ImU32 col)
+	{
+		ImVec2 tsz = small_font->CalcTextSizeA(sfs, FLT_MAX, 0.0f, text);
+		dl->AddText(small_font, sfs, ImVec2(svg_x + cx - tsz.x * 0.5f, svg_y + top_y), col, text);
+	};
+
+	auto previewColor = [&](const float* color, const bool rainbow) -> ImRGBA
+	{
+		if (rainbow)
+			return ImRGBA(color_red, color_green, color_blue, alpha);
+		return ImRGBA(color[0], color[1], color[2], alpha);
+	};
+
+	const Sakura::Preview3D::PreviewOverlay& overlay = Sakura::Preview3D::GetOverlay();
+	if (hasPreviewTexture && overlay.valid && visualstab == 0)
+	{
+		const float bx = overlay.boxX;
+		const float by = overlay.boxY;
+		const float bw = overlay.boxW;
+		const float bh = overlay.boxH;
+		const float bcx = bx + bw * 0.5f;
+		const ImRGBA previewBoxColor = previewColor(cvar.visual_box_color_tt, cvar.rainbow_box_tt != 0);
+
+		if (cvar.visual_box)
+		{
+			const ImVec2 boxPos = S(bx, by);
+			Sakura::Esp::Player::DrawBox(boxPos.x, boxPos.y, bw, bh, previewBoxColor);
+		}
+		if (cvar.visual_health)
+		{
+			const float barLeft = bx - 8.0f;
+			const float barRight = bx - 4.0f;
+			dl->AddRectFilled(S(barLeft - 1.0f, by - 1.0f), S(barRight + 1.0f, by + bh + 1.0f), ImColor(0.0f, 0.0f, 0.0f, alpha));
+			dl->AddRectFilled(S(barLeft, by), S(barRight, by + bh), ImColor(0.08f, 0.07f, 0.10f, alpha));
+			dl->AddRectFilled(S(barLeft, by), S(barRight, by + bh), ImColor(0.35f, 0.95f, 0.45f, alpha));
+		}
+		if (cvar.visual_reload_bar)
+			dl->AddRectFilled(S(bx + bw + 5.0f, by), S(bx + bw + 10.0f, by + bh), reload_col, 0.0f);
+		if (cvar.skeleton_player_bone)
+		{
+			const ImRGBA color = previewColor(cvar.skeleton_player_bone_color_tt, cvar.rainbow_skeleton_tt != 0);
+			const ImU32 col = ImGui::GetColorU32(ImVec4(color.r, color.g, color.b, color.a));
+			for (const Sakura::Preview3D::PreviewLine& line : overlay.skeleton)
+				dl->AddLine(S(line.x0, line.y0), S(line.x1, line.y1), col, 2.0f);
+		}
+		if (cvar.skeleton_player_hitbox)
+		{
+			const ImRGBA color = previewColor(cvar.skeleton_player_hitbox_color_tt, false);
+			const ImU32 col = ImGui::GetColorU32(ImVec4(color.r, color.g, color.b, color.a));
+			for (const Sakura::Preview3D::PreviewLine& line : overlay.hitboxes)
+				dl->AddLine(S(line.x0, line.y0), S(line.x1, line.y1), col, 1.5f);
+		}
+		if (cvar.visual_lines)
+		{
+			const ImRGBA color = previewColor(cvar.visual_lines_color_tt, cvar.rainbow_snaplines_tt != 0);
+			dl->AddLine(S(110.0f, 350.0f), S(overlay.originX, overlay.originY), ImGui::GetColorU32(ImVec4(color.r, color.g, color.b, color.a)), 2.0f);
+		}
+		if (cvar.visual_line_of_sight)
+			dl->AddLine(S(bcx, by + bh * 0.12f), S(215.0f, by + bh * 0.02f), los_col, 2.0f);
+		if (cvar.visual_bullet_trace)
+		{
+			const float traceY = by + bh * 0.42f;
+			ImVec2 a = S(bx + bw * 0.62f, traceY), b = S(215.0f, by + bh * 0.52f);
+			ImVec2 d(b.x - a.x, b.y - a.y);
+			const float len = sqrtf(d.x * d.x + d.y * d.y);
+			if (len > 0.0f)
+			{
+				d.x /= len; d.y /= len;
+				const ImU32 traceColor = ImGui::GetColorU32(ImVec4(previewBoxColor.r, previewBoxColor.g, previewBoxColor.b, previewBoxColor.a));
+				for (float t = 0.0f; t < len; t += 10.0f)
+				{
+					const float e = ImMin(t + 6.0f, len);
+					dl->AddLine(ImVec2(a.x + d.x * t, a.y + d.y * t), ImVec2(a.x + d.x * e, a.y + d.y * e), traceColor, 2.0f);
+				}
+			}
+		}
+
+		if (cvar.visual_name) centered("EvilScream", bcx, by - 10.0f, white);
+		if (cvar.visual_vip) centered("VIP", bcx, by - (cvar.visual_name ? 26.0f : 10.0f), white);
+		if (cvar.visual_weapon) centered("AK-47", bcx, by + bh + 14.0f, white);
+		if (cvar.visual_model)
+		{
+			const char* modelText = overlay.modelName.empty() ? "leet" : overlay.modelName.c_str();
+			centered(modelText, bcx, by + bh + (cvar.visual_weapon ? 27.0f : 14.0f), white);
+		}
+	}
+	else if (hasPreviewTexture && overlay.valid && visualstab == 2)
+	{
+		const float bx = overlay.boxX;
+		const float by = overlay.boxY;
+		const float bw = overlay.boxW;
+		const float bh = overlay.boxH;
+		const float bcx = bx + bw * 0.5f;
+
+		if (cvar.visual_box_world)
+		{
+			const ImVec2 boxPos = S(bx, by);
+			Sakura::Esp::World::DrawBox(boxPos.x, boxPos.y, bw, bh);
+		}
+		if (cvar.skeleton_world_bone)
+		{
+			const ImRGBA color = previewColor(cvar.skeleton_world_bone_color, cvar.rainbow_world_bone != 0);
+			const ImU32 col = ImGui::GetColorU32(ImVec4(color.r, color.g, color.b, color.a));
+			for (const Sakura::Preview3D::PreviewLine& line : overlay.skeleton)
+				dl->AddLine(S(line.x0, line.y0), S(line.x1, line.y1), col, 2.0f);
+		}
+		if (cvar.skeleton_world_hitbox)
+		{
+			const ImRGBA color = previewColor(cvar.skeleton_world_hitbox_color, cvar.rainbow_world_hitbox != 0);
+			const ImU32 col = ImGui::GetColorU32(ImVec4(color.r, color.g, color.b, color.a));
+			for (const Sakura::Preview3D::PreviewLine& line : overlay.hitboxes)
+				dl->AddLine(S(line.x0, line.y0), S(line.x1, line.y1), col, 1.5f);
+		}
+		if (cvar.visual_model_world)
+		{
+			const char* fullName = overlay.modelName.empty() ? "w_ak47" : overlay.modelName.c_str();
+			const char* label = (strlen(fullName) > 2) ? fullName + 2 : fullName;
+			centeredTop(label, bcx, by - 16.0f, white);
+		}
+		if (cvar.visual_name_world)
+			centeredTop("EvilScream", bcx, by + bh, ImGui::GetColorU32(ImVec4(1.0f, 0.0f, 0.0f, alpha)));
+	}
+	else if (!hasPreviewTexture)
+	{
+		if (cvar.visual_box)
+			dl->AddRect(S(53, 42), S(167, 342), box_col, 0.0f, 0, 2.0f);
+		if (cvar.visual_health)
+		{
+			dl->AddRectFilled(S(43, 42), S(48, 342), ImGui::GetColorU32(ImVec4(0.204f, 0.165f, 0.231f, alpha)), 0.0f);
+			dl->AddRectFilled(S(43, 114), S(48, 342), health_col, 0.0f);
+		}
+		if (cvar.visual_reload_bar)
+			dl->AddRectFilled(S(172, 42), S(177, 342), reload_col, 0.0f);
+		if (cvar.skeleton_player_bone)
+		{
+			dl->AddLine(S(110, 75), S(110, 200), skeleton_col, 2.0f);
+			dl->AddLine(S(77, 120), S(143, 120), skeleton_col, 2.0f);
+			dl->AddLine(S(77, 120), S(71, 195), skeleton_col, 2.0f);
+			dl->AddLine(S(143, 120), S(149, 195), skeleton_col, 2.0f);
+			dl->AddLine(S(110, 200), S(93, 335), skeleton_col, 2.0f);
+			dl->AddLine(S(110, 200), S(127, 335), skeleton_col, 2.0f);
+		}
+		if (cvar.skeleton_player_hitbox)
+		{
+			dl->AddCircle(S(110, 75), 27.0f, hitbox_col, 32, 2.0f);
+			dl->AddRect(S(83, 106), S(137, 196), hitbox_col, 0.0f, 0, 2.0f);
+		}
+		if (cvar.visual_lines)
+			dl->AddLine(S(110, 370), S(110, 344), snapline_col, 2.0f);
+		if (cvar.visual_line_of_sight)
+			dl->AddLine(S(110, 75), S(210, 55), los_col, 2.0f);
+		if (cvar.visual_bullet_trace)
+		{
+			ImVec2 a = S(135, 165), b = S(215, 200);
+			ImVec2 d(b.x - a.x, b.y - a.y);
+			float len = sqrtf(d.x * d.x + d.y * d.y);
+			if (len > 0.0f)
+			{
+				d.x /= len; d.y /= len;
+				for (float t = 0.0f; t < len; t += 10.0f)
+				{
+					float e = ImMin(t + 6.0f, len);
+					dl->AddLine(ImVec2(a.x + d.x * t, a.y + d.y * t), ImVec2(a.x + d.x * e, a.y + d.y * e), trace_col, 2.0f);
+				}
+			}
+		}
+
+		if (cvar.visual_name) centered("EvilScream", 110.0f, 32.0f, white);
+		if (cvar.visual_vip) centered("VIP", 110.0f, 16.0f, white);
+		if (cvar.visual_weapon) centered("AK-47", 110.0f, 356.0f, white);
+		if (cvar.visual_model) centered("leet", 110.0f, 369.0f, white);
+	}
 
 	dl->PopClipRect();
 }
@@ -2453,10 +2611,10 @@ void DrawMenuWindow()
 		search_focus_anim = AnimApproach(search_focus_anim, search_focused ? 1.0f : 0.0f, 16.0f);
 
 		// section nav
-		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc", "Sakura", "Lua" };
+		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc", "Sakura", "Lua", "Server" };
 		static float nav_ind_y = -1.0f;
-		static float nav_sel_anim[6] = { 0, 0, 0, 0, 0, 0 };
-		static float nav_hover_anim[6] = { 0, 0, 0, 0, 0, 0 };
+		static float nav_sel_anim[7] = { 0, 0, 0, 0, 0, 0, 0 };
+		static float nav_hover_anim[7] = { 0, 0, 0, 0, 0, 0, 0 };
 		float nav_target_y = 69.0f + tab * 43.0f;
 		if (nav_ind_y < 0.0f) nav_ind_y = nav_target_y;
 		nav_ind_y = AnimApproach(nav_ind_y, nav_target_y, 18.0f);
@@ -2493,6 +2651,7 @@ void DrawMenuWindow()
 				misctab = 0;
 				sakuratab = 0;
 				luatab = 0;
+				servertab = 0;
 				g_search[0] = 0;
 			}
 		}
@@ -2668,7 +2827,7 @@ void DrawMenuWindow()
 		else
 		{
 			char key_buf[96];
-			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab, sakuratab, luatab);
+			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab, sakuratab, luatab, servertab);
 			new_key = key_buf;
 		}
 		if (just_opened || new_key != content_key)
@@ -2740,7 +2899,7 @@ void DrawMenuWindow()
 			blocks.reserve(items.size());
 			BuildLayoutBlocks(items, CurrentLayoutKey(), blocks);
 
-			bool preview = (tab == 2 && visualstab == 0);
+			bool preview = (tab == 2 && visualstab <= 2);
 			bool target = false;
 			bool target_rage = false;
 			float* target_hitbox = nullptr;
@@ -2785,7 +2944,7 @@ void DrawMenuWindow()
 				DrawTargetPanel(root_pos, list_x + list_w + 16.0f + slide_x, list_y, 250.0f, list_h, target_hitbox, target_fov, target_rage);
 				RenderSingleColumn(blocks, list_x, list_y, list_w, list_h, slide_x);
 			}
-			else if (tab == 4 || tab == 5 || (tab == 3 && misctab == 1))
+			else if (tab == 4 || tab == 5 || tab == 6 || (tab == 3 && misctab == 1))
 			{
 				// Sakura, Lua and Players contain full-width custom panels; keep them in one column.
 				RenderSingleColumn(blocks, list_x, list_y, full_list_w, list_h, slide_x);

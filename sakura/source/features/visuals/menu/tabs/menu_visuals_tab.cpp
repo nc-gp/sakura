@@ -25,6 +25,7 @@ void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 			{ "TT", cvar.visual_lines_color_tt, &cvar.rainbow_snaplines_tt },
 			{ "CT", cvar.visual_lines_color_ct, &cvar.rainbow_snaplines_ct },
 		});
+		Sakura::Menu::Widgets::Checkbox(/*Off-screen arrows*/"Off-screen arrows", &cvar.visual_lines_offscreen);
 		Sakura::Menu::Widgets::Checkbox(/*Weapon Name*/"Weapon Name", &cvar.visual_weapon);
 		Sakura::Menu::Widgets::Checkbox(/*Bullet Trace*/"Bullet Trace", &cvar.visual_bullet_trace);
 		Sakura::Menu::Widgets::Checkbox(/*Line of Sight*/"Line of Sight", &cvar.visual_line_of_sight, {
@@ -35,6 +36,8 @@ void Sakura::Menu::Tabs::Visuals::PlayerEsp()
 	{
 		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Snaplines Thickness*/"Snaplines Thickness", &cvar.visual_lines_thickness, 1.f, 10.f, "%.0f");
+		Sakura::Menu::Widgets::SliderFloat(/*Arrow radius*/"Arrow radius", &cvar.visual_lines_offscreen_radius, 40.f, 400.f, "%.0f");
+		Sakura::Menu::Widgets::SliderFloat(/*Arrow size*/"Arrow size", &cvar.visual_lines_offscreen_size, 4.f, 30.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Line of Sight Distance*/"Line of Sight Distance", &cvar.visual_line_of_sight_distance, 20.f, 1000.f, "%.0f");
 		Sakura::Menu::Widgets::Combo(
 			/*Box Type*/"Box Type",
@@ -146,6 +149,7 @@ void Sakura::Menu::Tabs::Visuals::LocalCharacter()
 		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_local_glow, {
 			{ "Glow", cvar.visual_local_glow_color, &cvar.rainbow_local_glow },
 		});
+		Sakura::Menu::Widgets::Combo(/*Model*/"Model", &cvar.visual_local_model, Sakura::LocalModel::ComboItems());
 		Sakura::Menu::Widgets::Checkbox(/*Third person*/"Third person", &cvar.visual_chase_cam, {}, {
 			{ "Toggle", &cvar.misc_thirdperson_key },
 		});
@@ -425,8 +429,23 @@ void Sakura::Menu::Tabs::Visuals::WorldChams()
 	}
 }
 
-void Sakura::Menu::Tabs::Visuals::WorldMap()
+void Sakura::Menu::Tabs::Visuals::WorldGlow()
 {
+	{
+		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_world_glow, {
+			{ "World", cvar.visual_world_glow_color, &cvar.rainbow_world_glow },
+		});
+	}
+	{
+		ImGui::PushItemWidth(-1);
+		Sakura::Menu::Widgets::SliderFloat(/*Glow thickness*/"Glow thickness", &cvar.visual_world_glow_thickness, 12.f, 64.f, "%.0f");
+		ImGui::PopItemWidth();
+	}
+}
+
+void Sakura::Menu::Tabs::Visuals::Map()
+{
+	Sakura::Menu::Tabs::Visuals::Radar();
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Light*/"Light", &cvar.visual_lightmap, {
 			{ "Light", cvar.visual_lightmap_color, &cvar.rainbow_world_maplight, [] { Sakura::Map::mapLighted = false; } },
@@ -452,32 +471,18 @@ void Sakura::Menu::Tabs::Visuals::DeathMarks()
 	}
 	{
 		ImGui::PushItemWidth(-1);
+		if (cvar.visual_deathmark_glow)
+			Sakura::Menu::Widgets::SliderFloat(/*Glow thickness*/"Glow thickness", &cvar.visual_deathmark_glow_thickness, 1.f, 64.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Stays*/"Stays", &cvar.visual_deathmark_seconds, 0.f, 8.f, "%.0fs");
-		Sakura::Menu::Widgets::SliderFloat(/*Transparency*/"Transparency", &cvar.visual_deathmark_transparency, 0.f, 128.f, "%.0f");
+		Sakura::Menu::Widgets::SliderFloat(/*Transparency*/"Transparency", &cvar.visual_deathmark_transparency, 0.f, 255.f, "%.0f");
 		ImGui::PopItemWidth();
 	}
 }
 
 void Sakura::Menu::Tabs::Visuals::Skins()
 {
-	{
-		Sakura::Menu::Widgets::Checkbox(/*Sky*/"Sky", &cvar.visual_sky);
-		Sakura::Menu::Widgets::Checkbox(/*Player*/"Player", &cvar.visual_skins_player);
-		Sakura::Menu::Widgets::Checkbox(/*Player Weapon*/"Player Weapon", &cvar.visual_skins_player_weapon);
-		Sakura::Menu::Widgets::Checkbox(/*Player Backweapon*/"Player Backweapon", &cvar.visual_skins_player_backweapon);
-		Sakura::Menu::Widgets::Checkbox(/*Player Backpack*/"Player Backpack", &cvar.visual_skins_backpack);
-		Sakura::Menu::Widgets::Checkbox(/*Player Thighpack*/"Player Thighpack", &cvar.visual_skins_thighpack);
-		Sakura::Menu::Widgets::Checkbox(/*View Model Weapon*/"View Model Weapon", &cvar.visual_skins_viewmodel);
-		Sakura::Menu::Widgets::Checkbox(/*View Model Hands*/"View Model Hands", &cvar.visual_skins_viewmodel_hands);
-		Sakura::Menu::Widgets::Checkbox(/*Bullet Shell*/"Bullet Shell", &cvar.visual_skins_bullet_shell);
-		Sakura::Menu::Widgets::Checkbox(/*World*/"World", &cvar.visual_skins_world);
-		Sakura::Menu::Widgets::Checkbox(/*Chicken*/"Chicken", &cvar.visual_skins_chicken);
-	}
-	{
-		Sakura::Menu::Ui::Button(/*Reload Textures*/"Reload Textures", [] { loadtexturemodel = true; });
-		Sakura::Menu::Ui::Button(/*Reload Sky Texture*/"Reload Sky Texture", [] { Sakura::Sky::skyTextureLoaded = false; });
-	}
 }
+
 
 void Sakura::Menu::Tabs::Visuals::Removals()
 {

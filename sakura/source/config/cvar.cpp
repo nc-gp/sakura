@@ -8,6 +8,18 @@ CVARlist cvar;
 StringFinder names; 
 std::vector<Entry> entries;
 
+namespace
+{
+	struct StringEntry
+	{
+		std::string name;
+		char* buffer = nullptr;
+		size_t size = 0;
+	};
+
+	std::vector<StringEntry> stringEntries;
+}
+
 int Sakura::Config::SelectedConfig = 0;
 int Sakura::Config::DefaultConfig = 0;
 int Sakura::Config::ConfigCount = 0;
@@ -188,6 +200,17 @@ void Sakura::Config::Save(std::ofstream& ofs)
 		Entry& r = entries[names.num];
 		ofs << names.str << /*=*/"=" << *(float*)r.data << /*\n*/"\n";
 	}
+
+	for (const StringEntry& entry : stringEntries)
+	{
+		std::string value = entry.buffer ? entry.buffer : "";
+		for (char& c : value)
+		{
+			if (c == '\r' || c == '\n')
+				c = ' ';
+		}
+		ofs << entry.name << "=" << value << "\n";
+	}
 }
 
 void Sakura::Config::Load()
@@ -251,6 +274,30 @@ void Sakura::Config::Load()
 		loaded++;
 	}
 
+	for (const StringEntry& entry : stringEntries)
+	{
+		const std::string currentName = ConfigIni::ToLowerAscii(entry.name);
+		knownCurrent.insert(currentName);
+
+		std::string rawValue;
+		const ConfigIni::CvarRename* renamedBy = nullptr;
+		const bool hasValue = ConfigIni::ResolveCvarValue(fileValues, currentName, rawValue, renamedBy);
+
+		if (!hasValue)
+		{
+			defaulted++;
+			continue;
+		}
+
+		if (entry.buffer && entry.size > 0)
+		{
+			strncpy_s(entry.buffer, entry.size, rawValue.c_str(), _TRUNCATE);
+			entry.buffer[entry.size - 1] = '\0';
+		}
+
+		loaded++;
+	}
+
 	for (const ConfigIni::CvarRename& rename : ConfigIni::kCvarRenames)
 	{
 		const std::string oldName = ConfigIni::ToLowerAscii(rename.oldName);
@@ -293,6 +340,23 @@ void Sakura::Cvar::New(const char* cvarName, float &value, float defaultValue)
 	value = defaultValue;
 }
 
+void Sakura::Cvar::NewString(const char* cvarName, char* buffer, size_t size, const char* defaultValue)
+{
+	if (!cvarName || !buffer || size == 0)
+		return;
+
+	StringEntry entry;
+	entry.name = cvarName;
+	entry.buffer = buffer;
+	entry.size = size;
+	stringEntries.push_back(entry);
+
+	if (defaultValue)
+		strncpy_s(buffer, size, defaultValue, _TRUNCATE);
+
+	buffer[size - 1] = '\0';
+}
+
 void Sakura::File::Init()
 {
 	const std::string cd = Sakura::CheatDir;
@@ -324,6 +388,7 @@ inline std::string Sakura::File::GetSakuraDir(const char* basename)
 void CVARlist::init()
 {
 	char str[256];
+	stringEntries.clear();
 
 	Sakura::Cvar::New(/*rage_active*/"rage_active", cvar.rage_active);
 	Sakura::Cvar::New(/*rage_wall*/"rage_wall", cvar.rage_wall);
@@ -495,6 +560,12 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*misc_skipframes_count*/"misc_skipframes_count", cvar.misc_skipframes_count);
 	Sakura::Cvar::New(/*misc_fakelatency*/"misc_fakelatency", cvar.misc_fakelatency);
 	Sakura::Cvar::New(/*misc_fakelatency_amount*/"misc_fakelatency_amount", cvar.misc_fakelatency_amount, 50.0);
+	Sakura::Cvar::New(/*misc_net_monitor*/"misc_net_monitor", cvar.misc_net_monitor, 1.0);
+	Sakura::Cvar::New(/*misc_net_cmd_filter_enable*/"misc_net_cmd_filter_enable", cvar.misc_net_cmd_filter_enable);
+	Sakura::Cvar::New(/*misc_net_cmd_filter_all*/"misc_net_cmd_filter_all", cvar.misc_net_cmd_filter_all);
+	Sakura::Cvar::New(/*misc_net_cmd_filter_print_blocked*/"misc_net_cmd_filter_print_blocked", cvar.misc_net_cmd_filter_print_blocked);
+	Sakura::Cvar::New(/*misc_net_cmd_filter_print_every*/"misc_net_cmd_filter_print_every", cvar.misc_net_cmd_filter_print_every);
+	Sakura::Cvar::New(/*misc_net_liar_enable*/"misc_net_liar_enable", cvar.misc_net_liar_enable);
 	Sakura::Cvar::New(/*misc_backtrack_chams*/"misc_backtrack_chams", cvar.misc_backtrack_chams);
 	Sakura::Cvar::New(/*misc_backtrack_wireframe*/"misc_backtrack_wireframe", cvar.misc_backtrack_wireframe);
 	Sakura::Cvar::New(/*misc_backtrack_wireframe_mode*/"misc_backtrack_wireframe_mode", cvar.misc_backtrack_wireframe_mode);
@@ -614,6 +685,7 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_chase_cam*/"visual_chase_cam", cvar.visual_chase_cam);
 	Sakura::Cvar::New(/*visual_chase_back*/"visual_chase_back", cvar.visual_chase_back, 100.0);
 	Sakura::Cvar::New(/*visual_chase_up*/"visual_chase_up", cvar.visual_chase_up, 16.0);
+	Sakura::Cvar::New(/*visual_local_model*/"visual_local_model", cvar.visual_local_model);
 	Sakura::Cvar::New(/*visual_grenade_trajectory*/"visual_grenade_trajectory", cvar.visual_grenade_trajectory);
 	Sakura::Cvar::New(/*visual_grenade_trajectory_point_color[0]*/"visual_grenade_trajectory_point_color[0]", cvar.visual_grenade_trajectory_point_color[0], 1.0);
 	Sakura::Cvar::New(/*visual_grenade_trajectory_point_color[1]*/"visual_grenade_trajectory_point_color[1]", cvar.visual_grenade_trajectory_point_color[1], 1.0);
@@ -635,23 +707,11 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_lightmap_color[0]*/"visual_lightmap_color[0]", cvar.visual_lightmap_color[0], 1.0);
 	Sakura::Cvar::New(/*visual_lightmap_color[1]*/"visual_lightmap_color[1]", cvar.visual_lightmap_color[1], 1.0);
 	Sakura::Cvar::New(/*visual_lightmap_color[2]*/"visual_lightmap_color[2]", cvar.visual_lightmap_color[2], 1.0);
-	Sakura::Cvar::New(/*visual_sky*/"visual_sky", cvar.visual_sky);
-	Sakura::Cvar::New(/*visual_skins_player*/"visual_skins_player", cvar.visual_skins_player);
-	Sakura::Cvar::New(/*visual_skins_player_weapon*/"visual_skins_player_weapon", cvar.visual_skins_player_weapon);
-	Sakura::Cvar::New(/*visual_skins_player_backweapon*/"visual_skins_player_backweapon", cvar.visual_skins_player_backweapon);
-	Sakura::Cvar::New(/*visual_skins_backpack*/"visual_skins_backpack", cvar.visual_skins_backpack);
-	Sakura::Cvar::New(/*visual_skins_thighpack*/"visual_skins_thighpack", cvar.visual_skins_thighpack);
-	Sakura::Cvar::New(/*visual_skins_viewmodel*/"visual_skins_viewmodel", cvar.visual_skins_viewmodel);
 	Sakura::Cvar::New(/*visual_skins_viewmodel_color[0]*/"visual_skins_viewmodel_color[0]", cvar.visual_skins_viewmodel_color[0], 1.0);
 	Sakura::Cvar::New(/*visual_skins_viewmodel_color[1]*/"visual_skins_viewmodel_color[1]", cvar.visual_skins_viewmodel_color[1], 1.0);
 	Sakura::Cvar::New(/*visual_skins_viewmodel_color[2]*/"visual_skins_viewmodel_color[2]", cvar.visual_skins_viewmodel_color[2], 0.5);
 	Sakura::Cvar::New(/*visual_skins_viewmodel_color[3]*/"visual_skins_viewmodel_color[3]", cvar.visual_skins_viewmodel_color[3], 1.0);
-	Sakura::Cvar::New(/*visual_skins_viewmodel_hands*/"visual_skins_viewmodel_hands", cvar.visual_skins_viewmodel_hands);
 	Sakura::Cvar::New(/*visual_skins_viewmodel_nohands*/"visual_skins_viewmodel_nohands", cvar.visual_skins_viewmodel_nohands);
-	Sakura::Cvar::New(/*visual_skins_world*/"visual_skins_world", cvar.visual_skins_world);
-	Sakura::Cvar::New(/*visual_skins_bullet_shell*/"visual_skins_bullet_shell", cvar.visual_skins_bullet_shell);
-	Sakura::Cvar::New(/*visual_skins_wall*/"visual_skins_wall", cvar.visual_skins_wall);
-	Sakura::Cvar::New(/*visual_skins_chicken*/"visual_skins_chicken", cvar.visual_skins_chicken);
 	Sakura::Cvar::New(/*visual_viewmodel_fov*/"visual_viewmodel_fov", cvar.visual_viewmodel_fov);
 	Sakura::Cvar::New(/*visual_lambert*/"visual_lambert", cvar.visual_lambert);
 	Sakura::Cvar::New(/*visual_lambert_color_tt[0]*/"visual_lambert_color_tt[0]", cvar.visual_lambert_color_tt[0], 1.0);
@@ -697,6 +757,9 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_lines_color_ct[1]*/"visual_lines_color_ct[1]", cvar.visual_lines_color_ct[1]);
 	Sakura::Cvar::New(/*visual_lines_color_ct[2]*/"visual_lines_color_ct[2]", cvar.visual_lines_color_ct[2]);
 	Sakura::Cvar::New(/*visual_lines_color_ct[3]*/"visual_lines_color_ct[3]", cvar.visual_lines_color_ct[3], 1.0);
+	Sakura::Cvar::New(/*visual_lines_offscreen*/"visual_lines_offscreen", cvar.visual_lines_offscreen, 1.0);
+	Sakura::Cvar::New(/*visual_lines_offscreen_radius*/"visual_lines_offscreen_radius", cvar.visual_lines_offscreen_radius, 100.0);
+	Sakura::Cvar::New(/*visual_lines_offscreen_size*/"visual_lines_offscreen_size", cvar.visual_lines_offscreen_size, 12.0);
 	Sakura::Cvar::New(/*visual_hud_clear*/"visual_hud_clear", cvar.visual_hud_clear);
 	Sakura::Cvar::New(/*visual_bullet_trace*/"visual_bullet_trace", cvar.visual_bullet_trace);
 	Sakura::Cvar::New(/*visual_bullet_trace_local*/"visual_bullet_trace_local", cvar.visual_bullet_trace_local);
@@ -808,6 +871,7 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_deathmark_enable*/"visual_deathmark_enable", cvar.visual_deathmark_enable);
 	Sakura::Cvar::New(/*visual_deathmark_seconds*/"visual_deathmark_seconds", cvar.visual_deathmark_seconds, 5.0);
 	Sakura::Cvar::New(/*visual_deathmark_glow*/"visual_deathmark_glow", cvar.visual_deathmark_glow);
+	Sakura::Cvar::New(/*visual_deathmark_glow_thickness*/"visual_deathmark_glow_thickness", cvar.visual_deathmark_glow_thickness, 12.0);
 	Sakura::Cvar::New(/*visual_deathmark_transparency*/"visual_deathmark_transparency", cvar.visual_deathmark_transparency, 128.0);
 	Sakura::Cvar::New(/*visual_deathmark_color[0]*/"visual_deathmark_color[0]", cvar.visual_deathmark_color[0], 1.0);
 	Sakura::Cvar::New(/*visual_deathmark_color[1]*/"visual_deathmark_color[1]", cvar.visual_deathmark_color[1], 1.0);
@@ -898,6 +962,12 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_local_glow_color[1]*/"visual_local_glow_color[1]", cvar.visual_local_glow_color[1], 1.0);
 	Sakura::Cvar::New(/*visual_local_glow_color[2]*/"visual_local_glow_color[2]", cvar.visual_local_glow_color[2], 1.0);
 	Sakura::Cvar::New(/*visual_local_glow_color[3]*/"visual_local_glow_color[3]", cvar.visual_local_glow_color[3], 1.0);
+	Sakura::Cvar::New(/*visual_world_glow*/"visual_world_glow", cvar.visual_world_glow);
+	Sakura::Cvar::New(/*visual_world_glow_thickness*/"visual_world_glow_thickness", cvar.visual_world_glow_thickness, 12.0);
+	Sakura::Cvar::New(/*visual_world_glow_color[0]*/"visual_world_glow_color[0]", cvar.visual_world_glow_color[0], 1.0);
+	Sakura::Cvar::New(/*visual_world_glow_color[1]*/"visual_world_glow_color[1]", cvar.visual_world_glow_color[1], 1.0);
+	Sakura::Cvar::New(/*visual_world_glow_color[2]*/"visual_world_glow_color[2]", cvar.visual_world_glow_color[2], 1.0);
+	Sakura::Cvar::New(/*visual_world_glow_color[3]*/"visual_world_glow_color[3]", cvar.visual_world_glow_color[3], 1.0);
 	
 	Sakura::Cvar::New(/*chams_local*/"chams_local", cvar.chams_local);
 	Sakura::Cvar::New(/*chams_local_wireframe*/"chams_local_wireframe", cvar.chams_local_wireframe);
@@ -967,6 +1037,7 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*rainbow_backtrack_light*/"rainbow_backtrack_light", cvar.rainbow_backtrack_light);
 	Sakura::Cvar::New(/*rainbow_backtrack_chams*/"rainbow_backtrack_chams", cvar.rainbow_backtrack_chams);
 	Sakura::Cvar::New(/*rainbow_world_light*/"rainbow_world_light", cvar.rainbow_world_light);
+	Sakura::Cvar::New(/*rainbow_world_glow*/"rainbow_world_glow", cvar.rainbow_world_glow);
 	Sakura::Cvar::New(/*rainbow_deathmark_glow*/"rainbow_deathmark_glow", cvar.rainbow_deathmark_glow);
 	Sakura::Cvar::New(/*rainbow_skeleton_tt*/"rainbow_skeleton_tt", cvar.rainbow_skeleton_tt);
 	Sakura::Cvar::New(/*rainbow_skeleton_ct*/"rainbow_skeleton_ct", cvar.rainbow_skeleton_ct);
@@ -978,6 +1049,15 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*rainbow_world_maplight*/"rainbow_world_maplight", cvar.rainbow_world_maplight);
 	Sakura::Cvar::New(/*rainbow_local_glow*/"rainbow_local_glow", cvar.rainbow_local_glow);
 	Sakura::Cvar::New(/*rainbow_hud*/"rainbow_hud", cvar.rainbow_hud);
+
+	Sakura::Cvar::NewString("net_cmd_filter_commands", Sakura::NetExploits::g_cmdFilterCommands, sizeof(Sakura::NetExploits::g_cmdFilterCommands), "fps_max; developer; fps_override");
+	for (int i = 0; i < Sakura::NetExploits::g_liarEntryCount; ++i)
+	{
+		Sakura::NetExploits::LiarEntry& entry = Sakura::NetExploits::g_liarEntries[i];
+		char key[128];
+		snprintf(key, sizeof(key), "net_liar_%s", entry.name);
+		Sakura::Cvar::NewString(key, entry.value, sizeof(entry.value), entry.defaultValue);
+	}
 }
 
 void SaveCvar()

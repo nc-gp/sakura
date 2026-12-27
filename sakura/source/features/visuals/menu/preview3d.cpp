@@ -55,6 +55,7 @@ namespace
 	bool g_loggedModelReady = false;
 	bool g_loggedDrawFailure = false;
 	DWORD g_modelRetryTick = 0;
+	int g_previewSelectionRevision = -1;
 
 	model_t* g_previewModel = nullptr;
 	int g_previewSequence = 1;
@@ -66,6 +67,51 @@ namespace
 	Vector g_cameraForward;
 	float g_projectionMatrix[16] = {};
 	float g_viewMatrix[16] = {};
+	Sakura::Preview3D::PreviewTarget g_target = Sakura::Preview3D::PreviewTarget::Enemy;
+	constexpr float kDefaultPlayerYaw = 0.45f;
+	constexpr float kDefaultPlayerPitch = 0.08f;
+	constexpr float kDefaultWorldYaw = 1.05f;
+	constexpr float kDefaultWorldPitch = 0.12f;
+	float g_cameraYaw = kDefaultPlayerYaw;
+	float g_cameraPitch = kDefaultPlayerPitch;
+	float g_cameraDistance = 140.0f;
+	Vector g_focusCenter(3.84f, -6.57f, -3.43f);
+	bool g_focusInitialized = false;
+	Sakura::Preview3D::PreviewOverlay g_overlay;
+
+	bool IsWorldTarget()
+	{
+		return g_target == Sakura::Preview3D::PreviewTarget::World;
+	}
+
+	void ResetForTarget(const Sakura::Preview3D::PreviewTarget target)
+	{
+		if (g_target == target)
+			return;
+
+		g_target = target;
+		g_previewModel = nullptr;
+		g_modelRetryTick = 0;
+		g_previewSelectionRevision = -1;
+		g_loggedModelReady = false;
+		g_loggedDrawFailure = false;
+		g_focusInitialized = false;
+		g_cameraDistance = 140.0f;
+		g_focusCenter = target == Sakura::Preview3D::PreviewTarget::World ? Vector(0.0f, 0.0f, 0.0f) : Vector(3.84f, -6.57f, -3.43f);
+		if (target == Sakura::Preview3D::PreviewTarget::World)
+		{
+			g_cameraYaw = kDefaultWorldYaw;
+			g_cameraPitch = kDefaultWorldPitch;
+		}
+		else
+		{
+			g_cameraYaw = kDefaultPlayerYaw;
+			g_cameraPitch = kDefaultPlayerPitch;
+		}
+		g_overlay.valid = false;
+		g_overlay.skeleton.clear();
+		g_overlay.hitboxes.clear();
+	}
 
 	void* LoadGLProc(const char* name, const char* extName)
 	{
@@ -213,19 +259,69 @@ namespace
 		if (!g_Studio.Mod_ForName)
 			return nullptr;
 
-		static const char* const candidates[] = {
+		if (g_target == Sakura::Preview3D::PreviewTarget::Local)
+		{
+			if (model_s* selectedModel = Sakura::LocalModel::GetSelectedModel())
+			{
+				g_previewModel = selectedModel;
+				Sakura::Log::File("[preview3d] loaded selected local model %s", selectedModel->name ? selectedModel->name : "(unnamed)");
+				return selectedModel;
+			}
+
+			if (Sakura::Player::Local::InGame() && pmove && g_Studio.SetupPlayerModel && pmove->player_index >= 0 && pmove->player_index < 32)
+			{
+				model_t* localModel = g_Studio.SetupPlayerModel(pmove->player_index);
+				if (localModel && localModel->name)
+				{
+					g_previewModel = localModel;
+					Sakura::Log::File("[preview3d] loaded local model %s", localModel->name);
+					return localModel;
+				}
+			}
+		}
+
+		static const char* const enemyCandidates[] = {
 			"models/player/leet/leet.mdl",
 			"models/player/gign/gign.mdl",
 			"models/player.mdl",
 		};
+		static const char* const localTtCandidates[] = {
+			"models/player/leet/leet.mdl",
+			"models/player/gign/gign.mdl",
+			"models/player.mdl",
+		};
+		static const char* const localCtCandidates[] = {
+			"models/player/gign/gign.mdl",
+			"models/player/leet/leet.mdl",
+			"models/player.mdl",
+		};
+		static const char* const worldCandidates[] = {
+			"models/w_ak47.mdl",
+			"models/w_deagle.mdl",
+			"models/w_awp.mdl",
+		};
 
-		for (const char* path : candidates)
+		const char* const* candidates = enemyCandidates;
+		int count = static_cast<int>(sizeof(enemyCandidates) / sizeof(enemyCandidates[0]));
+		if (g_target == Sakura::Preview3D::PreviewTarget::Local)
 		{
-			model_t* model = g_Studio.Mod_ForName(path, false);
+			const bool tt = g_Local.iTeam == TEAM_TT;
+			candidates = tt ? localTtCandidates : localCtCandidates;
+			count = static_cast<int>(sizeof(localTtCandidates) / sizeof(localTtCandidates[0]));
+		}
+		else if (g_target == Sakura::Preview3D::PreviewTarget::World)
+		{
+			candidates = worldCandidates;
+			count = static_cast<int>(sizeof(worldCandidates) / sizeof(worldCandidates[0]));
+		}
+
+		for (int i = 0; i < count; ++i)
+		{
+			model_t* model = g_Studio.Mod_ForName(candidates[i], false);
 			if (model)
 			{
 				g_previewModel = model;
-				Sakura::Log::File("[preview3d] loaded model %s", path);
+				Sakura::Log::File("[preview3d] loaded model %s", candidates[i]);
 				return model;
 			}
 		}
@@ -325,8 +421,315 @@ namespace
 		g_cameraForward = forward;
 	}
 
+	cl_entity_s** GetEngineCurrentEntitySlot()
+	{
+		if (!c_Offset.HwBase || c_Offset.HwSize <= 0xEC98FC + sizeof(void*))
+			return nullptr;
+
+		cl_entity_s** slot = reinterpret_cast<cl_entity_s**>(static_cast<uintptr_t>(c_Offset.HwBase) + 0xEC98FC);
+		const DWORD current = reinterpret_cast<DWORD>(*slot);
+		if (current && (current < c_Offset.HwBase || current >= c_Offset.HwBase + c_Offset.HwSize))
+			return nullptr;
+		return slot;
+	}
+
+	float ComputeFitDistance(const Vector& minBounds, const Vector& maxBounds, const float yaw, const float pitch)
+	{
+		const float aspect = static_cast<float>(Sakura::Preview3D::kTextureWidth) / static_cast<float>(Sakura::Preview3D::kTextureHeight);
+		constexpr float kFovY = 34.0f;
+		const float f = 1.0f / tanf(kFovY * 0.5f * static_cast<float>(M_PI / 180.0));
+		const float projX = f / aspect;
+		const float projY = f;
+
+		const float cp = cosf(pitch);
+		const Vector forward(-cosf(yaw) * cp, -sinf(yaw) * cp, -sinf(pitch));
+		const Vector worldUp(0.0f, 0.0f, 1.0f);
+		Vector right(0.0f, 0.0f, 0.0f);
+		right.CrossProduct(forward, worldUp);
+		right.Normalize();
+		Vector up(0.0f, 0.0f, 0.0f);
+		up.CrossProduct(right, forward);
+		up.Normalize();
+
+		const Vector center = (minBounds + maxBounds) * 0.5f;
+		const float limitX = IsWorldTarget() ? 0.84f : 0.80f;
+		const float limitY = IsWorldTarget() ? 0.78f : 0.74f;
+		float distance = 40.0f;
+
+		for (int ix = 0; ix < 2; ++ix)
+		{
+			for (int iy = 0; iy < 2; ++iy)
+			{
+				for (int iz = 0; iz < 2; ++iz)
+				{
+					const Vector corner(
+						ix ? maxBounds.x : minBounds.x,
+						iy ? maxBounds.y : minBounds.y,
+						iz ? maxBounds.z : minBounds.z);
+					const Vector rel = corner - center;
+					const float camX = fabsf(DotProduct(right, rel));
+					const float camY = fabsf(DotProduct(up, rel));
+					const float camZ = DotProduct(forward, rel);
+					const float reqX = projX * camX / limitX - camZ;
+					const float reqY = projY * camY / limitY - camZ;
+					if (reqX > distance)
+						distance = reqX;
+					if (reqY > distance)
+						distance = reqY;
+				}
+			}
+		}
+
+		if (distance < 30.0f)
+			distance = 30.0f;
+		else if (distance > 600.0f)
+			distance = 600.0f;
+		return distance;
+	}
+
+	bool ProjectPreviewPoint(const Vector& world, float& outX, float& outY)
+	{
+		const Vector delta = world - g_cameraOrigin;
+		const float viewZ = DotProduct(g_cameraForward, delta);
+		if (viewZ <= 0.1f)
+			return false;
+
+		const float viewX = DotProduct(g_cameraRight, delta);
+		const float viewY = DotProduct(g_cameraUp, delta);
+		const float ndcX = (g_projectionMatrix[0] * viewX) / viewZ;
+		const float ndcY = (g_projectionMatrix[5] * viewY) / viewZ;
+		outX = (ndcX * 0.5f + 0.5f) * Sakura::Preview3D::kTextureWidth;
+		const float glY = (ndcY * 0.5f + 0.5f) * Sakura::Preview3D::kTextureHeight;
+		outY = Sakura::Preview3D::kTextureHeight - glY;
+		return true;
+	}
+
+	void TransformPreviewPoint(const Vector& in, const float matrix[3][4], Vector& out)
+	{
+		out.x = in.x * matrix[0][0] + in.y * matrix[0][1] + in.z * matrix[0][2] + matrix[0][3];
+		out.y = in.x * matrix[1][0] + in.y * matrix[1][1] + in.z * matrix[1][2] + matrix[1][3];
+		out.z = in.x * matrix[2][0] + in.y * matrix[2][1] + in.z * matrix[2][2] + matrix[2][3];
+	}
+
+	void BuildPreviewOverlay(studiohdr_t* header)
+	{
+		g_overlay.valid = false;
+		g_overlay.skeleton.clear();
+		g_overlay.hitboxes.clear();
+		g_overlay.modelName = (g_previewModel && g_previewModel->name) ? Sakura::Strings::getfilename(g_previewModel->name) : std::string();
+
+		if (!header || !g_Studio.StudioGetBoneTransform)
+			return;
+
+		BoneMatrix_t* boneMatrices = reinterpret_cast<BoneMatrix_t*>(g_Studio.StudioGetBoneTransform());
+		if (!boneMatrices)
+			return;
+
+		mstudiobone_t* bones = (header->numbones > 0 && header->boneindex > 0)
+			? reinterpret_cast<mstudiobone_t*>((byte*)header + header->boneindex)
+			: nullptr;
+
+		Vector worldMin(1e9f, 1e9f, 1e9f);
+		Vector worldMax(-1e9f, -1e9f, -1e9f);
+		bool haveWorldBounds = false;
+		auto includeWorldPoint = [&](const Vector& p)
+		{
+			if (p.x < worldMin.x) worldMin.x = p.x;
+			if (p.y < worldMin.y) worldMin.y = p.y;
+			if (p.z < worldMin.z) worldMin.z = p.z;
+			if (p.x > worldMax.x) worldMax.x = p.x;
+			if (p.y > worldMax.y) worldMax.y = p.y;
+			if (p.z > worldMax.z) worldMax.z = p.z;
+			haveWorldBounds = true;
+		};
+
+		float ox = 0.0f, oy = 0.0f;
+		Vector origin(0.0f, 0.0f, 0.0f);
+		if (bones && header->numbones > 0)
+			origin = Vector((*boneMatrices)[0][0][3], (*boneMatrices)[0][1][3], (*boneMatrices)[0][2][3]);
+		includeWorldPoint(origin);
+		const bool originVisible = ProjectPreviewPoint(origin, ox, oy);
+		if (originVisible)
+		{
+			g_overlay.originX = ox;
+			g_overlay.originY = oy;
+		}
+
+		if (bones)
+		{
+			for (int i = 0; i < header->numbones && i < MAXSTUDIOBONES; ++i)
+			{
+				const Vector vBone((*boneMatrices)[i][0][3], (*boneMatrices)[i][1][3], (*boneMatrices)[i][2][3]);
+				includeWorldPoint(vBone);
+
+				const int parent = bones[i].parent;
+				if (parent < 0 || parent >= MAXSTUDIOBONES)
+					continue;
+
+				const Vector vParent((*boneMatrices)[parent][0][3], (*boneMatrices)[parent][1][3], (*boneMatrices)[parent][2][3]);
+				float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+				if (ProjectPreviewPoint(vBone, x0, y0) && ProjectPreviewPoint(vParent, x1, y1))
+					g_overlay.skeleton.push_back({ x0, y0, x1, y1 });
+			}
+		}
+
+		// Compute the visible mesh bounds in world and screen space. These are used
+		// for automatic camera framing and as a fallback box for models without hitboxes.
+		float vertexMinX = 1e9f, vertexMinY = 1e9f, vertexMaxX = -1e9f, vertexMaxY = -1e9f;
+		bool haveVertexBounds = false;
+		auto includeVertexPoint = [&](const float x, const float y)
+		{
+			if (x < vertexMinX) vertexMinX = x;
+			if (x > vertexMaxX) vertexMaxX = x;
+			if (y < vertexMinY) vertexMinY = y;
+			if (y > vertexMaxY) vertexMaxY = y;
+			haveVertexBounds = true;
+		};
+
+		mstudiobodyparts_t* bodyParts = (header->numbodyparts > 0 && header->bodypartindex > 0)
+			? reinterpret_cast<mstudiobodyparts_t*>((byte*)header + header->bodypartindex)
+			: nullptr;
+		if (bodyParts)
+		{
+			for (int i = 0; i < header->numbodyparts; ++i)
+			{
+				if (bodyParts[i].nummodels <= 0 || bodyParts[i].modelindex <= 0)
+					continue;
+
+				mstudiomodel_t* models = reinterpret_cast<mstudiomodel_t*>((byte*)header + bodyParts[i].modelindex);
+				for (int m = 0; m < bodyParts[i].nummodels; ++m)
+				{
+					const mstudiomodel_t& subModel = models[m];
+					if (subModel.numverts <= 0 || subModel.vertindex <= 0 || subModel.vertinfoindex <= 0)
+						continue;
+
+					const Vector* verts = reinterpret_cast<const Vector*>((const byte*)header + subModel.vertindex);
+					const byte* vertBones = reinterpret_cast<const byte*>(header) + subModel.vertinfoindex;
+					for (int v = 0; v < subModel.numverts; ++v)
+					{
+						const int bone = vertBones[v];
+						if (bone < 0 || bone >= MAXSTUDIOBONES)
+							continue;
+
+						Vector world;
+						TransformPreviewPoint(verts[v], (*boneMatrices)[bone], world);
+						includeWorldPoint(world);
+						float px = 0.0f, py = 0.0f;
+						if (ProjectPreviewPoint(world, px, py))
+							includeVertexPoint(px, py);
+					}
+				}
+			}
+		}
+
+		float hitMinX = 1e9f, hitMinY = 1e9f, hitMaxX = -1e9f, hitMaxY = -1e9f;
+		bool haveHitboxBounds = false;
+		if (originVisible)
+		{
+			hitMinX = hitMaxX = ox;
+			hitMinY = hitMaxY = oy;
+		}
+		auto includeHitPoint = [&](const float x, const float y)
+		{
+			if (x < hitMinX) hitMinX = x;
+			if (x > hitMaxX) hitMaxX = x;
+			if (y < hitMinY) hitMinY = y;
+			if (y > hitMaxY) hitMaxY = y;
+		};
+
+		mstudiobbox_t* hitboxList = (header->numhitboxes > 0 && header->hitboxindex > 0)
+			? reinterpret_cast<mstudiobbox_t*>((byte*)header + header->hitboxindex)
+			: nullptr;
+
+		static constexpr int kBoxEdges[12][2] = {
+			{ 0, 1 }, { 1, 2 }, { 2, 3 }, { 2, 4 }, { 4, 5 }, { 5, 6 },
+			{ 6, 7 }, { 1, 5 }, { 0, 6 }, { 3, 7 }, { 7, 4 }, { 0, 3 },
+		};
+
+		if (hitboxList)
+		{
+			for (int i = 0; i < header->numhitboxes; ++i)
+			{
+				const int bone = hitboxList[i].bone;
+				if (bone < 0 || bone >= MAXSTUDIOBONES)
+					continue;
+
+				const Vector vCubePoints[8] = {
+					Vector(hitboxList[i].bbmin.x, hitboxList[i].bbmin.y, hitboxList[i].bbmin.z),
+					Vector(hitboxList[i].bbmin.x, hitboxList[i].bbmax.y, hitboxList[i].bbmin.z),
+					Vector(hitboxList[i].bbmax.x, hitboxList[i].bbmax.y, hitboxList[i].bbmin.z),
+					Vector(hitboxList[i].bbmax.x, hitboxList[i].bbmin.y, hitboxList[i].bbmin.z),
+					Vector(hitboxList[i].bbmax.x, hitboxList[i].bbmax.y, hitboxList[i].bbmax.z),
+					Vector(hitboxList[i].bbmin.x, hitboxList[i].bbmax.y, hitboxList[i].bbmax.z),
+					Vector(hitboxList[i].bbmin.x, hitboxList[i].bbmin.y, hitboxList[i].bbmax.z),
+					Vector(hitboxList[i].bbmax.x, hitboxList[i].bbmin.y, hitboxList[i].bbmax.z),
+				};
+
+				Vector vCubePointsTrans[8];
+				for (int x = 0; x < 8; ++x)
+					TransformPreviewPoint(vCubePoints[x], (*boneMatrices)[bone], vCubePointsTrans[x]);
+
+				if (Sakura::Hitboxes::IsShield(vCubePointsTrans))
+					continue;
+
+				float px[8] = {}, py[8] = {};
+				bool visible[8] = {};
+				for (int x = 0; x < 8; ++x)
+				{
+					visible[x] = ProjectPreviewPoint(vCubePointsTrans[x], px[x], py[x]);
+					if (visible[x])
+					{
+						includeHitPoint(px[x], py[x]);
+						haveHitboxBounds = true;
+					}
+				}
+
+				for (const auto& edge : kBoxEdges)
+				{
+					if (visible[edge[0]] && visible[edge[1]])
+						g_overlay.hitboxes.push_back({ px[edge[0]], py[edge[0]], px[edge[1]], py[edge[1]] });
+				}
+			}
+		}
+
+		if (haveWorldBounds && !g_focusInitialized)
+		{
+			g_focusCenter = (worldMin + worldMax) * 0.5f;
+			g_cameraDistance = ComputeFitDistance(worldMin, worldMax, g_cameraYaw, g_cameraPitch);
+			g_focusInitialized = true;
+		}
+
+		if (haveHitboxBounds || haveVertexBounds)
+		{
+			const float minX = haveHitboxBounds ? hitMinX : vertexMinX;
+			const float minY = haveHitboxBounds ? hitMinY : vertexMinY;
+			const float maxX = haveHitboxBounds ? hitMaxX : vertexMaxX;
+			const float maxY = haveHitboxBounds ? hitMaxY : vertexMaxY;
+			g_overlay.boxX = floorf(minX);
+			g_overlay.boxY = floorf(minY);
+			g_overlay.boxW = floorf(maxX) - g_overlay.boxX + 1.0f;
+			g_overlay.boxH = floorf(maxY) - g_overlay.boxY + 1.0f;
+			g_overlay.valid = g_overlay.boxW > 0.0f && g_overlay.boxH > 0.0f;
+		}
+	}
+
 	bool RenderPreviewModel()
 	{
+		if (g_target == Sakura::Preview3D::PreviewTarget::Local)
+		{
+			const int selectionRevision = Sakura::LocalModel::SelectionRevision();
+			if (selectionRevision != g_previewSelectionRevision)
+			{
+				g_previewSelectionRevision = selectionRevision;
+				g_previewModel = nullptr;
+				g_modelRetryTick = 0;
+				g_loggedModelReady = false;
+				g_loggedDrawFailure = false;
+				g_focusInitialized = false;
+				g_cameraDistance = 140.0f;
+			}
+		}
+
 		model_t* model = LoadPreviewModel();
 		if (!model)
 			return false;
@@ -362,7 +765,7 @@ namespace
 		g_previewEntity.curstate.rendercolor.b = 255;
 		g_previewEntity.curstate.renderfx = 0;
 		g_previewEntity.curstate.health = 100;
-		g_previewEntity.curstate.team = TEAM_TT;
+		g_previewEntity.curstate.team = (g_target == Sakura::Preview3D::PreviewTarget::Local && g_Local.iTeam) ? g_Local.iTeam : TEAM_TT;
 		g_previewEntity.curstate.msg_time = clientTime;
 
 		if (!g_pStudio || !g_Interface.StudioDrawModel)
@@ -370,14 +773,13 @@ namespace
 
 		const float aspect = static_cast<float>(Sakura::Preview3D::kTextureWidth) / static_cast<float>(Sakura::Preview3D::kTextureHeight);
 		constexpr float kFovY = 34.0f;
-		constexpr float kDistance = 140.0f;
-		constexpr float kYaw = 0.45f;
-		constexpr float kPitch = 0.08f;
+		const float distance = g_cameraDistance;
 
-		const float cp = cosf(kPitch);
-		// Pan to center the standing player pose inside the preview frame/overlay box.
-		const Vector target(3.84f, -6.57f, -3.43f);
-		const Vector eye = target + Vector(cosf(kYaw) * cp * kDistance, sinf(kYaw) * cp * kDistance, sinf(kPitch) * kDistance);
+		const float yaw = g_cameraYaw;
+		const float pitch = g_cameraPitch;
+		const float cp = cosf(pitch);
+		const Vector target = g_focusCenter;
+		const Vector eye = target + Vector(cosf(yaw) * cp * distance, sinf(yaw) * cp * distance, sinf(pitch) * distance);
 		const Vector worldUp(0.0f, 0.0f, 1.0f);
 
 		float projection[16];
@@ -457,9 +859,18 @@ namespace
 			g_Studio.SetForceFaceFlags(STUDIO_NF_FULLBRIGHT);
 
 		while (glGetError() != GL_NO_ERROR) {}
+		cl_entity_s** engineCurrentEntitySlot = GetEngineCurrentEntitySlot();
+		cl_entity_s* oldEngineCurrentEntity = nullptr;
+		if (engineCurrentEntitySlot)
+		{
+			oldEngineCurrentEntity = *engineCurrentEntitySlot;
+			*engineCurrentEntitySlot = &g_previewEntity;
+		}
 		g_renderingPreview = true;
 		const int drawResult = g_Interface.StudioDrawModel(1);
 		g_renderingPreview = false;
+		if (engineCurrentEntitySlot)
+			*engineCurrentEntitySlot = oldEngineCurrentEntity;
 		const GLenum drawError = glGetError();
 
 		if (g_Studio.SetForceFaceFlags)
@@ -467,6 +878,11 @@ namespace
 
 		g_pStudio->GetCurrentEntity = oldGetCurrentEntity;
 		g_pStudio->GetViewInfo = oldGetViewInfo;
+
+		if (drawResult != 0)
+			BuildPreviewOverlay(header);
+		else
+			g_overlay.valid = false;
 
 		p_glBindFramebuffer(kGlFramebuffer, 0);
 		glMatrixMode(GL_TEXTURE);
@@ -499,6 +915,77 @@ namespace
 	}
 }
 
+void Sakura::Preview3D::RenderStudioModel()
+{
+	if (!g_previewEntity.model)
+		return;
+
+	if (g_target == PreviewTarget::Local)
+	{
+		if (cvar.visual_local_glow)
+		{
+			const ImRGBA glowColor = Sakura::Color::GetCustomizedColor(cvar.visual_local_glow_color, cvar.rainbow_local_glow);
+			Sakura::Chams::GlowEntity(&g_previewEntity, cvar.chams_local, cvar.visual_local_glow_thickness, glowColor);
+		}
+
+		if (cvar.chams_local)
+		{
+			const ImRGBA chamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_local_color, cvar.rainbow_chams_local);
+			Sakura::Chams::TextureEntity(&g_previewEntity, cvar.chams_local, Sakura::Chams::CHAMS_NONE, chamsColor, ImRGBA(),
+				Sakura::Chams::localPlayer, Sakura::Chams::localPlayerColor,
+				cvar.chams_local_wireframe, cvar.chams_local_wireframe_mode,
+				cvar.chams_local_wireframe_point_size, cvar.chams_local_wireframe_line_width);
+
+			if (cvar.chams_local_wireframe)
+				return;
+		}
+	}
+	else if (g_target == PreviewTarget::World)
+	{
+		if (cvar.visual_world_glow)
+		{
+			const ImRGBA glowColor = Sakura::Color::GetCustomizedColor(cvar.visual_world_glow_color, cvar.rainbow_world_glow);
+			Sakura::Chams::GlowEntity(&g_previewEntity, cvar.chams_world, cvar.visual_world_glow_thickness, glowColor);
+		}
+
+		if (cvar.chams_world)
+		{
+			const ImRGBA chamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_color, cvar.rainbow_chams_world);
+			const ImRGBA wallColor = Sakura::Color::GetCustomizedColor(cvar.chams_world_wall_color);
+			Sakura::Chams::TextureEntity(&g_previewEntity, cvar.chams_world, cvar.chams_world_wall, chamsColor, wallColor,
+				Sakura::Chams::world, Sakura::Chams::worldColor,
+				cvar.chams_world_wireframe, cvar.chams_world_wireframe_mode,
+				cvar.chams_world_wireframe_point_size, cvar.chams_world_wireframe_line_width);
+
+			if (cvar.chams_world_wireframe)
+				return;
+		}
+	}
+	else
+	{
+		if (cvar.visual_player_glow)
+		{
+			const ImRGBA glowColor = Sakura::Color::GetCustomizedColor(cvar.visual_player_glow_color_tt, cvar.rainbow_glow_player_tt);
+			Sakura::Chams::GlowEntity(&g_previewEntity, cvar.chams_player, cvar.visual_player_glow_thickness, glowColor);
+		}
+
+		if (cvar.chams_player)
+		{
+			const ImRGBA chamsColor = Sakura::Color::GetCustomizedColor(cvar.chams_player_color_tt, cvar.rainbow_chams_player_tt);
+			const ImRGBA wallColor = Sakura::Color::GetCustomizedColor(cvar.chams_player_wall_color_tt);
+			Sakura::Chams::TextureEntity(&g_previewEntity, cvar.chams_player, cvar.chams_player_wall, chamsColor, wallColor,
+				Sakura::Chams::player, Sakura::Chams::playerColor,
+				cvar.chams_player_wireframe, cvar.chams_player_wireframe_mode,
+				cvar.chams_player_wireframe_point_size, cvar.chams_player_wireframe_line_width);
+
+			if (cvar.chams_player_wireframe)
+				return;
+		}
+	}
+
+	oStudioRenderModel();
+}
+
 void Sakura::Preview3D::ApplyDrawState()
 {
 	if (!g_renderingPreview || !g_fboReady)
@@ -514,7 +1001,7 @@ void Sakura::Preview3D::ApplyDrawState()
 	glLoadMatrixf(g_viewMatrix);
 }
 
-void Sakura::Preview3D::Render()
+void Sakura::Preview3D::Render(const PreviewTarget target)
 {
 	if (Sakura::Unloading)
 	{
@@ -523,6 +1010,7 @@ void Sakura::Preview3D::Render()
 	}
 
 	g_renderingPreview = false;
+	ResetForTarget(target);
 
 	if (!bShowMenu)
 		return;
@@ -530,10 +1018,13 @@ void Sakura::Preview3D::Render()
 	if (!EnsureFramebuffer())
 	{
 		g_hasPreview = false;
+		g_overlay.valid = false;
 		return;
 	}
 
 	g_hasPreview = RenderPreviewModel();
+	if (!g_hasPreview)
+		g_overlay.valid = false;
 }
 
 void Sakura::Preview3D::Shutdown()
@@ -549,8 +1040,12 @@ void Sakura::Preview3D::Shutdown()
 		g_hasPreview = false;
 	}
 	g_previewModel = nullptr;
+	g_previewSelectionRevision = -1;
 	g_loggedModelReady = false;
 	g_loggedDrawFailure = false;
+	g_overlay.valid = false;
+	g_overlay.skeleton.clear();
+	g_overlay.hitboxes.clear();
 }
 
 bool Sakura::Preview3D::IsRendering()
@@ -566,4 +1061,38 @@ bool Sakura::Preview3D::HasTexture()
 unsigned int Sakura::Preview3D::GetTextureId()
 {
 	return static_cast<unsigned int>(g_colorTexture);
+}
+
+void Sakura::Preview3D::RotateCamera(const float deltaX, const float deltaY)
+{
+	g_cameraYaw -= deltaX * 0.008f;
+	g_cameraPitch -= deltaY * 0.008f;
+	if (g_cameraPitch < -1.0f)
+		g_cameraPitch = -1.0f;
+	else if (g_cameraPitch > 1.0f)
+		g_cameraPitch = 1.0f;
+}
+
+void Sakura::Preview3D::ResetCamera()
+{
+	if (g_target == PreviewTarget::World)
+	{
+		g_cameraYaw = kDefaultWorldYaw;
+		g_cameraPitch = kDefaultWorldPitch;
+	}
+	else
+	{
+		g_cameraYaw = kDefaultPlayerYaw;
+		g_cameraPitch = kDefaultPlayerPitch;
+	}
+}
+
+Sakura::Preview3D::PreviewTarget Sakura::Preview3D::GetTarget()
+{
+	return g_target;
+}
+
+const Sakura::Preview3D::PreviewOverlay& Sakura::Preview3D::GetOverlay()
+{
+	return g_overlay;
 }

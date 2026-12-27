@@ -286,6 +286,9 @@ DWORD WINAPI Load()
 
 	HookStudioModelRendererFunctions();
 
+	Sakura::LocalModel::Initialize();
+	Sakura::NetExploits::Initialize();
+
 	Sakura::Message::User::Hook();
 	if (c_Offset.HasCriticalFailures())
 		AbortLoad("user message hooks");

@@ -184,8 +184,12 @@ void HookImGui(HDC hdc)
 	ClearSound();
 	InitializeImGui(hdc);
 
-	if (bShowMenu)
-		Sakura::Preview3D::Render();
+	if (bShowMenu && tab == 2 && visualstab <= 2)
+	{
+		const Sakura::Preview3D::PreviewTarget target = visualstab == 0 ? Sakura::Preview3D::PreviewTarget::Enemy :
+			visualstab == 1 ? Sakura::Preview3D::PreviewTarget::Local : Sakura::Preview3D::PreviewTarget::World;
+		Sakura::Preview3D::Render(target);
+	}
 
 	if (!bOldOpenGL)
 		ImGui_ImplOpenGL3_NewFrame();

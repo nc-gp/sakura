@@ -695,6 +695,187 @@ DWORD AutoOffset::FindClientStatic()
 	return Address;
 }
 
+DWORD AutoOffset::FindClParseFuncs()
+{
+	PCHAR pattern = "\x8B\xB9\xFF\xFF\xFF\xFF\x85\xFF\x74\x29";
+	PCHAR mask = "xx????xxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("FindClParseFuncs", "hw", "CL_ParseServerMessage svc table signature not found", pattern, mask, false);
+		return 0;
+	}
+
+	const DWORD pfnField = *reinterpret_cast<DWORD*>(Address + 2);
+	if (FarProc(pfnField, HwBase, HwEnd))
+	{
+		ReportFailure("FindClParseFuncs", "hw", "Resolved svc pfnParse field is out of range", pattern, mask, false);
+		return 0;
+	}
+
+	// The pattern points at the pfnParse field (+8) of entry 0 in the 12-byte svc_func_t table.
+	const DWORD table = pfnField - 8;
+	if (FarProc(table, HwBase, HwEnd))
+	{
+		ReportFailure("FindClParseFuncs", "hw", "Resolved svc parse table is out of range", pattern, mask, false);
+		return 0;
+	}
+
+	return table;
+}
+
+DWORD AutoOffset::FindNetMessage()
+{
+	PCHAR pattern = "\x68\xFF\xFF\xFF\xFF\xE8\xFF\xFF\xFF\xFF\x83\xC4\x04\x6A\x10";
+	PCHAR mask = "x????x????xxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("FindNetMessage", "hw", "CL_FlushEntityPacket net_message signature not found", pattern, mask, false);
+		return 0;
+	}
+
+	const DWORD netMessage = *reinterpret_cast<DWORD*>(Address + 1);
+	if (FarProc(netMessage, HwBase, HwEnd))
+	{
+		ReportFailure("FindNetMessage", "hw", "Resolved net_message address is out of range", pattern, mask, false);
+		return 0;
+	}
+
+	return netMessage;
+}
+
+DWORD AutoOffset::FindMsgReadCount()
+{
+	PCHAR pattern = "\xA1\xFF\xFF\xFF\xFF\x89\x45\xFC\xA1";
+	PCHAR mask = "x????xxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+	DWORD displacement = 1;
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		PCHAR pattern4554 = "\x8B\x2D\xFF\xFF\xFF\xFF\x3D\x00\x00\x80\x3F\x56\x75\x15\xA1\xFF\xFF\xFF\xFF\x50";
+		PCHAR mask4554 = "xx????xxxxxxxxx????x";
+		Address = FindPattern(pattern4554, mask4554, HwBase, HwEnd, 0);
+		if (FarProc(Address, HwBase, HwEnd))
+		{
+			ReportFailure("FindMsgReadCount", "hw", "CL_ParseServerMessage msg_readcount signature not found", pattern4554, mask4554, false);
+			return 0;
+		}
+		displacement = 2;
+	}
+
+	const DWORD readCount = *reinterpret_cast<DWORD*>(Address + displacement);
+	if (FarProc(readCount, HwBase, HwEnd))
+	{
+		ReportFailure("FindMsgReadCount", "hw", "Resolved msg_readcount address is out of range", pattern, mask, false);
+		return 0;
+	}
+
+	return readCount;
+}
+
+DWORD AutoOffset::FindMsgReadString()
+{
+	PCHAR pattern = "\x53\x56\x33\xDB\x33\xF6\xE8\xFF\xFF\xFF\xFF\x83\xF8\xFF\x74\x13";
+	PCHAR mask = "xxxxxxx????xxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		PCHAR patternOld = "\x53\x56\x33\xDB\x33\xF6\xE8\xFF\xFF\xFF\xFF\x83\xF8\xFF\x74\x1D";
+		PCHAR maskOld = "xxxxxxx????xxxxx";
+		Address = FindPattern(patternOld, maskOld, HwBase, HwEnd, 0);
+		if (FarProc(Address, HwBase, HwEnd))
+		{
+			ReportFailure("FindMsgReadString", "hw", "MSG_ReadString signature not found", patternOld, maskOld, false);
+			return 0;
+		}
+	}
+
+	return Address;
+}
+
+DWORD AutoOffset::FindMsgWriteByte()
+{
+	PCHAR pattern = "\x55\x8B\xEC\x8B\x45\x08\x6A\x01\x50\xE8\xFF\xFF\xFF\xFF\x8A\x4D\x0C\x83\xC4\x08\x88\x08\x5D\xC3";
+	PCHAR mask = "xxxxxxxxxx????xxxxxxxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		PCHAR pattern4554 = "\x8B\x44\x24\x04\x6A\x01\x50\xE8\xFF\xFF\xFF\xFF\x8A\x4C\x24\x10\x83\xC4\x08\x88\x08\xC3";
+		PCHAR mask4554 = "xxxxxxxx????xxxxxxxxxx";
+		Address = FindPattern(pattern4554, mask4554, HwBase, HwEnd, 0);
+		if (FarProc(Address, HwBase, HwEnd))
+		{
+			ReportFailure("FindMsgWriteByte", "hw", "MSG_WriteByte signature not found", pattern4554, mask4554, false);
+			return 0;
+		}
+	}
+
+	return Address;
+}
+
+DWORD AutoOffset::FindMsgWriteLong()
+{
+	PCHAR pattern = "\x55\x8B\xEC\x8B\x45\x08\x6A\x04";
+	PCHAR mask = "xxxxxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		PCHAR pattern4554 = "\x8B\x44\x24\x04\x6A\x04\x50\xE8\xFF\xFF\xFF\xFF\x8B\x4C\x24\x10\x83\xC4\x08\x8B\xD1\x88\x08\xC1\xFA\x08\x88\x50\x01\x8B\xD1";
+		PCHAR mask4554 = "xxxxxxxx????xxxxxxxxxxxxxxxxxxx";
+		Address = FindPattern(pattern4554, mask4554, HwBase, HwEnd, 0);
+		if (FarProc(Address, HwBase, HwEnd))
+		{
+			ReportFailure("FindMsgWriteLong", "hw", "MSG_WriteLong signature not found", pattern4554, mask4554, false);
+			return 0;
+		}
+	}
+
+	return Address;
+}
+
+DWORD AutoOffset::FindMsgWriteString()
+{
+	PCHAR pattern = "\x55\x8B\xEC\x56\x8B\x75\x0C\x85\xF6\x75";
+	PCHAR mask = "xxxxxxxxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		PCHAR pattern4554 = "\x56\x8B\x74\x24\x0C\x85\xF6\x75\x16\x8B\x44\x24\x08\x6A\x01\x68\xFF\xFF\xFF\xFF\x50\xE8\xFF\xFF\xFF\xFF\x83\xC4\x0C\x5E";
+		PCHAR mask4554 = "xxxxxxxxxxxxxxxx????xx????xxxx";
+		Address = FindPattern(pattern4554, mask4554, HwBase, HwEnd, 0);
+		if (FarProc(Address, HwBase, HwEnd))
+		{
+			ReportFailure("FindMsgWriteString", "hw", "MSG_WriteString signature not found", pattern4554, mask4554, false);
+			return 0;
+		}
+	}
+
+	return Address;
+}
+
+DWORD AutoOffset::FindMsgReadLong()
+{
+	PCHAR pattern = "\x8B\x0D\xFF\xFF\xFF\xFF\xA1\xFF\xFF\xFF\xFF\x57\x8D\x79\x04";
+	PCHAR mask = "xx????x????xxxx";
+	DWORD Address = FindPattern(pattern, mask, HwBase, HwEnd, 0);
+
+	if (FarProc(Address, HwBase, HwEnd))
+	{
+		ReportFailure("FindMsgReadLong", "hw", "MSG_ReadLong signature not found", pattern, mask, false);
+		return 0;
+	}
+
+	return Address;
+}
+
 DWORD AutoOffset::FindNetchanTransmit()
 {
 	DWORD Address = FindPattern("%s:Outgoing message overflow", HwBase, HwEnd, 0);

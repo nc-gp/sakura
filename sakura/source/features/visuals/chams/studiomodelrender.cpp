@@ -20,7 +20,10 @@ int	StudioDrawModel(int flags)
 int (*pStudioDrawPlayer)(int flags, entity_state_s* pplayer);
 int StudioDrawPlayer(int flags, entity_state_s* pplayer)
 {
-	return pStudioDrawPlayer(flags, pplayer);
+	Sakura::LocalModel::PrepareStudioDraw(pplayer);
+	const int result = pStudioDrawPlayer(flags, pplayer);
+	Sakura::LocalModel::FinishStudioDraw();
+	return result;
 }
 //=========================
 // StudioGetAnim
