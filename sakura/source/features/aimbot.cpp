@@ -1,5 +1,13 @@
 #include "../client.h"
 
+namespace
+{
+	float Dot3D(const float a[3], const float b[3])
+	{
+		return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+	}
+}
+
 std::vector<playeraim_t> PlayerAim;
 std::vector<playeraimlegit_t> PlayerAimLegit;
 
@@ -60,6 +68,92 @@ bool Sakura::Aimbot::IsBoxIntersectingRay(const Vector& boxMin, const Vector& bo
 			return false;
 	}
 
+	return true;
+}
+
+
+bool Sakura::Aimbot::RayIntersectsHitbox(const playeraimhitbox_t& hitbox, const Vector& start, const Vector& direction, const float maxDistance, float& outDistance)
+{
+	Vector p0 = hitbox.HitboxMulti[0];
+	Vector p1 = hitbox.HitboxMulti[1];
+	Vector p3 = hitbox.HitboxMulti[3];
+	Vector p4 = hitbox.HitboxMulti[4];
+	Vector p6 = hitbox.HitboxMulti[6];
+
+	const float center[3] = {
+		(p0.x + p4.x) * 0.5f,
+		(p0.y + p4.y) * 0.5f,
+		(p0.z + p4.z) * 0.5f
+	};
+
+	const float axisX[3] = { p3.x - p0.x, p3.y - p0.y, p3.z - p0.z };
+	const float axisY[3] = { p1.x - p0.x, p1.y - p0.y, p1.z - p0.z };
+	const float axisZ[3] = { p6.x - p0.x, p6.y - p0.y, p6.z - p0.z };
+
+	float axes[3][3] = {
+		{ axisX[0], axisX[1], axisX[2] },
+		{ axisY[0], axisY[1], axisY[2] },
+		{ axisZ[0], axisZ[1], axisZ[2] }
+	};
+
+	float half[3];
+	for (int i = 0; i < 3; i++)
+	{
+		const float length = sqrtf(Dot3D(axes[i], axes[i]));
+		if (length < 0.001f)
+			return false;
+
+		const float invLength = 1.0f / length;
+		for (int c = 0; c < 3; c++)
+			axes[i][c] *= invLength;
+		half[i] = length * 0.5f;
+	}
+
+	const float origin[3] = { start.x, start.y, start.z };
+	const float dir[3] = { direction.x, direction.y, direction.z };
+	const float delta[3] = {
+		origin[0] - center[0],
+		origin[1] - center[1],
+		origin[2] - center[2]
+	};
+
+	float tMin = 0.0f;
+	float tMax = maxDistance;
+
+	for (int i = 0; i < 3; i++)
+	{
+		const float o = Dot3D(delta, axes[i]);
+		const float d = Dot3D(dir, axes[i]);
+
+		if (fabsf(d) < 0.0001f)
+		{
+			if (o < -half[i] || o > half[i])
+				return false;
+			continue;
+		}
+
+		float t1 = (-half[i] - o) / d;
+		float t2 = (half[i] - o) / d;
+		if (t1 > t2)
+		{
+			const float swap = t1;
+			t1 = t2;
+			t2 = swap;
+		}
+
+		if (t1 > tMin)
+			tMin = t1;
+		if (t2 < tMax)
+			tMax = t2;
+
+		if (tMin > tMax)
+			return false;
+	}
+
+	if (tMin < 0.0f || tMin > maxDistance)
+		return false;
+
+	outDistance = tMin;
 	return true;
 }
 

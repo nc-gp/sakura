@@ -1,6 +1,8 @@
 #ifndef _AIMBOT_
 #define _AIMBOT_
 
+struct playeraimhitbox_t;
+
 namespace Sakura
 {
 	namespace Aimbot
@@ -11,6 +13,7 @@ namespace Sakura
 		int FireBullets(Vector start, Vector end, float flDistance, int iOriginalPenetration, int iBulletType, int iDamage, float flRangeModifier);
 		float AngleBetween(Vector v1, Vector v2);
 		bool IsBoxIntersectingRay(const Vector& boxMin, const Vector& boxMax, const Vector& origin, const Vector& delta);
+		bool RayIntersectsHitbox(const playeraimhitbox_t& hitbox, const Vector& start, const Vector& direction, float maxDistance, float& outDistance);
 
 		void Logic(usercmd_s* cmd);
 		void Draws();

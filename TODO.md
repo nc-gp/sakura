@@ -107,7 +107,7 @@ Trace of one frame (useful mental model):
 - [x] **Clean up README (S).** Done: rewrote `README.md` with a documentation index, feature summary, player guide (requirements, usage, runtime folder layout, configs, Lua, troubleshooting), developer guide links, credits/license; fixed known-bugs/to-do wording and linked `BUILDING.md`/`ARCHITECTURE.md`/`LUA_API.md`.
 - [x] **Housekeeping (S).** Done: added `.gitattributes`, `.editorconfig` and `CHANGELOG.md` summarizing rework milestones.
 - [ ] **Feature backlog (post-rework, unprioritized):** improve UI customization colors/layout, per-weapon settings presets, route editor UX, Lua API coverage (entities, trace, prediction), script hot-reload trigger, FPS/perf profiling of ESP/chams/skins, better logging levels and crash dumps.
-- [ ] **Bullet trace endpoint follow-up (M):** current `EV_HLDM_FireBullets` hook traces the oxware-style path with `PM_TraceLine` and clips against enemy AABBs, but headshots can still show a line extending past the target to the ground. Revisit using true hit/impact data or per-hitbox clipping, then remove the temporary `[bullet]` debug logging.
+- [x] **Bullet trace endpoint follow-up (M):** done: the `EV_HLDM_FireBullets` hook still traces the oxware-style path with `PM_TraceLine`, but now clips against exact rotated studio hitboxes from `PlayerAim` (shared `RayIntersectsHitbox` helper, collected while bullet trace is enabled) with the hull AABB fallback for unrendered players. Tracing uses the actual shot arguments so silent aim, nospread and spread follow the real bullet path without modifying gameplay state; temporary per-shot `[bullet]` debug logging is removed.
 
 ---
 

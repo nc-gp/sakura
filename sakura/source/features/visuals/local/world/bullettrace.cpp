@@ -45,9 +45,24 @@ namespace
 		return trace ? Vector(trace->endpos) : end;
 	}
 
+	const playeraim_t* FindPlayerAim(const int index)
+	{
+		for (const playeraim_t& aim : PlayerAim)
+		{
+			if (aim.index == index)
+				return &aim;
+		}
+		return nullptr;
+	}
+
 	float FindPlayerHitFraction(const Vector& start, const Vector& end, const int shooterIdx)
 	{
 		const Vector delta = end - start;
+		const float length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+		if (length <= 0.0001f)
+			return 1.0f;
+
+		const Vector rayDirection = delta * (1.0f / length);
 		const int maxClients = g_Engine.GetMaxClients ? g_Engine.GetMaxClients() : 32;
 		const int shooterTeam = (shooterIdx >= 0 && shooterIdx < 33) ? g_Player[shooterIdx].iTeam : 0;
 
@@ -63,6 +78,26 @@ namespace
 
 			if (g_Player[i].iTeam == 0 || g_Player[i].iTeam == shooterTeam)
 				continue;
+
+			const playeraim_t* aim = FindPlayerAim(i);
+			if (aim && !aim->PlayerAimHitbox.empty())
+			{
+				// PlayerAim holds the transformed studio hitboxes from the latest
+				// rendered frame; tracing those clips head/body shots exactly and
+				// follows the real model pose rather than the player hull.
+				const float maxDistance = length * bestFraction;
+				for (const playeraimhitbox_t& hitbox : aim->PlayerAimHitbox)
+				{
+					float hitDistance = 0.0f;
+					if (!Sakura::Aimbot::RayIntersectsHitbox(hitbox, start, rayDirection, maxDistance, hitDistance))
+						continue;
+
+					const float fraction = hitDistance / length;
+					if (fraction < bestFraction)
+						bestFraction = fraction;
+				}
+				continue;
+			}
 
 			cl_entity_s* ent = g_Engine.GetEntityByIndex(i);
 			if (!ent || !ent->player)
@@ -158,6 +193,9 @@ namespace
 		// handling and restores prediction state on return.
 		if ((captureLocal || captureEnemy) && vecSrc && vecDirShooting && right && up && vecSpread && g_Engine.pEfxAPI && g_Engine.pEventAPI)
 		{
+			// Trace the actual shot arguments passed by the engine. Silent aim,
+			// nospread and weapon spread already affect vecDirShooting/vecSpread,
+			// so the visual trace follows the real shot without modifying gameplay state.
 			const Vector source(vecSrc);
 			Vector impact = TraceBulletPath(vecSrc, vecDirShooting, right, up, vecSpread, flDistance);
 
@@ -177,13 +215,6 @@ namespace
 			beamEnd = impact;
 			haveBulletPath = true;
 
-			static int debugLogCount = 0;
-			if (debugLogCount < 4)
-			{
-				Sakura::Log::File("[bullet] idx=%d local=%d hitT=%.3f start=(%.1f %.1f %.1f) end=(%.1f %.1f %.1f)",
-					idx, local ? 1 : 0, hitFraction, beamStart.x, beamStart.y, beamStart.z, beamEnd.x, beamEnd.y, beamEnd.z);
-				debugLogCount++;
-			}
 		}
 
 		EV_HLDM_FireBullets_s(idx, forward, right, up, cShots, vecSrc, vecDirShooting, vecSpread, flDistance, iBulletType, iTracerFreq, tracerCount, iPenetration);
