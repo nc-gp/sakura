@@ -171,6 +171,9 @@ Available globals include:
 - [`examples/lua/example.lua`](examples/lua/example.lua) — settings pane, persisted W2S player box ESP, bunnyhop and message callbacks.
 - [`examples/lua/menu_window.lua`](examples/lua/menu_window.lua) — floating window with persisted checkbox/slider/keybind/button.
 - [`examples/lua/keybind_handler.lua`](examples/lua/keybind_handler.lua) — reacting to key presses via `SAKURA_CLIENT_BIND`.
+- [`examples/lua/chat_spammer.lua`](examples/lua/chat_spammer.lua) — persisted interval/message chat spammer.
+- [`examples/lua/name_stealer.lua`](examples/lua/name_stealer.lua) — random player-name stealer with spectator filtering.
+- [`examples/lua/kill_sound.lua`](examples/lua/kill_sound.lua) — kill-confirmation sound loaded on `SAKURA_SOUND_INIT` and played on `SAKURA_DEATH_MESSAGE`.
 
 ## Known limitations
 

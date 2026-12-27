@@ -16,20 +16,6 @@ void Sakura::Sound::Init()
 		return;
 	}
 
-	char filename[256];
-
-	sprintf(filename, "%s%s", Sakura::CheatDir, /*assets/sounds/headshot.wav*/"assets/sounds/headshot.wav");
-	Sakura::Sound::Headshot = BASS_StreamCreateFile(false, filename, 0, 0, 0);
-
-	sprintf(filename, "%s%s", Sakura::CheatDir, /*assets/sounds/doublekill.wav*/"assets/sounds/doublekill.wav");
-	Sakura::Sound::DoubleKill = BASS_StreamCreateFile(false, filename, 0, 0, 0);
-
-	sprintf(filename, "%s%s", Sakura::CheatDir, /*assets/sounds/triplekill.wav*/"assets/sounds/triplekill.wav");
-	Sakura::Sound::TripleKill = BASS_StreamCreateFile(false, filename, 0, 0, 0);
-
-	sprintf(filename, "%s%s", Sakura::CheatDir, /*assets/sounds/monsterkill.wav*/"assets/sounds/monsterkill.wav");
-	Sakura::Sound::MonsterKill = BASS_StreamCreateFile(false, filename, 0, 0, 0);
-
 	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_INIT_BASS);
 
 	soundInit = true;
@@ -37,11 +23,6 @@ void Sakura::Sound::Init()
 
 void Sakura::Sound::Free()
 {
-	BASS_StreamFree(Headshot);
-	BASS_StreamFree(DoubleKill);
-	BASS_StreamFree(TripleKill);
-	BASS_StreamFree(MonsterKill);
-
 	if (Sakura::Lua::Sounds.size() > 0)
 	{
 		for (auto& sound : Sakura::Lua::Sounds)

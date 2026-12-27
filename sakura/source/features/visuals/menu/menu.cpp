@@ -173,9 +173,6 @@ ImFont* Sakura::Menu::Fonts::titleTabFont = nullptr;
 ImFont* Sakura::Menu::Fonts::titleCheatFont = nullptr;
 ImFont* Sakura::Menu::Fonts::weaponsFont = nullptr;
 
-char nickname[32];
-char chatspam[128];
-
 static int g_visual_sub = 0;
 static char g_search[128] = {};
 static std::set<std::string> g_open_keys;
@@ -508,7 +505,7 @@ static std::vector<std::string> PageLabels(int section)
 
 static std::vector<std::string> LegacyMiscLabels()
 {
-	return { "HNS", "Player List", "Name Stealer", "Chat spammer", "Backtrack", "Anti AFK", "SID Changer", "Route", "Notifications" };
+	return { "HNS", "Player List", "Backtrack", "Anti AFK", "SID Changer", "Route", "Notifications" };
 }
 
 static std::vector<std::string> SubTabLabelsFor(int section, int page)
@@ -659,10 +656,10 @@ static void SetCurrentPageIndex(int idx)
 
 static const int kMiscPages[5][3] = {
 	{ 0, -1, -1 }, // Movement -> HNS
-	{ 1, 2, 3 },   // Players -> Player list, Name stealer, Chat spammer
-	{ 4, 5, 6 },   // Network -> Backtrack, Anti AFK, SID changer
-	{ 7, -1, -1 }, // Route
-	{ 8, -1, -1 }, // Alerts -> Notifications
+	{ 1, -1, -1 }, // Players -> Player list
+	{ 2, 3, 4 },   // Network -> Backtrack, Anti AFK, SID changer
+	{ 5, -1, -1 }, // Route
+	{ 6, -1, -1 }, // Alerts -> Notifications
 };
 
 static int MiscPageCount(int merged)
@@ -745,13 +742,11 @@ static void CallLegacyMisc(int page)
 	{
 	case 0: Sakura::Menu::Tabs::Misc::Kreedz(); break;
 	case 1: Sakura::Menu::Tabs::Misc::PlayerList(); break;
-	case 2: Sakura::Menu::Tabs::Misc::NameStealer(); break;
-	case 3: Sakura::Menu::Tabs::Misc::ChatSpammer(); break;
-	case 4: Sakura::Menu::Tabs::Misc::Backtrack(); break;
-	case 5: Sakura::Menu::Tabs::Misc::AntiAFK(); break;
-	case 6: Sakura::Menu::Tabs::Misc::SidChanger(); break;
-	case 7: Sakura::Menu::Tabs::Misc::Route(); break;
-	case 8: Sakura::Menu::Tabs::Misc::Notify(); break;
+	case 2: Sakura::Menu::Tabs::Misc::Backtrack(); break;
+	case 3: Sakura::Menu::Tabs::Misc::AntiAFK(); break;
+	case 4: Sakura::Menu::Tabs::Misc::SidChanger(); break;
+	case 5: Sakura::Menu::Tabs::Misc::Route(); break;
+	case 6: Sakura::Menu::Tabs::Misc::Notify(); break;
 	}
 }
 
@@ -1186,9 +1181,6 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 		{ "Fire sounds", {
 			{ "Fire sounds volume|toggle", { "Fire sounds volume|slider", "Fire sounds pitch" } },
 		} },
-		{ "Kill sound", {
-			{ "Enable kill sound", { "Kill sound volume" } },
-		} },
 	};
 	static const std::vector<GroupDef> visuals_menu = {
 		{ "Weather", {
@@ -1212,12 +1204,6 @@ static const std::vector<GroupDef>& GetLayoutSpec(const std::string& key)
 	static const std::vector<GroupDef> misc_players = {
 		{ "Player list", {
 			{ "Don't draw on OFF", {} }, { "Attack all", {} }, { "Attack on first - don't attack off", {} }, { "Attack only on", {} }, { "Clear players", {} }, { "@custom", {} },
-		} },
-		{ "Name stealer", {
-			{ "Enable", {} }, { "Ignore off players on list", {} }, { "Ignore spectators", {} }, { "Time between steal", {} },
-		} },
-		{ "Chat spammer", {
-			{ "Enable", {} }, { "Chat spammer time", {} }, { "Message", {} },
 		} },
 	};
 	static const std::vector<GroupDef> misc_network = {

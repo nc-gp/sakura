@@ -158,7 +158,6 @@ void CL_CreateMove(float frametime, usercmd_s* cmd, int active)
 		Route(cmd);
 		AntiAim::Local(cmd);
 		FakeLag(frametime, cmd);
-		Sakura::Name::Stealer();
 
 		Sakura::HNS::BunnyHop::Logic(cmd);
 		Sakura::HNS::Jumpbug::Logic(frametime, cmd);
@@ -178,7 +177,6 @@ void CL_CreateMove(float frametime, usercmd_s* cmd, int active)
 	Kz(frametime, cmd);
 	Sakura::AntiAfk::Run(cmd);
 	BulletTrace::Local(cmd);
-	Sakura::ChatSpammer::Logic();
 
 	Sakura::Lua::Dispatch(Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_CLIENT_MOVE, frametime, cmd, active);
 }

@@ -346,24 +346,3 @@ void Sakura::Menu::Tabs::Misc::Notify()
 		ImGui::PopItemWidth();
 	}
 }
-
-void Sakura::Menu::Tabs::Misc::NameStealer()
-{
-	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.misc_namestealer);
-		Sakura::Menu::Widgets::Checkbox(/*Ignore off players on list*/"Ignore off players on list", &cvar.misc_namestealer_playerlist);
-		Sakura::Menu::Widgets::Checkbox(/*Ignore spectators*/"Ignore spectators", &cvar.misc_namestealer_specs);
-	}
-	{
-		ImGui::PushItemWidth(-1);
-		Sakura::Menu::Widgets::SliderFloat(/*Time between steal*/"Time between steal", &cvar.misc_namestealer_time, 2.f, 15.f, "%.0fs");
-		ImGui::PopItemWidth();
-	}
-}
-
-void Sakura::Menu::Tabs::Misc::ChatSpammer()
-{
-	Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.misc_chatspammer);
-	Sakura::Menu::Widgets::SliderFloat(/*Chat spammer time*/"Chat spammer time", &cvar.misc_chatspammer_time, 2.f, 25.f, "%.0fs");
-	Sakura::Menu::Ui::Input(/*Message*/"Message", chatspam, 128);
-}

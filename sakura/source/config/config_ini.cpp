@@ -30,6 +30,14 @@ namespace Sakura
 					"snapshot_memory",
 					"snapshot_time",
 					"visual_deathmark_trans",
+					"misc_namestealer",
+					"misc_namestealer_time",
+					"misc_namestealer_playerlist",
+					"misc_namestealer_specs",
+					"misc_chatspammer",
+					"misc_chatspammer_time",
+					"radio_kill_sound",
+					"radio_kill_volume",
 				};
 			}
 

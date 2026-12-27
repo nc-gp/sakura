@@ -487,12 +487,6 @@ void CVARlist::init()
 	
 	Sakura::Cvar::New(/*misc_wav_speed*/"misc_wav_speed", cvar.misc_wav_speed, 1.0);
 	Sakura::Cvar::New(/*misc_thirdperson_key*/"misc_thirdperson_key", cvar.misc_thirdperson_key, -1.0);
-	Sakura::Cvar::New(/*misc_namestealer*/"misc_namestealer", cvar.misc_namestealer);
-	Sakura::Cvar::New(/*misc_namestealer_time*/"misc_namestealer_time", cvar.misc_namestealer_time, 5.0);
-	Sakura::Cvar::New(/*misc_namestealer_playerlist*/"misc_namestealer_playerlist", cvar.misc_namestealer_playerlist);
-	Sakura::Cvar::New(/*misc_namestealer_specs*/"misc_namestealer_specs", cvar.misc_namestealer_specs);
-	Sakura::Cvar::New(/*misc_chatspammer*/"misc_chatspammer", cvar.misc_chatspammer);
-	Sakura::Cvar::New(/*misc_chatspammer_time*/"misc_chatspammer_time", cvar.misc_chatspammer_time, 5.0);
 	Sakura::Cvar::New(/*misc_fire_sounds*/"misc_fire_sounds", cvar.misc_fire_sounds);
 	Sakura::Cvar::New(/*misc_fire_sounds_volume*/"misc_fire_sounds_volume", cvar.misc_fire_sounds_volume, 0.2);
 	Sakura::Cvar::New(/*misc_fire_sounds_pitch*/"misc_fire_sounds_pitch", cvar.misc_fire_sounds_pitch, 100.0);
@@ -882,8 +876,6 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*skeleton_world_hitbox_color[3]*/"skeleton_world_hitbox_color[3]", cvar.skeleton_world_hitbox_color[3], 1.0);
 	
 	Sakura::Cvar::New(/*gui_key*/"gui_key", cvar.gui_key, -1.0);
-	Sakura::Cvar::New(/*radio_kill_sound*/"radio_kill_sound", cvar.radio_kill_sound);
-	Sakura::Cvar::New(/*radio_kill_volume*/"radio_kill_volume", cvar.radio_kill_volume, 15.0);
 	Sakura::Cvar::New(/*afk_anti*/"afk_anti", cvar.afk_anti);
 	Sakura::Cvar::New(/*afk_time*/"afk_time", cvar.afk_time, 90.0);
 	Sakura::Cvar::New(/*afk_yaw*/"afk_yaw", cvar.afk_yaw, 5.0);

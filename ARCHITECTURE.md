@@ -23,8 +23,8 @@ sakura/
       rage/                 rage aimbot, no-recoil, no-spread, anti-aim, fake-lag, autoroute
       legit/                legit aimbot, triggerbot, knifebot
       hns/                  bunnyhop, strafe, fast run, ground strafe, jump bug
-      misc/                 anti-AFK, chat spammer, fake latency, ID hook, name stealer,
-                            skip frames, snapshot, SteamID changer
+      misc/                 anti-AFK, fake latency, ID hook, skip frames, snapshot,
+                            SteamID changer
       sound/                BASS sound init and sound ESP
       visuals/
         chams/              OpenGL studio chams + StudioModelRenderer gates
@@ -122,7 +122,7 @@ The studio gates are `__declspec(naked)` x86 asm stubs (32-bit only; keep their 
 ## Per-frame data flow
 
 - **`HUD_Frame`** — clears the per-frame accumulators (`PlayerAim`, `PlayerBone`, `PlayerHitbox`, `PlayerEsp`, `WorldEsp`, `WorldEspPrev`, `WorldBone`, `WorldHitbox`, `PlayerHitboxNum`), runs skin/screenshot/sky/fade/map/fog updates, then calls the original client frame.
-- **`CL_CreateMove`** — player/weapon state update, then when alive: aimbot logic, continue-fire, item post-frame, no-recoil, no-spread, route, anti-aim, fake-lag, name stealer, HNS movement features, fakelatency, weapon animation suppression; always KZ, anti-AFK, local bullet trace, chat spammer, then Lua `SAKURA_CLIENT_MOVE`.
+- **`CL_CreateMove`** — player/weapon state update, then when alive: aimbot logic, continue-fire, item post-frame, no-recoil, no-spread, route, anti-aim, fake-lag, HNS movement features, fakelatency, weapon animation suppression; always KZ, anti-AFK, local bullet trace, then Lua `SAKURA_CLIENT_MOVE`.
 - **`HUD_AddEntity`** — collects per-entity visual state (backtrack/deathmark/chams helpers, local fake-lag history) and dispatches Lua `SAKURA_ADD_ENTITY`.
 - **Studio rendering** — `StudioSetRemapColors` -> `Sakura::Hitboxes::Get()` collects world/player hitbox geometry and ESP/aim targets (gated by enabled features). `StudioModelRenderer_t::StudioRenderModel` -> `Sakura::Chams::Studio()` draws chams/glow passes and then the original render.
 - **Rendering / overlay** — `wglSwapBuffers` -> `HookImGui()` starts an ImGui frame, draws the fullscreen overlay (ESP/skeleton/sound/aim draws), dispatches Lua `SAKURA_WINDOW_RENDER`, draws the menu/popups, renders and calls `MenuHandle()`. The menu's Scripts tab dispatches Lua `SAKURA_MENU_RENDER`.

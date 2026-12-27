@@ -136,12 +136,6 @@ public:
 
 	float misc_wav_speed;
 	float misc_thirdperson_key;
-	float misc_namestealer;
-	float misc_namestealer_time;
-	float misc_namestealer_playerlist;
-	float misc_namestealer_specs;
-	float misc_chatspammer;
-	float misc_chatspammer_time;
 	float misc_fire_sounds;
 	float misc_fire_sounds_volume;
 	float misc_fire_sounds_pitch;
@@ -395,8 +389,6 @@ public:
 
 	float gui_key;
 
-	float radio_kill_sound;
-	float radio_kill_volume;
 
 	float afk_anti;
 	float afk_time;

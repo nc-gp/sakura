@@ -329,13 +329,11 @@ void Sakura::Menu::Tabs::Visuals::Sound()
 {
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Fire sounds volume*/"Fire sounds volume", &cvar.misc_fire_sounds);
-		Sakura::Menu::Widgets::Checkbox(/*Enable kill sound*/"Enable kill sound", &cvar.radio_kill_sound);
 	}
 	{
 		ImGui::PushItemWidth(-1);
 		Sakura::Menu::Widgets::SliderFloat(/*Fire sounds volume*/"Fire sounds volume", &cvar.misc_fire_sounds_volume, 0, 100, "%.0f%%");
 		Sakura::Menu::Widgets::SliderFloat(/*Fire sounds pitch*/"Fire sounds pitch", &cvar.misc_fire_sounds_pitch, 1, 200, "%.0f");
-		Sakura::Menu::Widgets::SliderFloat(/*Kill sound volume*/"Kill sound volume", &cvar.radio_kill_volume, 0.f, 100, "%.0f%%");
 		ImGui::PopItemWidth();
 	}
 }

@@ -29,8 +29,6 @@ char* KeyEventChar(int Key);
 extern bool changewindowfocus;
 extern bool keysmenu[256];
 extern bool bShowMenu;
-extern char nickname[32];
-extern char chatspam[128];
 void DrawMenuWindow();
 
 #endif

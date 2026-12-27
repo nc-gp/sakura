@@ -15,8 +15,6 @@ namespace Sakura
 				void AntiAFK();
 				void PlayerList();
 				void Notify();
-				void NameStealer();
-				void ChatSpammer();
 				//void ModelHitboxes();
 				//void SelectedHitboxes();
 			};

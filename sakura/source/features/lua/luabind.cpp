@@ -322,29 +322,37 @@ screenfade_t Sakura::Lua::LocalPlayer::GetScreenFade()
 
 void Sakura::Lua::Game::ExecuteCommand(const char* command)
 {
-	char _command[64];
-	sprintf(_command, "%s", command);
+	if (!command)
+		return;
+	char _command[256];
+	snprintf(_command, sizeof(_command), "%s", command);
 	g_Engine.pfnClientCmd(_command);
 }
 
 std::string Sakura::Lua::Game::GetCommandString(const char* command)
 {
-	char _command[64];
-	sprintf(_command, "%s", command);
+	if (!command)
+		return std::string();
+	char _command[256];
+	snprintf(_command, sizeof(_command), "%s", command);
 	return g_Engine.pfnGetCvarString(_command);
 }
 
 float Sakura::Lua::Game::GetCommandFloat(const char* command)
 {
-	char _command[64];
-	sprintf(_command, "%s", command);
+	if (!command)
+		return 0.0f;
+	char _command[256];
+	snprintf(_command, sizeof(_command), "%s", command);
 	return g_Engine.pfnGetCvarFloat(_command);
 }
 
 int Sakura::Lua::Game::GetCommandInt(const char* command)
 {
-	char _command[64];
-	sprintf(_command, "%s", command);
+	if (!command)
+		return 0;
+	char _command[256];
+	snprintf(_command, sizeof(_command), "%s", command);
 	return static_cast<int>(g_Engine.pfnGetCvarFloat(_command));
 }
 

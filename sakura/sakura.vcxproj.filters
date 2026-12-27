@@ -130,9 +130,6 @@
     <ClCompile Include="source\features\hns\bhop.cpp">
       <Filter>source\features\hns</Filter>
     </ClCompile>
-    <ClCompile Include="source\features\misc\namestealer.cpp">
-      <Filter>source\features\misc</Filter>
-    </ClCompile>
     <ClCompile Include="source\features\misc\skipframes.cpp">
       <Filter>source\features\misc</Filter>
     </ClCompile>
@@ -143,9 +140,6 @@
       <Filter>source\features\misc</Filter>
     </ClCompile>
     <ClCompile Include="source\features\misc\afk.cpp">
-      <Filter>source\features\misc</Filter>
-    </ClCompile>
-    <ClCompile Include="source\features\misc\chatspammer.cpp">
       <Filter>source\features\misc</Filter>
     </ClCompile>
     <ClCompile Include="source\features\misc\fakelatency.cpp">
@@ -168,9 +162,6 @@
     </ClCompile>
     <ClCompile Include="source\features\rage\nospread.cpp">
       <Filter>source\features\rage</Filter>
-    </ClCompile>
-    <ClCompile Include="source\features\sound\killsound.cpp">
-      <Filter>source\features\sound</Filter>
     </ClCompile>
     <ClCompile Include="source\features\sound\sound.cpp">
       <Filter>source\features\sound</Filter>
@@ -564,9 +555,6 @@
     <ClInclude Include="source\features\misc\idhook.h">
       <Filter>source\features\misc</Filter>
     </ClInclude>
-    <ClInclude Include="source\features\misc\namestealer.h">
-      <Filter>source\features\misc</Filter>
-    </ClInclude>
     <ClInclude Include="source\features\misc\skipframes.h">
       <Filter>source\features\misc</Filter>
     </ClInclude>
@@ -577,9 +565,6 @@
       <Filter>source\features\misc</Filter>
     </ClInclude>
     <ClInclude Include="source\features\misc\afk.h">
-      <Filter>source\features\misc</Filter>
-    </ClInclude>
-    <ClInclude Include="source\features\misc\chatspammer.h">
       <Filter>source\features\misc</Filter>
     </ClInclude>
     <ClInclude Include="source\features\misc\fakelatency.h">
@@ -601,9 +586,6 @@
       <Filter>source\features\rage</Filter>
     </ClInclude>
     <ClInclude Include="source\features\sound\soundesp.h">
-      <Filter>source\features\sound</Filter>
-    </ClInclude>
-    <ClInclude Include="source\features\sound\killsound.h">
       <Filter>source\features\sound</Filter>
     </ClInclude>
     <ClInclude Include="source\features\sound\sound.h">

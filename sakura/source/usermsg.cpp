@@ -127,7 +127,6 @@ int DeathMsg(const char *pszName, int iSize, void *pbuf)
 	{
 		dwReactionTime = GetTickCount();
 		g_Player[victim].deathMark = true;
-		Sakura::Sound::KillSound(headshot);
 	}
 
 	if (victim == pmove->player_index + 1)
