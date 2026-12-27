@@ -24,7 +24,6 @@ public:
 	float rage_no_spread_visual;
 	float rage_no_spread_visual_strength;
 	float rage_no_recoil;
-	float rage_missed_shot_alert;
 	float rage_tapping_mode;
 
 	float rage_antiaim_active;
@@ -175,6 +174,7 @@ public:
 	float notifications_text_color[4];
 	float notifications_bg_color[4];
 	float notifications_bg_time_color[4];
+	float notifications_missed_shot_spread;
 
 	float kz_strafe;
 	float kz_strafe_psilent;

@@ -320,6 +320,7 @@ void Sakura::Menu::Tabs::Misc::Notify()
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.notifications_enable);
 		Sakura::Menu::Widgets::Checkbox(/*No background*/"No background", &cvar.notifications_text_only);
+		Sakura::Menu::Widgets::Checkbox(/*Missed shot due to spread*/"Missed shot due to spread", &cvar.notifications_missed_shot_spread);
 
 		ImGui::Spacing();
 		ImGui::Spacing();

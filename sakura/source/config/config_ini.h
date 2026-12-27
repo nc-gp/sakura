@@ -25,6 +25,7 @@ namespace Sakura
 			// Historical keys renamed in older Sakura builds. Old values are loaded into the new key.
 			inline constexpr CvarRename kCvarRenames[] = {
 				{ "legit_autoscope", "legit_fastzoom" },
+				{ "rage_missed_shot_alert", "notifications_missed_shot_spread" },
 			};
 
 			std::string TrimAscii(const std::string& value);

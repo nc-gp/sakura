@@ -20,7 +20,6 @@ void Sakura::Menu::Tabs::Rage::Aimbot()
 		Sakura::Menu::Widgets::Checkbox(/*Tapping mode*/"Tapping mode", &cvar.rage_tapping_mode);
 		Sakura::Menu::Widgets::Checkbox(/*No spread*/"No spread", &cvar.rage_no_spread);
 		Sakura::Menu::Widgets::Checkbox(/*No recoil*/"No recoil", &cvar.rage_no_recoil);
-		Sakura::Menu::Widgets::Checkbox(/*Missed shot due to spread*/"Missed shot due to spread", &cvar.rage_missed_shot_alert);
 	}
 	{
 		ImGui::PushItemWidth(-1);

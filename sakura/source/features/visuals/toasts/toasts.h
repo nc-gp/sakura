@@ -21,12 +21,14 @@ private:
 	int durationMs;
 	std::string title;
 	uint64_t creationTime;
+	bool stackable;
 
 public:
-	ToastInfo(int displaySeconds, const std::string& text)
+	ToastInfo(int displaySeconds, const std::string& text, const bool allowStacking = false)
 		: durationMs(displaySeconds > 0 ? displaySeconds * 1000 : 0),
 		  title(text),
-		  creationTime(GetTickCount64())
+		  creationTime(GetTickCount64()),
+		  stackable(allowStacking)
 	{
 	}
 
@@ -34,6 +36,7 @@ public:
 	int get_duration() const { return this->durationMs; }
 	uint64_t get_creation_time() const { return this->creationTime; }
 	uint64_t get_elapsed_time() const { return GetTickCount64() - this->creationTime; }
+	bool is_stackable() const { return this->stackable; }
 
 	void refresh(const int displaySeconds)
 	{
@@ -86,6 +89,7 @@ extern std::vector<ToastInfo> toasts;
 namespace Toast
 {
 	void Create(int displaySeconds, const char* text, ...);
+	void CreateStackable(int displaySeconds, const char* text, ...);
 	void Remove(int toastIndex);
 	void Clear();
 	void Render();

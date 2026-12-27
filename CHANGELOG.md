@@ -15,7 +15,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Standalone x86 unit tests for scan helpers, Vector math, config INI parsing/migration/round-trip helpers, and all configured offset patterns/masks (91 checks).
 - Static-analysis baseline in `STATIC_ANALYSIS.md` (MSVC `/W4` + `/analyze`) and loader/source safety fixes from the first pass.
 - Static player-hull ESP box option (`Static box`, `visual_box_static`) and triggerbot improvements on `feature/triggerbot-improvements`.
-- Rage "meme" alert option **Missed shot due to spread** (`rage_missed_shot_alert`): sends a notification when the center-line shot would hit an enemy but weapon spread pushes the actual shot off target.
+- Alerts option **Missed shot due to spread** (`notifications_missed_shot_spread`, moved from Rage and migrated from legacy `rage_missed_shot_alert`): sends a stackable notification when the center-line shot would hit an enemy but weapon spread pushes the actual shot off target.
 - Alerts tab **Test alert** and **Clear alerts** buttons.
 
 ### Changed
@@ -23,7 +23,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
 - Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.
 - Rewrote `README.md` as a player/developer guide with a documentation index; updated `BUILDING.md` with runtime layout and smoke-test steps.
-- Alerts were redesigned as rounded cards with a soft shadow, subtle border, left accent bar, remaining-time progress track and eased slide-in. Identical alerts refresh instead of stacking, the stack is capped, formatting/timing are safe, `No background` renders clean text-only toasts, and the Alerts tab has Test alert/Clear alerts buttons.
+- Alerts use a refined card design with theme-matched default colors, layered shadow, hairline border, glowing accent capsule, bottom remaining-time track and eased slide-in. Regular alerts replace the previous regular alert, while only **Missed shot due to spread** stacks (capped at 8 cards); formatting/timing are safe, `No background` renders clean text-only toasts, and the Alerts tab has Test alert/Clear alerts buttons.
 - Extracted pure config INI parsing/migration helpers into `config_ini.h/.cpp` so `cvar.cpp` and the x86 tests share the same validation, rename/removed-key and legacy color migration logic.
 - Removed all `XorStr` string obfuscation: 2,757 encoded literal expressions across 20 source files were decoded byte-for-byte into plain string literals, and `sakura/libs/xor/xorstr.h` plus its include project/filter entries were deleted. Config paths, cvar/menu strings and Lua/offset messages are now grep-visible with identical runtime values.
 

@@ -503,6 +503,7 @@ namespace
 			ofs << "[" << kCvarSection << "]\n";
 			ofs << "rage_fov=45.5\n";
 			ofs << "legit_autoscope=1\n";
+			ofs << "rage_missed_shot_alert=1\n";
 			ofs << "  Spaced_Key = 2.25  \n";
 			ofs << "duplicate=1\nduplicate=2\n";
 			ofs << "no_equals_line\n";
@@ -519,7 +520,7 @@ namespace
 			"config version header round-trips through the INI reader");
 
 		const std::unordered_map<std::string, std::string> values = ReadCvarValues(path.string());
-		Check(values.size() == 7, "ReadCvarValues loads exactly the valid [CVAR] entries");
+		Check(values.size() == 8, "ReadCvarValues loads exactly the valid [CVAR] entries");
 		Check(values.find("rage_fov") != values.end() && values.at("rage_fov") == "45.5", "ReadCvarValues keeps numeric values");
 		Check(values.find("legit_autoscope") != values.end() && values.at("legit_autoscope") == "1", "ReadCvarValues keeps legacy rename source");
 		Check(values.find("spaced_key") != values.end() && values.at("spaced_key") == "2.25", "ReadCvarValues trims and lowercases keys/values");
@@ -542,6 +543,10 @@ namespace
 			renamedBy != nullptr && std::string(renamedBy->oldName) == "legit_autoscope" &&
 			std::string(renamedBy->newName) == "legit_fastzoom",
 			"ResolveCvarValue migrates renamed legacy keys");
+		Check(ResolveCvarValue(values, "notifications_missed_shot_spread", rawValue, renamedBy) && rawValue == "1" &&
+			renamedBy != nullptr && std::string(renamedBy->oldName) == "rage_missed_shot_alert" &&
+			std::string(renamedBy->newName) == "notifications_missed_shot_spread",
+			"ResolveCvarValue migrates the moved missed-shot alert key");
 		Check(!ResolveCvarValue(values, "missing_key", rawValue, renamedBy) && renamedBy == nullptr,
 			"ResolveCvarValue reports missing keys");
 

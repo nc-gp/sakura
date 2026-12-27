@@ -242,10 +242,10 @@ namespace
 		bool haveBulletPath = false;
 
 		const bool hasShotArgs = vecSrc && effectiveDir && effectiveRight && effectiveUp && vecSpread;
-		if (local && cvar.rage_missed_shot_alert != 0.0f && hasShotArgs && g_Engine.pEventAPI &&
+		if (local && cvar.notifications_missed_shot_spread != 0.0f && hasShotArgs && g_Engine.pEventAPI &&
 			DidSpreadCauseMiss(idx, vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance))
 		{
-			Toast::Create(3, "Missed shot due to spread");
+			Toast::CreateStackable(3, "Missed shot due to spread");
 		}
 
 		// Calculate and trace the bullet path before calling the original function,

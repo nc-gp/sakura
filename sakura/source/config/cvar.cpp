@@ -305,7 +305,6 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*rage_no_spread_visual*/"rage_no_spread_visual", cvar.rage_no_spread_visual);
 	Sakura::Cvar::New(/*rage_no_spread_visual_strength*/"rage_no_spread_visual_strength", cvar.rage_no_spread_visual_strength, 1.0);
 	Sakura::Cvar::New(/*rage_no_recoil*/"rage_no_recoil", cvar.rage_no_recoil);
-	Sakura::Cvar::New(/*rage_missed_shot_alert*/"rage_missed_shot_alert", cvar.rage_missed_shot_alert);
 	Sakura::Cvar::New(/*rage_tapping_mode*/"rage_tapping_mode", cvar.rage_tapping_mode);
 	Sakura::Cvar::New(/*rage_antiaim_active*/"rage_antiaim_active", cvar.rage_antiaim_active);
 	Sakura::Cvar::New(/*aim_id_mode*/"aim_id_mode", cvar.aim_id_mode, 1.0);
@@ -486,18 +485,19 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*notifications_fade*/"notifications_fade", cvar.notifications_fade, 200.0);
 	Sakura::Cvar::New(/*notifications_x*/"notifications_x", cvar.notifications_x, 5.0);
 	Sakura::Cvar::New(/*notifications_y*/"notifications_y", cvar.notifications_y, 5.0);
-	Sakura::Cvar::New(/*notifications_text_color[0]*/"notifications_text_color[0]", cvar.notifications_text_color[0], 1.0);
-	Sakura::Cvar::New(/*notifications_text_color[1]*/"notifications_text_color[1]", cvar.notifications_text_color[1], 1.0);
-	Sakura::Cvar::New(/*notifications_text_color[2]*/"notifications_text_color[2]", cvar.notifications_text_color[2], 1.0);
+	Sakura::Cvar::New(/*notifications_text_color[0]*/"notifications_text_color[0]", cvar.notifications_text_color[0], 0.95);
+	Sakura::Cvar::New(/*notifications_text_color[1]*/"notifications_text_color[1]", cvar.notifications_text_color[1], 0.94);
+	Sakura::Cvar::New(/*notifications_text_color[2]*/"notifications_text_color[2]", cvar.notifications_text_color[2], 0.95);
 	Sakura::Cvar::New(/*notifications_text_color[3]*/"notifications_text_color[3]", cvar.notifications_text_color[3]);
-	Sakura::Cvar::New(/*notifications_bg_color[0]*/"notifications_bg_color[0]", cvar.notifications_bg_color[0], 0.2);
-	Sakura::Cvar::New(/*notifications_bg_color[1]*/"notifications_bg_color[1]", cvar.notifications_bg_color[1], 0.2);
-	Sakura::Cvar::New(/*notifications_bg_color[2]*/"notifications_bg_color[2]", cvar.notifications_bg_color[2], 0.2);
+	Sakura::Cvar::New(/*notifications_bg_color[0]*/"notifications_bg_color[0]", cvar.notifications_bg_color[0], 0.11);
+	Sakura::Cvar::New(/*notifications_bg_color[1]*/"notifications_bg_color[1]", cvar.notifications_bg_color[1], 0.08);
+	Sakura::Cvar::New(/*notifications_bg_color[2]*/"notifications_bg_color[2]", cvar.notifications_bg_color[2], 0.14);
 	Sakura::Cvar::New(/*notifications_bg_color[3]*/"notifications_bg_color[3]", cvar.notifications_bg_color[3]);
-	Sakura::Cvar::New(/*notifications_bg_time_color[0]*/"notifications_bg_time_color[0]", cvar.notifications_bg_time_color[0], 1.0);
-	Sakura::Cvar::New(/*notifications_bg_time_color[1]*/"notifications_bg_time_color[1]", cvar.notifications_bg_time_color[1], 1.0);
-	Sakura::Cvar::New(/*notifications_bg_time_color[2]*/"notifications_bg_time_color[2]", cvar.notifications_bg_time_color[2], 1.0);
+	Sakura::Cvar::New(/*notifications_bg_time_color[0]*/"notifications_bg_time_color[0]", cvar.notifications_bg_time_color[0], 0.97);
+	Sakura::Cvar::New(/*notifications_bg_time_color[1]*/"notifications_bg_time_color[1]", cvar.notifications_bg_time_color[1], 0.50);
+	Sakura::Cvar::New(/*notifications_bg_time_color[2]*/"notifications_bg_time_color[2]", cvar.notifications_bg_time_color[2], 0.70);
 	Sakura::Cvar::New(/*notifications_bg_time_color[3]*/"notifications_bg_time_color[3]", cvar.notifications_bg_time_color[3]);
+	Sakura::Cvar::New(/*notifications_missed_shot_spread*/"notifications_missed_shot_spread", cvar.notifications_missed_shot_spread);
 
 	Sakura::Cvar::New(/*kz_strafe_psilent*/"kz_strafe_psilent", cvar.kz_strafe_psilent);
 	Sakura::Cvar::New(/*kz_strafe*/"kz_strafe", cvar.kz_strafe);
