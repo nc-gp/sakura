@@ -14,6 +14,9 @@ SequenceList::iterator CSequences::end()
 
 void CSequences::Update()
 {
+	if (!client_static || !pmove)
+		return;
+
 	if (client_static->netchan.incoming_sequence > m_iLastIncomingSequence)
 	{
 		m_sequences.push_front(CIncomingSequence{ client_static->netchan.incoming_sequence, pmove->time });
@@ -173,7 +176,7 @@ bool Sakura::Backtrack::Player(cl_entity_s* pGameEntity, int lerp_msec, Vector& 
 
 void Sakura::Fakelatency::Logic()
 {
-    if (!cvar.misc_fakelatency)
+    if (!cvar.misc_fakelatency || !client_static)
         return;
 
     for (const auto& sequence : g_Sequences)
@@ -190,7 +193,7 @@ void Sakura::Fakelatency::Logic()
 
 void __cdecl Netchan_TransmitBits(netchan_t* chan, int length, byte* data)
 {
-    if (!client_static)
+    if (!client_static && chan)
         client_static = (client_static_s*)(((uint32_t)(chan)) - ((uint32_t)offsetof(client_static_s, netchan)));
 
     Netchan_TransmitBits_s(chan, length, data);

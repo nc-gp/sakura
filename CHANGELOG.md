@@ -31,6 +31,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 
 ### Fixed
 
+- Crash when injecting into an already-running map (including after Unload + re-inject): `CSequences::Update` dereferenced `client_static` before the `Netchan_TransmitBits` hook had resolved it. Sequence tracking and fakelatency now guard against a null `client_static` until the hook supplies it.
 - Lua settings were loaded into a temporary copy during reload and never reached the registered script; saved settings could overwrite earlier keys.
 - Offset resolution no longer shows a `MessageBox`/`ExitProcess(0)` on missing signatures.
 - Removed hidden hardcoded offsets; engine/studio layout candidates are named, validated and logged.
