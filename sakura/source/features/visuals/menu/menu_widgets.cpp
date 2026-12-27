@@ -12,6 +12,9 @@ namespace
 	const float kRowContentH = 38.0f;
 	constexpr float kInlineSwatchSize = 20.0f;
 	constexpr float kInlineSwatchGap = 3.0f;
+	constexpr float kInlineKeyHeight = 18.0f;
+	constexpr float kInlineKeyGap = 3.0f;
+	constexpr float kInlineSectionGap = 8.0f;
 	constexpr float kInlineReserveGap = 10.0f;
 
 	ImFont* RowFont()
@@ -363,15 +366,26 @@ namespace
 				item.colors.push_back(slot);
 		}
 	}
+
+	void SetInlineKeys(Sakura::Menu::Ui::Item& item, std::initializer_list<Sakura::Menu::KeySlot> keys)
+	{
+		item.keys.reserve(keys.size());
+		for (const Sakura::Menu::KeySlot& slot : keys)
+		{
+			if (slot.key)
+				item.keys.push_back(slot);
+		}
+	}
 }
 
-void Sakura::Menu::Ui::Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors)
+void Sakura::Menu::Ui::Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors, std::initializer_list<KeySlot> keys)
 {
 	Item item;
 	item.type = ItemType::Toggle;
 	item.label = label ? label : "";
 	item.value = v;
 	SetInlineColors(item, colors);
+	SetInlineKeys(item, keys);
 	PushItem(std::move(item));
 }
 
@@ -470,9 +484,9 @@ void Sakura::Menu::Ui::Heading(const char* title)
 // Collector wrappers used by the tab sources
 // ---------------------------------------------------------------------------
 
-bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors)
+bool Sakura::Menu::Widgets::Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors, std::initializer_list<KeySlot> keys)
 {
-	Sakura::Menu::Ui::Checkbox(label, v, colors);
+	Sakura::Menu::Ui::Checkbox(label, v, colors, keys);
 	return false;
 }
 
@@ -527,6 +541,205 @@ void Sakura::Menu::Ui::DrawHeading(const char* title, const ImVec2& pos)
 
 namespace
 {
+	struct KeySlotLook
+	{
+		std::string text;
+		bool listening = false;
+		bool unbound = false;
+	};
+
+	KeySlotLook MakeKeySlotLook(const Sakura::Menu::KeySlot& slot)
+	{
+		KeySlotLook look;
+		if (!slot.key)
+		{
+			look.text = "Key";
+			return look;
+		}
+		const float key = *slot.key;
+		if (key == -2.0f)
+		{
+			look.text = "...";
+			look.listening = true;
+			return look;
+		}
+		if (key == -1.0f)
+		{
+			look.text = slot.menu_key ? "Press a key" : "None";
+			look.unbound = true;
+			return look;
+		}
+		const char* name = KeyEventChar(static_cast<int>(key));
+		look.text = (name && name[0]) ? name : "Key";
+		return look;
+	}
+
+	float MeasureKeyPillWidth(const Sakura::Menu::KeySlot& slot)
+	{
+		const KeySlotLook look = MakeKeySlotLook(slot);
+		const float text_w = MeasureSmall(look.text.c_str()).x;
+		float width = text_w + 14.0f;
+		if (width < 28.0f)
+			width = 28.0f;
+		if (width > 76.0f)
+			width = 76.0f;
+		return width;
+	}
+
+	bool HasInlineKeys(const Sakura::Menu::Ui::Item& item)
+	{
+		return item.type != Sakura::Menu::Ui::ItemType::Color && !item.keys.empty();
+	}
+
+	float InlineKeysWidth(const Sakura::Menu::Ui::Item& item)
+	{
+		float width = 0.0f;
+		for (size_t i = 0; i < item.keys.size(); ++i)
+		{
+			width += MeasureKeyPillWidth(item.keys[i]);
+			if (i + 1 < item.keys.size())
+				width += kInlineKeyGap;
+		}
+		return width;
+	}
+
+	std::map<float*, float>& KeyCaptureRestoreMap()
+	{
+		static std::map<float*, float> m;
+		return m;
+	}
+
+	void RestoreAllKeyCaptures()
+	{
+		auto& pending = KeyCaptureRestoreMap();
+		for (auto& entry : pending)
+		{
+			if (entry.first)
+				*entry.first = entry.second;
+		}
+		pending.clear();
+	}
+
+	void BeginInlineKeyCapture(float* key)
+	{
+		RestoreAllKeyCaptures();
+		KeyCaptureRestoreMap()[key] = *key;
+		*key = -2.0f;
+	}
+
+	void CompleteInlineKeyCapture(float* key, float value)
+	{
+		KeyCaptureRestoreMap().erase(key);
+		*key = value;
+	}
+
+	void CancelInlineKeyCapture(float* key)
+	{
+		auto& pending = KeyCaptureRestoreMap();
+		auto it = pending.find(key);
+		if (it != pending.end())
+		{
+			*key = it->second;
+			pending.erase(it);
+		}
+		else if (*key == -2.0f)
+		{
+			*key = -1.0f;
+		}
+	}
+
+	void ProcessInlineKeyCapture(const Sakura::Menu::KeySlot& slot)
+	{
+		if (!slot.key || *slot.key != -2.0f)
+			return;
+
+		for (int i = 0; i < 255; ++i)
+		{
+			if (!keysmenu[i])
+				continue;
+			if (i == K_ESCAPE || (i == static_cast<int>(cvar.gui_key) && slot.key != &cvar.gui_key))
+			{
+				CancelInlineKeyCapture(slot.key);
+				return;
+			}
+			if (i == K_MOUSE1)
+				continue;
+			CompleteInlineKeyCapture(slot.key, static_cast<float>(i));
+			return;
+		}
+	}
+
+	void DrawInlineKeys(const Sakura::Menu::Ui::Item& item, float start_x, float center_y, float alpha)
+	{
+		ImDrawList* dl = ImGui::GetCurrentWindow()->DrawList;
+		ImFont* font = SmallFont();
+		const float font_size = FontSizeOf(font);
+		float x = start_x;
+
+		for (size_t i = 0; i < item.keys.size(); ++i)
+		{
+			const Sakura::Menu::KeySlot& slot = item.keys[i];
+			ImGui::PushID(100 + static_cast<int>(i));
+			ProcessInlineKeyCapture(slot);
+
+			float width = MeasureKeyPillWidth(slot);
+			const ImVec2 pill_pos(x, center_y - kInlineKeyHeight * 0.5f);
+			ImGui::SetCursorScreenPos(pill_pos);
+			const bool clicked = ImGui::InvisibleButton("##inline_key", ImVec2(width, kInlineKeyHeight));
+			const bool hovered = ImGui::IsItemHovered();
+			const bool right_clicked = ImGui::IsItemClicked(ImGuiMouseButton_Right);
+
+			if (right_clicked)
+				CompleteInlineKeyCapture(slot.key, -1.0f);
+			else if (clicked && *slot.key != -2.0f)
+				BeginInlineKeyCapture(slot.key);
+
+			width = MeasureKeyPillWidth(slot);
+			const ImVec2 pill_max(x + width, pill_pos.y + kInlineKeyHeight);
+			const KeySlotLook look = MakeKeySlotLook(slot);
+			const bool listening = look.listening;
+			const bool unbound = look.unbound;
+
+			const ImU32 bg = listening
+				? Sakura::Menu::Ui::AccentColor(0.22f * alpha)
+				: ImGui::GetColorU32(ThemedColor(cvar.visual_menu_slider_bg_color, (unbound ? 0.55f : 0.85f) * alpha));
+			const ImU32 border = listening
+				? Sakura::Menu::Ui::AccentColor(alpha)
+				: Sakura::Menu::Ui::BorderColor(unbound ? 0.65f * alpha : alpha);
+			const ImU32 text_col = listening
+				? Sakura::Menu::Ui::AccentColor(alpha)
+				: (unbound ? Sakura::Menu::Ui::MutedColor(alpha) : Sakura::Menu::Ui::TextColor(alpha));
+
+			dl->AddRectFilled(pill_pos, pill_max, bg, kInlineKeyHeight * 0.5f);
+			dl->AddRect(pill_pos, pill_max, border, kInlineKeyHeight * 0.5f, 0, 1.0f);
+
+			const ImVec2 text_size = font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, look.text.c_str());
+			const float text_y = center_y - text_size.y * 0.5f;
+			if (text_size.x > width - 10.0f)
+			{
+				DrawClippedText(dl, font, ImVec2(pill_pos.x + 5.0f, text_y), width - 10.0f, text_col, look.text.c_str());
+			}
+			else
+			{
+				dl->AddText(font, font_size, ImVec2(pill_pos.x + (width - text_size.x) * 0.5f, text_y), text_col, look.text.c_str());
+			}
+
+			if (hovered)
+			{
+				const char* label = slot.label ? slot.label : "Key";
+				if (listening)
+					ImGui::SetTooltip("%s\nPress a key\nEsc: cancel", label);
+				else if (unbound)
+					ImGui::SetTooltip("%s\nLeft click: bind key", label);
+				else
+					ImGui::SetTooltip("%s: %s\nLeft click: rebind\nRight click: clear", label, look.text.c_str());
+			}
+
+			ImGui::PopID();
+			x += width + kInlineKeyGap;
+		}
+	}
+
 	bool HasInlineColors(const Sakura::Menu::Ui::Item& item)
 	{
 		return item.type != Sakura::Menu::Ui::ItemType::Color && !item.colors.empty();
@@ -638,6 +851,11 @@ namespace
 	}
 }
 
+void Sakura::Menu::Ui::CancelKeyCapture()
+{
+	RestoreAllKeyCaptures();
+}
+
 void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, float width, RowOptions& opts)
 {
 	if (item.type == ItemType::Custom)
@@ -677,11 +895,19 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 	if (main_w < 40.0f)
 		main_w = ImMax(40.0f, content_w);
 
+	const bool has_inline_keys = HasInlineKeys(item);
+	const bool has_inline_colors = HasInlineColors(item);
+	float inline_key_x = 0.0f;
 	float inline_color_x = 0.0f;
-	if (HasInlineColors(item))
+	if (has_inline_keys || has_inline_colors)
 	{
-		const float inline_w = InlineColorsWidth(item);
-		inline_color_x = content_x + main_w - inline_w;
+		const float keys_w = has_inline_keys ? InlineKeysWidth(item) : 0.0f;
+		const float colors_w = has_inline_colors ? InlineColorsWidth(item) : 0.0f;
+		const float section_gap = (keys_w > 0.0f && colors_w > 0.0f) ? kInlineSectionGap : 0.0f;
+		const float inline_w = keys_w + section_gap + colors_w;
+		const float inline_x = content_x + main_w - inline_w;
+		inline_key_x = inline_x;
+		inline_color_x = inline_x + keys_w + section_gap;
 		main_w = ImMax(80.0f, main_w - inline_w - kInlineReserveGap);
 	}
 
@@ -1090,7 +1316,9 @@ void Sakura::Menu::Ui::DrawRow(const Item& item, int id, const ImVec2& pos, floa
 		break;
 	}
 
-	if (HasInlineColors(item))
+	if (has_inline_keys)
+		DrawInlineKeys(item, inline_key_x, center_y, alpha);
+	if (has_inline_colors)
 		DrawInlineColors(item, inline_color_x, center_y, alpha);
 
 	if (summary_w > 0.0f)

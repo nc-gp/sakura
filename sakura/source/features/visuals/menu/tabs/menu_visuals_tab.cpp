@@ -147,7 +147,9 @@ void Sakura::Menu::Tabs::Visuals::LocalCharacter()
 		Sakura::Menu::Widgets::Checkbox(/*Glow*/"Glow", &cvar.visual_local_glow, {
 			{ "Glow", cvar.visual_local_glow_color, &cvar.rainbow_local_glow },
 		});
-		Sakura::Menu::Widgets::Checkbox(/*Third person*/"Third person", &cvar.visual_chase_cam);
+		Sakura::Menu::Widgets::Checkbox(/*Third person*/"Third person", &cvar.visual_chase_cam, {}, {
+			{ "Toggle", &cvar.misc_thirdperson_key },
+		});
 	}
 	{
 		ImGui::PushItemWidth(-1);

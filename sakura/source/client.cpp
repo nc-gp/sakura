@@ -59,9 +59,12 @@ int HUD_Key_Event(int down, int keynum, const char* pszCurrentBinding)
 	if (keymenu && down)
 	{
 		bShowMenu = !bShowMenu;
-
-		if(!bShowMenu && cvar.misc_auto_config_save)
-			SaveCvar();
+		if (!bShowMenu)
+		{
+			Sakura::Menu::Ui::CancelKeyCapture();
+			if (cvar.misc_auto_config_save)
+				SaveCvar();
+		}
 
 		return false;
 	}

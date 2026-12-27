@@ -138,7 +138,9 @@ void Sakura::Menu::Tabs::Rage::FakeLag()
 void Sakura::Menu::Tabs::Rage::Speedhack()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.speedhack_active);
+		Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.speedhack_active, {}, {
+			{ "Hold", &cvar.route_rush_key },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Auto Direction*/"Auto Direction", &cvar.route_direction);
 		Sakura::Menu::Widgets::Checkbox(/*Auto Jump*/"Auto Jump", &cvar.route_jump);
 	}

@@ -17,9 +17,16 @@ namespace Sakura
 			std::function<void()> on_changed;
 		};
 
+		struct KeySlot
+		{
+			const char* label = nullptr;
+			float* key = nullptr;
+			bool menu_key = false;
+		};
+
 		namespace Widgets
 		{
-			bool Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {});
+			bool Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {}, std::initializer_list<KeySlot> keys = {});
 			bool SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors = {});
 			bool SliderInt(const char* label, int* v, int v_min, int v_max, const char* format);
 			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items = -1);
@@ -64,6 +71,7 @@ namespace Sakura
 				std::function<void(const ImVec2& pos, float width)> custom_draw;
 				float height = 39.0f;
 				std::vector<ColorSlot> colors;
+				std::vector<KeySlot> keys;
 			};
 
 			struct RowOptions
@@ -80,7 +88,7 @@ namespace Sakura
 			void BeginPage();
 			const std::vector<Item>& Items();
 
-			void Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {});
+			void Checkbox(const char* label, float* v, std::initializer_list<ColorSlot> colors = {}, std::initializer_list<KeySlot> keys = {});
 			void SliderFloat(const char* label, float* v, float v_min, float v_max, const char* format, std::initializer_list<ColorSlot> colors = {});
 			void Combo(const char* label, float* current_item, const char* items_separated_by_zeros, std::initializer_list<ColorSlot> colors = {});
 			void Button(const char* label, std::function<void()> onClick);
@@ -89,6 +97,7 @@ namespace Sakura
 			void Input(const char* label, char* buf, size_t size, const char* hint = nullptr);
 			void Custom(std::function<void(const ImVec2& pos, float width)> draw, float height = 39.0f);
 			void Heading(const char* title);
+			void CancelKeyCapture();
 
 			float CurrentAlpha();
 			ImU32 AccentColor(float alpha = 1.0f);

@@ -7,13 +7,24 @@ static int g_loadedConfig = -1;
 void Sakura::Menu::Tabs::Misc::Kreedz()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Bunnyhop*/"Bunnyhop", &cvar.kz_bhop);
-		Sakura::Menu::Widgets::Checkbox(/*Fast Run*/"Fast Run", &cvar.kz_fast_run);
-		Sakura::Menu::Widgets::Checkbox(/*Ground Strafe*/"Ground Strafe", &cvar.kz_ground_strafe);
+		Sakura::Menu::Widgets::Checkbox(/*Bunnyhop*/"Bunnyhop", &cvar.kz_bhop, {}, {
+			{ "Hold", &cvar.kz_bhop_key },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Fast Run*/"Fast Run", &cvar.kz_fast_run, {}, {
+			{ "Hold", &cvar.kz_fastrun_key },
+		});
+		Sakura::Menu::Widgets::Checkbox(/*Ground Strafe*/"Ground Strafe", &cvar.kz_ground_strafe, {}, {
+			{ "Hold", &cvar.kz_ground_strafe_key },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*StandUp Ground Strafe*/"StandUp Ground Strafe", &cvar.kz_sgs);
-		Sakura::Menu::Widgets::Checkbox(/*Jump Bug*/"Jump Bug", &cvar.kz_jump_bug);
+		Sakura::Menu::Widgets::Checkbox(/*Jump Bug*/"Jump Bug", &cvar.kz_jump_bug, {}, {
+			{ "Hold", &cvar.kz_jumpbug_key },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Jump Bug Auto*/"Jump Bug Auto", &cvar.kz_jump_bug_auto);
-		Sakura::Menu::Widgets::Checkbox(/*Strafe*/"Strafe", &cvar.kz_strafe);
+		Sakura::Menu::Widgets::Checkbox(/*Strafe*/"Strafe", &cvar.kz_strafe, {}, {
+			{ "Hold", &cvar.kz_strafe_key },
+			{ "Toggle", &cvar.kz_strafe_toggle_key },
+		});
 		Sakura::Menu::Widgets::Checkbox(/*Strafe Perfect Silent*/"Strafe Perfect Silent", &cvar.kz_strafe_psilent);
 		Sakura::Menu::Widgets::Checkbox(/*Hns Info Window*/"Hns Info Window", &cvar.kz_show_kz);
 		Sakura::Menu::Widgets::Checkbox(/*Frame skip*/"Frame skip", &cvar.misc_skipframes);
