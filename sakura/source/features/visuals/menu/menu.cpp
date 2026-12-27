@@ -2708,6 +2708,11 @@ void DrawMenuWindow()
 				DrawTargetPanel(root_pos, list_x + list_w + 16.0f + slide_x, list_y, 250.0f, list_h, target_hitbox, target_fov, target_rage);
 				RenderSingleColumn(blocks, list_x, list_y, list_w, list_h, slide_x);
 			}
+			else if (tab == 4 || tab == 5)
+			{
+				// Sakura and Lua contain full-width custom panels; keep them in one column.
+				RenderSingleColumn(blocks, list_x, list_y, full_list_w, list_h, slide_x);
+			}
 			else
 			{
 				RenderTwoColumns(blocks, list_x, list_y, full_list_w, list_h, slide_x);
