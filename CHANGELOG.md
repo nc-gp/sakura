@@ -6,6 +6,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 
 ### Added
 
+- Experimental 3D player preview scaffold in Visuals -> Player -> ESP: renders a static CS 1.6 player model into an offscreen FBO and displays it in the preview panel, falling back to the existing 2D silhouette if FBO creation or model rendering fails. Preview rendering bypasses Sakura studio/chams/light hooks and logs `[preview3d]` diagnostics.
 - Lua API expansion: `Entity.*` queries (validity, player/spectator, origin/angles, velocity/basevelocity, hull bounds, health/team/owner/sequence, model name), `Trace.Line` / `Trace.Visible` with `trace_result` fields plus `PM_*` and `CHAR_TEX_*` constants, and velocity/prediction helpers (`LocalPlayer.GetEyePosition`, `LocalPlayer.GetVelocity`, `LocalPlayer.GetBaseVelocity`, `LocalPlayer.PredictOrigin`, `LocalPlayer.IsSpectator`, `Player.GetAngles`, `Player.GetVelocity`, `Player.GetBaseVelocity`, `Player.GetMins`, `Player.GetMaxs`, `Player.PredictOrigin`, `Player.IsSpectator`). Registered the existing `ImGui.Spacing` wrapper and added `examples/lua/trace_esp.lua`.
 - `ARCHITECTURE.md` documenting source layout, load/abort flow, hook inventory, frame data flow, config format, Lua runtime and threading.
 - `LUA_API.md` plus `examples/lua/menu_window.lua` and `examples/lua/keybind_handler.lua`.

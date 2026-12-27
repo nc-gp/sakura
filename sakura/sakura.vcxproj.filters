@@ -202,6 +202,9 @@
     <ClCompile Include="source\features\visuals\menu\menu.cpp">
       <Filter>source\features\visuals\menu</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\visuals\menu\preview3d.cpp">
+      <Filter>source\features\visuals\menu</Filter>
+    </ClCompile>
     <ClCompile Include="source\features\visuals\toasts\toasts.cpp">
       <Filter>source\features\visuals\notifications</Filter>
     </ClCompile>
@@ -622,6 +625,9 @@
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\menu\menu.h">
+      <Filter>source\features\visuals\menu</Filter>
+    </ClInclude>
+    <ClInclude Include="source\features\visuals\menu\preview3d.h">
       <Filter>source\features\visuals\menu</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\menu\menu_widgets.h">

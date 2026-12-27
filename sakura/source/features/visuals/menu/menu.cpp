@@ -1921,18 +1921,26 @@ static void DrawPreviewPanel(ImVec2 root_pos, float x, float y, float w, float h
 	const ImU32 health_col = ImGui::GetColorU32(ImVec4(0.49f, 0.863f, 0.604f, alpha));
 	const ImU32 reload_col = ImGui::GetColorU32(ImVec4(1.0f, 0.82f, 0.40f, alpha));
 
-	// silhouette
-	dl->AddCircleFilled(S(110, 75), 24.0f, body_col, 32);
-	ImVec2 torso[] = { S(77, 104), S(143, 104), S(131, 224), S(89, 224) };
-	ImVec2 rArm[] = { S(143, 104), S(157, 204), S(135, 204), S(131, 154) };
-	ImVec2 lArm[] = { S(77, 104), S(63, 204), S(85, 204), S(89, 154) };
-	ImVec2 rLeg[] = { S(110, 244), S(131, 224), S(139, 340), S(113, 340) };
-	ImVec2 lLeg[] = { S(110, 244), S(89, 224), S(81, 340), S(107, 340) };
-	dl->AddConvexPolyFilled(torso, 4, body_col);
-	dl->AddConvexPolyFilled(rArm, 4, body_col);
-	dl->AddConvexPolyFilled(lArm, 4, body_col);
-	dl->AddConvexPolyFilled(rLeg, 4, body_col);
-	dl->AddConvexPolyFilled(lLeg, 4, body_col);
+	// 3D offscreen player preview with 2D silhouette fallback
+	if (Sakura::Preview3D::HasTexture())
+	{
+		const ImTextureID previewTexture = reinterpret_cast<ImTextureID>(static_cast<DWORD_PTR>(Sakura::Preview3D::GetTextureId()));
+		dl->AddImage(previewTexture, S(0, 0), S(220, 350), ImVec2(0, 1), ImVec2(1, 0), ImGui::GetColorU32(ImVec4(1, 1, 1, alpha)));
+	}
+	else
+	{
+		dl->AddCircleFilled(S(110, 75), 24.0f, body_col, 32);
+		ImVec2 torso[] = { S(77, 104), S(143, 104), S(131, 224), S(89, 224) };
+		ImVec2 rArm[] = { S(143, 104), S(157, 204), S(135, 204), S(131, 154) };
+		ImVec2 lArm[] = { S(77, 104), S(63, 204), S(85, 204), S(89, 154) };
+		ImVec2 rLeg[] = { S(110, 244), S(131, 224), S(139, 340), S(113, 340) };
+		ImVec2 lLeg[] = { S(110, 244), S(89, 224), S(81, 340), S(107, 340) };
+		dl->AddConvexPolyFilled(torso, 4, body_col);
+		dl->AddConvexPolyFilled(rArm, 4, body_col);
+		dl->AddConvexPolyFilled(lArm, 4, body_col);
+		dl->AddConvexPolyFilled(rLeg, 4, body_col);
+		dl->AddConvexPolyFilled(lLeg, 4, body_col);
+	}
 
 	if (cvar.visual_box)
 		dl->AddRect(S(53, 42), S(167, 342), box_col, 0.0f, 0, 2.0f);

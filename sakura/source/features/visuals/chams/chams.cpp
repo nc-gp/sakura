@@ -104,6 +104,12 @@ void Sakura::Chams::GlowEntity(cl_entity_s* ent, const float isChams, const floa
 
 void Sakura::Chams::Studio()
 {
+	if (Sakura::Preview3D::IsRendering())
+	{
+		oStudioRenderModel();
+		return;
+	}
+
 	if (!Sakura::ScreenShot::IsVisuals())
 	{
 		oStudioRenderModel();

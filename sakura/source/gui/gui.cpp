@@ -184,6 +184,9 @@ void HookImGui(HDC hdc)
 	ClearSound();
 	InitializeImGui(hdc);
 
+	if (bShowMenu)
+		Sakura::Preview3D::Render();
+
 	if (!bOldOpenGL)
 		ImGui_ImplOpenGL3_NewFrame();
 	else

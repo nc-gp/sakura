@@ -133,6 +133,7 @@ extern "C" {
 #include "gui/gui.h"
 #include "features/visuals/esp/esp.h"
 #include "features/visuals/menu/menu.h"
+#include "features/visuals/menu/preview3d.h"
 #include "features/visuals/menu/tabs/menu_rage_tab.h"
 #include "features/visuals/menu/tabs/menu_legit_tab.h"
 #include "features/visuals/menu/tabs/menu_visuals_tab.h"

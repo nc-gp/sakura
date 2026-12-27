@@ -14,6 +14,12 @@ void Sakura::Light::Entity(alight_s*& plight, const ImRGBA color)
 
 void Sakura::Light::Studio(alight_s* plight)
 {
+	if (Sakura::Preview3D::IsRendering())
+	{
+		g_Studio.StudioEntityLight(plight);
+		return;
+	}
+
 	if (!Sakura::ScreenShot::IsVisuals())
 	{
 		g_Studio.StudioEntityLight(plight);

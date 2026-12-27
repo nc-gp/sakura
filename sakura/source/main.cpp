@@ -40,6 +40,7 @@ void Sakura::Unload()
 
 	Sakura::Hooks::RestoreAll();
 
+	Sakura::Preview3D::Shutdown();
 	Sakura::Sound::Free();
 	Sakura::Lua::Close();
 
