@@ -597,6 +597,11 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*visual_crosshair_color[1]*/"visual_crosshair_color[1]", cvar.visual_crosshair_color[1], 1.0);
 	Sakura::Cvar::New(/*visual_crosshair_color[2]*/"visual_crosshair_color[2]", cvar.visual_crosshair_color[2]);
 	Sakura::Cvar::New(/*visual_crosshair_color[3]*/"visual_crosshair_color[3]", cvar.visual_crosshair_color[3], 1.0);
+	Sakura::Cvar::New(/*visual_hitmarker*/"visual_hitmarker", cvar.visual_hitmarker);
+	Sakura::Cvar::New(/*visual_hitmarker_color[0]*/"visual_hitmarker_color[0]", cvar.visual_hitmarker_color[0], 1.0);
+	Sakura::Cvar::New(/*visual_hitmarker_color[1]*/"visual_hitmarker_color[1]", cvar.visual_hitmarker_color[1], 0.28);
+	Sakura::Cvar::New(/*visual_hitmarker_color[2]*/"visual_hitmarker_color[2]", cvar.visual_hitmarker_color[2], 0.28);
+	Sakura::Cvar::New(/*visual_hitmarker_color[3]*/"visual_hitmarker_color[3]", cvar.visual_hitmarker_color[3], 1.0);
 	Sakura::Cvar::New(/*visual_vip*/"visual_vip", cvar.visual_vip);
 	Sakura::Cvar::New(/*visual_weapon_local*/"visual_weapon_local", cvar.visual_weapon_local);
 	Sakura::Cvar::New(/*visual_weapon_noanim*/"visual_weapon_noanim", cvar.visual_weapon_noanim);

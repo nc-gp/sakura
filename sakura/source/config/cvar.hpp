@@ -258,6 +258,8 @@ public:
 
 	float visual_crosshair;
 	float visual_crosshair_color[4];
+	float visual_hitmarker;
+	float visual_hitmarker_color[4];
 
 	float visual_vip;
 

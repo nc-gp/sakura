@@ -432,6 +432,8 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 
 					AimHitbox.Hitbox = (vBBMax + vBBMin) * 0.5f;
 					AimHitbox.HitboxFOV = g_Local.vPrevForward.AngleBetween(AimHitbox.Hitbox - vEye);
+					AimHitbox.index = i;
+					AimHitbox.group = pHitbox[i].group;
 					Aim.PlayerAimHitbox.push_back(AimHitbox);
 				}
 

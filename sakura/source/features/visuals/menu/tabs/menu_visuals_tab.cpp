@@ -248,6 +248,7 @@ void Sakura::Menu::Tabs::Visuals::LocalAdditions()
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Draw FOV*/"Draw FOV", &cvar.visual_draw_fov);
 		Sakura::Menu::Widgets::Checkbox(/*Crosshair*/"Crosshair", &cvar.visual_crosshair);
+		Sakura::Menu::Widgets::Checkbox(/*Hit marker*/"Hit marker", &cvar.visual_hitmarker);
 		Sakura::Menu::Widgets::Checkbox(/*Colored hud*/"Colored hud", &cvar.visual_hud);
 		Sakura::Menu::Widgets::Checkbox(/*Visual no spread*/"Visual no spread", &cvar.rage_no_spread_visual);
 	}

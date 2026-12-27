@@ -15,6 +15,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Standalone x86 unit tests for scan helpers, Vector math, config INI parsing/migration/round-trip helpers, and all configured offset patterns/masks (91 checks).
 - Static-analysis baseline in `STATIC_ANALYSIS.md` (MSVC `/W4` + `/analyze`) and loader/source safety fixes from the first pass.
 - Static player-hull ESP box option (`Static box`, `visual_box_static`) and triggerbot improvements on `feature/triggerbot-improvements`.
+- Hit marker (`visual_hitmarker`, color `visual_hitmarker_color`): draws an X at the crosshair with the calculated HP damage dealt, respecting weapon base damage, distance falloff and hitgroup multipliers (head/stomach/legs).
 - Alerts option **Missed shot due to spread** (`notifications_missed_shot_spread`, moved from Rage and migrated from legacy `rage_missed_shot_alert`): sends a stackable notification when the center-line shot would hit an enemy but weapon spread pushes the actual shot off target.
 - Alerts tab **Test alert** and **Clear alerts** buttons.
 

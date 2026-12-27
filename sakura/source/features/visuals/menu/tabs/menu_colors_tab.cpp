@@ -113,6 +113,7 @@ void Sakura::Menu::Tabs::Colors::LocalOther()
 {
 	Sakura::Menu::Ui::Color(/*No Flash*/"No Flash", (float*)cvar.visual_noflash_color, nullptr);
 	Sakura::Menu::Ui::Color(/*Crosshair*/"Crosshair", (float*)cvar.visual_crosshair_color, nullptr);
+	Sakura::Menu::Ui::Color(/*Hit marker*/"Hit marker", (float*)cvar.visual_hitmarker_color, nullptr);
 	Sakura::Menu::Ui::Color(/*FOV*/"FOV", (float*)cvar.visual_draw_fov_color, nullptr);
 	Sakura::Menu::Ui::Color(/*Hud*/"Hud", (float*)cvar.visual_hud_color, &cvar.rainbow_hud);
 }

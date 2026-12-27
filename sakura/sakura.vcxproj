@@ -761,6 +761,12 @@
       <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
     </ClCompile>
+    <ClCompile Include="source\features\visuals\local\hitmarker.cpp">
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\client.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\client.h</PrecompiledHeaderFile>
+      <EnableEnhancedInstructionSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <FloatingPointModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Fast</FloatingPointModel>
+    </ClCompile>
     <ClCompile Include="source\features\visuals\local\crosshair.cpp">
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">..\..\..\client.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\..\..\client.h</PrecompiledHeaderFile>
@@ -1139,6 +1145,7 @@
     <ClInclude Include="source\features\visuals\esp\snaplines.h" />
     <ClInclude Include="source\features\visuals\light\light.h" />
     <ClInclude Include="source\features\visuals\light\studio.h" />
+    <ClInclude Include="source\features\visuals\local\hitmarker.h" />
     <ClInclude Include="source\features\visuals\local\crosshair.h" />
     <ClInclude Include="source\features\visuals\local\fov.h" />
     <ClInclude Include="source\features\visuals\local\removals\fade.h" />

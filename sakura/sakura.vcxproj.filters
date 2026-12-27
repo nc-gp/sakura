@@ -238,6 +238,9 @@
     <ClCompile Include="source\features\visuals\local\world\bullettrace.cpp">
       <Filter>source\features\visuals\local\world</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\visuals\local\hitmarker.cpp">
+      <Filter>source\features\visuals\local</Filter>
+    </ClCompile>
     <ClCompile Include="source\features\visuals\local\crosshair.cpp">
       <Filter>source\features\visuals\local</Filter>
     </ClCompile>
@@ -665,6 +668,9 @@
     </ClInclude>
     <ClInclude Include="source\features\visuals\local\world\bullettrace.h">
       <Filter>source\features\visuals\local\world</Filter>
+    </ClInclude>
+    <ClInclude Include="source\features\visuals\local\hitmarker.h">
+      <Filter>source\features\visuals\local</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\local\crosshair.h">
       <Filter>source\features\visuals\local</Filter>

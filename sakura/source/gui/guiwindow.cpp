@@ -71,6 +71,7 @@ void DrawFullScreenWindow()
 		Sakura::FOVS::Aimbot();
 		Sakura::FOVS::PerfectSilent();
 		Sakura::FOVS::Spread();
+		Hitmarker::Draw();
 
 		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);
 		Toast::Render();
