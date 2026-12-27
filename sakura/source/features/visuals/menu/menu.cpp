@@ -1,5 +1,6 @@
 #include "../../../client.h"
 
+#include <array>
 #include <set>
 #include <unordered_map>
 #include <cctype>
@@ -23,6 +24,140 @@ static float EaseOutCubic(float t)
 	return 1.0f - u * u * u;
 }
 
+namespace
+{
+	struct MenuWeatherParticle
+	{
+		float x = 0.0f;
+		float y = 0.0f;
+		float speed = 0.0f;
+		float size = 0.0f;
+		float drift = 0.0f;
+		float phase = 0.0f;
+		float opacity = 0.0f;
+	};
+
+	struct MenuWeatherState
+	{
+		int mode = -1;
+		int width = 0;
+		int height = 0;
+		std::array<MenuWeatherParticle, 500> particles{};
+	};
+
+	float WeatherRandom01()
+	{
+		return static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
+	}
+
+	std::array<MenuWeatherParticle, 500>& GetMenuWeatherState(const int mode, const ImVec2& display)
+	{
+		static MenuWeatherState state;
+		const int width = static_cast<int>(display.x);
+		const int height = static_cast<int>(display.y);
+		if (state.mode == mode && state.width == width && state.height == height)
+			return state.particles;
+
+		state.mode = mode;
+		state.width = width;
+		state.height = height;
+		const float w = ImMax(1.0f, display.x);
+		const float h = ImMax(1.0f, display.y);
+		for (MenuWeatherParticle& p : state.particles)
+		{
+			const float r = WeatherRandom01();
+			const float r2 = WeatherRandom01();
+			p.phase = WeatherRandom01() * 6.2831853f;
+			p.x = WeatherRandom01() * w;
+			p.y = WeatherRandom01() * h;
+			if (mode == 0)
+			{
+				p.speed = h * (0.04f + r * 0.055f);
+				p.size = 1.0f + r2 * 2.3f;
+				p.drift = (WeatherRandom01() - 0.5f) * w * 0.035f;
+				p.opacity = 0.45f + r2 * 0.45f;
+			}
+			else
+			{
+				p.speed = h * (0.62f + r * 0.65f);
+				p.size = h * (0.022f + r2 * 0.032f);
+				p.drift = w * (0.12f + r * 0.10f);
+				p.opacity = 0.14f + r2 * 0.26f;
+			}
+		}
+		return state.particles;
+	}
+
+	void DrawMenuWeather(ImDrawList* dl, const ImVec2& origin, const float menu_alpha)
+	{
+		if (!dl || !cvar.visual_menu_raining)
+			return;
+		const ImVec2 display = ImGui::GetIO().DisplaySize;
+		if (display.x < 2.0f || display.y < 2.0f)
+			return;
+
+		const int mode = static_cast<int>(cvar.visual_menu_raining_type) == 1 ? 1 : 0;
+		const int count = ImClamp(static_cast<int>(cvar.visual_menu_raining_count), 0, 500);
+		if (count <= 0)
+			return;
+
+		auto& particles = GetMenuWeatherState(mode, display);
+		const float dt = ImMin(ImGui::GetIO().DeltaTime, 0.05f) * ImMax(0.0f, cvar.visual_menu_raining_speed_multipler);
+		const float time = static_cast<float>(ImGui::GetTime());
+		const float fade = ImClamp(menu_alpha, 0.0f, 1.0f);
+
+		if (mode == 0)
+		{
+			const float snow_alpha = 0.93f * fade;
+			for (int i = 0; i < count; ++i)
+			{
+				MenuWeatherParticle& p = particles[i];
+				p.y += p.speed * dt;
+				p.x += (p.drift + sinf(time * 0.72f + p.phase) * 10.0f) * dt;
+				if (p.y > display.y + p.size + 2.0f)
+				{
+					p.y = -p.size - 2.0f;
+					p.x = WeatherRandom01() * display.x;
+				}
+				if (p.x < -p.size - 4.0f)
+					p.x = display.x + p.size + 4.0f;
+				else if (p.x > display.x + p.size + 4.0f)
+					p.x = -p.size - 4.0f;
+
+				const ImVec2 pos(origin.x + p.x, origin.y + p.y);
+				const float twinkle = 0.78f + 0.22f * sinf(time * 1.15f + p.phase);
+				const float a = p.opacity * twinkle * snow_alpha;
+				dl->AddCircleFilled(pos, p.size * 2.15f, ImColor(0.86f, 0.90f, 1.0f, a * 0.22f), 12);
+				dl->AddCircleFilled(pos, p.size, ImColor(0.95f, 0.96f, 1.0f, a), 12);
+			}
+		}
+		else
+		{
+			const float rain_alpha = 0.88f * fade;
+			for (int i = 0; i < count; ++i)
+			{
+				MenuWeatherParticle& p = particles[i];
+				p.y += p.speed * dt;
+				p.x += p.drift * dt;
+				if (p.y > display.y + p.size + 8.0f)
+				{
+					p.y = -p.size - WeatherRandom01() * display.y * 0.15f;
+					p.x = WeatherRandom01() * (display.x + 80.0f) - 40.0f;
+				}
+				if (p.x > display.x + 40.0f)
+					p.x = -40.0f;
+				else if (p.x < -40.0f)
+					p.x = display.x + 40.0f;
+
+				const float invSpeed = p.speed > 0.001f ? 1.0f / p.speed : 0.0f;
+				const ImVec2 end(origin.x + p.x, origin.y + p.y);
+				const ImVec2 start(end.x - p.drift * invSpeed * p.size, end.y - p.size);
+				dl->AddLine(start, end, ImColor(0.78f, 0.84f, 0.96f, p.opacity * rain_alpha), 1.0f);
+			}
+		}
+	}
+}
+
 int Sakura::Menu::currentAlphaFade;
 int Sakura::Menu::itemWidth = 245;
 int tab = 0;
@@ -31,8 +166,6 @@ int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0, sakuratab = 0,
 bool bShowMenu = false;
 bool keysmenu[256];
 bool changewindowfocus = true;
-bool snowflakesFirst = false;
-bool rainFirst = false;
 
 ImFont* Sakura::Menu::Fonts::defaultFont = nullptr;
 ImFont* Sakura::Menu::Fonts::icons = nullptr;
@@ -362,6 +495,7 @@ static std::vector<std::string> PageLabels(int section)
 		break;
 	case 4:
 		v.push_back("Theming");
+		v.push_back("Effects");
 		v.push_back("Global");
 		v.push_back("Config");
 		break;
@@ -626,8 +760,9 @@ static void CallSakuraTab(int page)
 	switch (page)
 	{
 	case 0: Sakura::Menu::Tabs::SakuraTab::Theme(); break;
-	case 1: Sakura::Menu::Tabs::SakuraTab::Global(); break;
-	case 2: Sakura::Menu::Tabs::SakuraTab::Config(); break;
+	case 1: Sakura::Menu::Tabs::SakuraTab::Effects(); break;
+	case 2: Sakura::Menu::Tabs::SakuraTab::Global(); break;
+	case 3: Sakura::Menu::Tabs::SakuraTab::Config(); break;
 	}
 }
 
@@ -2133,7 +2268,6 @@ static void DrawTitleFlower(ImDrawList* dl, float cx, float cy, float radius, Im
 void DrawMenuWindow()
 {
 	static float alpha = 0.f;
-	static float snowflakesFirstAnim = false;
 
 	static bool prev_show = false;
 	if (bShowMenu)
@@ -2163,119 +2297,7 @@ void DrawMenuWindow()
 	ImGui::Begin(/*##bgmenu*/"##bgmenu", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
 	{
 		if (cvar.visual_menu_raining)
-		{
-			ImDrawList* rainingDraw = ImGui::GetWindowDrawList();
-			ImVec2 rainingPos = ImGui::GetWindowPos();
-
-			static const int num_raining = 500;
-			static float snowflakes_x[num_raining];
-			static float snowflakes_y[num_raining];
-			static float snowflakes_size[num_raining];
-			static float snowflakes_speed[num_raining];
-			static float rain_x[num_raining];
-			static float rain_y[num_raining];
-			static float rain_size[num_raining];
-			static float rain_speed[num_raining];
-			static float rain_opacity[num_raining];
-			static float rain_wind[num_raining];
-			static ImVec2 viewer_pos = ImVec2(ImGui::GetIO().DisplaySize.x * 0.f, ImGui::GetIO().DisplaySize.y * 0.5f);
-
-			switch (static_cast<int>(cvar.visual_menu_raining_type))
-			{
-			case 0:
-				if (!snowflakesFirstAnim)
-				{
-					for (int i = 0; i < num_raining; i++)
-					{
-						snowflakes_x[i] = ImGui::GetIO().DisplaySize.x * (float)rand() / RAND_MAX;
-						//snowflakes_y[i] = -5;
-						snowflakes_y[i] = ImGui::GetIO().DisplaySize.y * (float)rand() / RAND_MAX * -1.0f;
-						snowflakes_size[i] = ImGui::GetIO().DisplaySize.x * 0.01f * (float)rand() / RAND_MAX;
-						float speed_range = ImGui::GetIO().DisplaySize.y * 0.01f;
-						float min_speed = ImGui::GetIO().DisplaySize.y * 0.005f;
-						snowflakes_speed[i] = min_speed + (i * speed_range / num_raining);
-						//snowflakes_speed[i] = ((float)rand() / RAND_MAX) * snowflakes_size[i] * 2;
-						rain_wind[i] = ((float)rand() / RAND_MAX) * ImGui::GetIO().DisplaySize.x * 0.002f; // add some horizontal movement to the drops
-					}
-
-					snowflakesFirstAnim = true;
-				}
-
-				for (int i = 0; i < cvar.visual_menu_raining_count; i++)
-				{
-					rainingDraw->AddCircleFilled({ rainingPos.x + snowflakes_x[i], rainingPos.y + snowflakes_y[i] }, snowflakes_size[i], Sakura::Colors::White());
-
-					float minAngle = M_PI / 4;
-					float maxAngle = 3 * M_PI / 4;
-					float angle = minAngle + (float)rand() / RAND_MAX * (maxAngle - minAngle);
-
-					snowflakes_y[i] += (snowflakes_speed[i] * sin(angle)) * cvar.visual_menu_raining_speed_multipler;
-
-					if (snowflakes_y[i] > ImGui::GetIO().DisplaySize.y + 5)
-						snowflakes_y[i] = -5;
-				}
-				break;
-			case 1:
-				if (!rainFirst)
-				{
-					for (int i = 0; i < num_raining; i++)
-					{
-						rain_x[i] = ImGui::GetIO().DisplaySize.x * (float)rand() / RAND_MAX;
-						rain_y[i] = ImGui::GetIO().DisplaySize.y * (float)rand() / RAND_MAX * -1.0f;
-
-						rain_size[i] = ImGui::GetIO().DisplaySize.x * 0.04f * (float)rand() / RAND_MAX;
-
-						float speed_range = ImGui::GetIO().DisplaySize.y * 0.01f;
-						float min_speed = ImGui::GetIO().DisplaySize.y * 0.005f;
-						rain_speed[i] = min_speed + (i * speed_range / num_raining);
-
-						rain_opacity[i] = 0.3f + static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / 0.7f));
-
-						float wind_range = ImGui::GetIO().DisplaySize.x * 0.002f;
-						rain_wind[i] = (float)rand() / RAND_MAX * wind_range - wind_range / 2.0f;
-					}
-
-					rainFirst = true;
-				}
-
-				for (int i = 0; i < cvar.visual_menu_raining_count; i++)
-				{
-					float start_x = rain_x[i];
-					float start_y = rain_y[i];
-					float end_x = start_x + rain_wind[i]; // apply the horizontal movement to the drop's position
-					float end_y = start_y + rain_size[i];
-
-					float length_range = ImGui::GetIO().DisplaySize.y * 0.02f;
-					float min_length = ImGui::GetIO().DisplaySize.y * 0.01f;
-					float length = min_length + (i * length_range / num_raining);
-					end_y = start_y + length;
-
-					// compute distance and angle between raindrop and viewer
-					float dx = rain_x[i] - viewer_pos.x;
-					float dy = rain_y[i] - viewer_pos.y;
-					float distance = sqrt(dx * dx + dy * dy);
-					float angle = atan2(dy, dx);
-
-					// adjust opacity based on distance and viewing angle
-					float opacity = 0.7f - (distance / ImGui::GetIO().DisplaySize.y) * (0.7f - 0.3f);
-					opacity *= cos(angle);
-
-					rainingDraw->AddLine({ rainingPos.x + start_x, rainingPos.y + start_y }, { rainingPos.x + end_x, rainingPos.y + end_y + rain_size[i] }, ImColor(0.89f, 0.89f, 0.89f, opacity));
-
-					rain_x[i] += 0.01f * rain_size[i] + rain_wind[i];
-					rain_y[i] += rain_speed[i] * cvar.visual_menu_raining_speed_multipler;
-
-					if (rain_y[i] > ImGui::GetIO().DisplaySize.y + 10)
-						rain_y[i] = -10;
-					if (rain_x[i] > ImGui::GetIO().DisplaySize.x + 10)
-						rain_x[i] = -10;
-					if (rain_x[i] < -10)
-						rain_x[i] = ImGui::GetIO().DisplaySize.x + 10;
-				}
-				break;
-			}
-		}
-
+			DrawMenuWeather(ImGui::GetWindowDrawList(), ImGui::GetWindowPos(), alpha);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(2);

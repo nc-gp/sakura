@@ -170,7 +170,10 @@ namespace
 		ImGui::SetCursorScreenPos(body_pos);
 		if (ImGui::BeginChild("##sakura_lua_render", body_size, false))
 		{
+			ImFont* control_font = Sakura::Menu::Fonts::titleTabFont ? Sakura::Menu::Fonts::titleTabFont : body_font;
+			ImGui::PushFont(control_font);
 			Sakura::Lua::DispatchScript(selected_script, Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_MENU);
+			ImGui::PopFont();
 		}
 		ImGui::EndChild();
 		ImGui::PopStyleColor(16);

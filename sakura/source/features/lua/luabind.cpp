@@ -475,19 +475,20 @@ void Sakura::Lua::ImGui::Window(const char* szTitle, ImGuiWindowFlags flags, lua
 
 void Sakura::Lua::ImGui::Text(const char* szText)
 {
-	::ImGui::Text(szText);
+	const float alpha = Sakura::Menu::Ui::CurrentAlpha();
+	::ImGui::PushStyleColor(ImGuiCol_Text, Sakura::Menu::Ui::TextColor(alpha));
+	::ImGui::TextUnformatted(szText ? szText : "");
+	::ImGui::PopStyleColor();
 }
 
 bool Sakura::Lua::ImGui::Button(const char* szText)
 {
-	return ::ImGui::Button(szText);
+	return Sakura::Menu::Widgets::LuaButton(szText);
 }
 
 bool Sakura::Lua::ImGui::Checkbox(const char* szText, bool bCurrentValue)
 {
-	bool bTheValue = bCurrentValue;
-	::ImGui::Checkbox(szText, &bTheValue);
-	return bTheValue;
+	return Sakura::Menu::Widgets::LuaCheckbox(szText, bCurrentValue);
 }
 
 void Sakura::Lua::ImGui::SameLine()
@@ -502,22 +503,17 @@ void Sakura::Lua::ImGui::Spacing()
 
 int Sakura::Lua::ImGui::Combo(const char* szText, int iCurrentValue, const char* szOptions)
 {
-	int iTheValue = iCurrentValue;
-	::ImGui::Combo(szText, &iTheValue, szOptions);
-	return iTheValue;
+	return Sakura::Menu::Widgets::LuaCombo(szText, iCurrentValue, szOptions);
 }
 
 int Sakura::Lua::ImGui::SliderInt(const char* szText, int iTheValue, int iMinimium, int iMaximum)
 {
-	::ImGui::SliderInt(szText, &iTheValue, iMinimium, iMaximum);
-	return iTheValue;
+	return Sakura::Menu::Widgets::LuaSliderInt(szText, iTheValue, iMinimium, iMaximum);
 }
 
 float Sakura::Lua::ImGui::KeyBind(const char* szText, int iKey)
 {
-	float iTheKey = static_cast<float>(iKey);
-	::Sakura::Menu::HudKeyBind(iTheKey, szText, {}, true);
-	return iTheKey;
+	return Sakura::Menu::Widgets::LuaKeyBind(szText, iKey);
 }
 
 ImColor Sakura::Lua::ImGui::Color(const char* szText, ImColor& color)

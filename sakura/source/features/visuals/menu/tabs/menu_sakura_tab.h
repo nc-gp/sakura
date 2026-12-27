@@ -9,6 +9,7 @@ namespace Sakura
 			namespace SakuraTab
 			{
 				void Theme();
+				void Effects();
 				void Global();
 				void Config();
 			}

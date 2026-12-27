@@ -586,20 +586,7 @@ namespace
 void Sakura::Menu::Tabs::SakuraTab::Theme()
 {
 	{
-		Sakura::Menu::Widgets::Checkbox(/*Enable raining*/"Enable raining", &cvar.visual_menu_raining);
-	}
-	{
-		ImGui::PushItemWidth(-1);
-
-		Sakura::Menu::Widgets::Combo(
-			/*Raining type*/"Raining type",
-			&cvar.visual_menu_raining_type,
-			/*Snow\0Rain\0*/"Snow\x00Rain\x00");
-
-		Sakura::Menu::Widgets::SliderFloat(/*Raining count*/"Raining count", &cvar.visual_menu_raining_count, 25.f, 500.f, "%.0f");
-		Sakura::Menu::Widgets::SliderFloat(/*Raining speed multipler*/"Raining speed multipler", &cvar.visual_menu_raining_speed_multipler, 0.3f, 3.0f, "%.1f*");
 		Sakura::Menu::Widgets::SliderFloat(/*Menu background opacity*/"Menu background opacity", &cvar.visual_menu_bg_opacity, 0.1, 0.5, "%.4f");
-		ImGui::PopItemWidth();
 	}
 	{
 		Sakura::Menu::Ui::Custom(DrawMenuPresetRow);
@@ -614,6 +601,25 @@ void Sakura::Menu::Tabs::SakuraTab::Theme()
 		Sakura::Menu::Ui::Color(/*Selected subtab background*/"Selected subtab background", (float*)cvar.visual_menu_color_subtab_selected, nullptr);
 		Sakura::Menu::Ui::Color(/*Combo background*/"Combo background", (float*)cvar.visual_menu_combo_bg_color, nullptr);
 		Sakura::Menu::Ui::Color(/*Slider background*/"Slider background", (float*)cvar.visual_menu_slider_bg_color, nullptr);
+	}
+}
+
+void Sakura::Menu::Tabs::SakuraTab::Effects()
+{
+	{
+		Sakura::Menu::Widgets::Checkbox(/*Enable weather*/"Enable weather", &cvar.visual_menu_raining);
+	}
+	{
+		ImGui::PushItemWidth(-1);
+
+		Sakura::Menu::Widgets::Combo(
+			/*Weather type*/"Weather type",
+			&cvar.visual_menu_raining_type,
+			/*Snow\0Rain\0*/"Snow\x00Rain\x00");
+
+		Sakura::Menu::Widgets::SliderFloat(/*Particle count*/"Particle count", &cvar.visual_menu_raining_count, 25.f, 500.f, "%.0f");
+		Sakura::Menu::Widgets::SliderFloat(/*Speed multiplier*/"Speed multiplier", &cvar.visual_menu_raining_speed_multipler, 0.3f, 3.0f, "%.1f*");
+		ImGui::PopItemWidth();
 	}
 }
 

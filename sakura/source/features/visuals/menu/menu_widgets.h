@@ -32,8 +32,13 @@ namespace Sakura
 			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, int popup_max_height_in_items = -1);
 			bool Combo(const char* label, float* current_item, const char* items_separated_by_zeros, std::initializer_list<ColorSlot> colors);
 
-			// Immediate colour picker kept for Lua scripts (luabind.cpp).
+			// Immediate-mode menu-styled controls used by Lua scripts (luabind.cpp).
 			bool ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags = 0);
+			bool LuaButton(const char* label);
+			bool LuaCheckbox(const char* label, bool value);
+			int LuaSliderInt(const char* label, int value, int min_value, int max_value);
+			int LuaCombo(const char* label, int value, const char* items_separated_by_zeros);
+			float LuaKeyBind(const char* label, int key);
 		}
 
 		namespace Ui
