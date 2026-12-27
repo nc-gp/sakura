@@ -106,7 +106,9 @@ namespace
 			if (i == shooterIdx)
 				continue;
 
-			if (!Sakura::Player::IsAlive(i))
+			const bool alive = Sakura::Player::IsAlive(i);
+			const bool recentlyKilled = g_Player[i].deathTime != 0 && GetTickCount64() - g_Player[i].deathTime <= 2000;
+			if (!alive && !recentlyKilled)
 				continue;
 
 			if (g_Player[i].iTeam == 0 || g_Player[i].iTeam == shooterTeam)

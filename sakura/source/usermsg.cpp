@@ -103,6 +103,9 @@ int DeathMsg(const char *pszName, int iSize, void *pbuf)
 	int victim = READ_BYTE();
 	int headshot = READ_BYTE();
 
+	if (victim > 0 && victim <= g_Engine.GetMaxClients())
+		g_Player[victim].deathTime = GetTickCount64();
+
 	if (killer != victim && killer == pmove->player_index + 1 && victim > 0 && victim <= g_Engine.GetMaxClients())
 	{
 		dwReactionTime = GetTickCount();
