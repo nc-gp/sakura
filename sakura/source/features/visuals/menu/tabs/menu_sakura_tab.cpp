@@ -555,27 +555,44 @@ namespace
 				g_configDeleteArmed = true;
 		}
 
-		const float auto_y = row2_y + 48.0f;
-		const float auto_cy = auto_y + 9.0f;
+		const float auto_y = row2_y + 46.0f;
+		const float auto_cy = auto_y + 10.0f;
+		const float toggle_w = 30.0f;
+		const float toggle_h = 16.0f;
+		const float toggle_x = rx + rw - toggle_w;
 		const char* auto_label = "Auto save the loaded config";
 		const ImVec2 auto_text_size = body_font->CalcTextSizeA(body_fs, FLT_MAX, 0.0f, auto_label);
-		DrawConfigClippedText(dl, body_font, body_fs, ImVec2(rx, auto_cy - auto_text_size.y * 0.5f), rw - 32.0f, text_col, auto_label);
+		DrawConfigClippedText(dl, body_font, body_fs, ImVec2(rx, auto_cy - auto_text_size.y * 0.5f), rw - toggle_w - 12.0f, text_col, auto_label);
 		ImGui::PushID("auto_save_config");
-		ImGui::SetCursorScreenPos(ImVec2(rx + rw - 20.0f, auto_y));
-		const bool auto_clicked = ImGui::InvisibleButton("##auto_save_checkbox", ImVec2(20.0f, 18.0f));
+		ImGui::SetCursorScreenPos(ImVec2(toggle_x - 4.0f, auto_y));
+		const bool auto_clicked = ImGui::InvisibleButton("##auto_save_toggle", ImVec2(toggle_w + 8.0f, 20.0f));
 		const bool auto_hovered = ImGui::IsItemHovered();
+		const ImGuiID auto_id = ImGui::GetItemID();
 		if (auto_clicked)
 			cvar.misc_auto_config_save = cvar.misc_auto_config_save ? 0.0f : 1.0f;
 		const bool auto_on = cvar.misc_auto_config_save != 0.0f;
-		const ImVec2 box_min(rx + rw - 20.0f, auto_y);
-		const ImVec2 box_max(rx + rw, auto_y + 18.0f);
-		dl->AddRectFilled(box_min, box_max, auto_on ? accent_col : ImGui::GetColorU32(ImVec4(frame_bg.x, frame_bg.y, frame_bg.z, frame_bg.w * 0.75f)), 4.0f);
-		dl->AddRect(box_min, box_max, auto_hovered ? accent_col : border_col, 4.0f, 0, 1.0f);
-		if (auto_on)
-		{
-			dl->AddLine(ImVec2(box_min.x + 4.0f, box_min.y + 9.0f), ImVec2(box_min.x + 8.0f, box_min.y + 13.0f), ImGui::GetColorU32(ImVec4(0.09f, 0.07f, 0.10f, alpha)), 2.0f);
-			dl->AddLine(ImVec2(box_min.x + 8.0f, box_min.y + 13.0f), ImVec2(box_min.x + 16.0f, box_min.y + 5.0f), ImGui::GetColorU32(ImVec4(0.09f, 0.07f, 0.10f, alpha)), 2.0f);
-		}
+		static std::map<ImGuiID, float> auto_toggle_anim;
+		auto anim_it = auto_toggle_anim.find(auto_id);
+		if (anim_it == auto_toggle_anim.end())
+			anim_it = auto_toggle_anim.emplace(auto_id, auto_on ? 1.0f : 0.0f).first;
+		const float dt = ImMin(ImGui::GetIO().DeltaTime, 0.05f);
+		const float anim_k = 1.0f - expf(-20.0f * dt);
+		anim_it->second += ((auto_on ? 1.0f : 0.0f) - anim_it->second) * anim_k;
+		if (fabsf((auto_on ? 1.0f : 0.0f) - anim_it->second) < 0.0005f)
+			anim_it->second = auto_on ? 1.0f : 0.0f;
+		const float tv = anim_it->second;
+		const ImVec2 toggle_pos(toggle_x, auto_cy - toggle_h * 0.5f);
+		ImVec4 col_off(cvar.visual_menu_slider_bg_color[0], cvar.visual_menu_slider_bg_color[1], cvar.visual_menu_slider_bg_color[2], alpha);
+		ImVec4 col_on = (ImVec4)Sakura::Menu::GetMenuColor(alpha);
+		col_on.w = alpha;
+		ImVec4 col_track = ImLerp(col_off, col_on, tv);
+		if (auto_hovered)
+			col_track = ImLerp(col_track, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.06f);
+		dl->AddRectFilled(toggle_pos, ImVec2(toggle_pos.x + toggle_w, toggle_pos.y + toggle_h), ImGui::GetColorU32(col_track), 8.0f);
+		const float knob_x = ImLerp(toggle_pos.x + 8.0f, toggle_pos.x + toggle_w - 8.0f, tv);
+		if (tv > 0.01f)
+			dl->AddCircleFilled(ImVec2(knob_x, auto_cy), 10.5f, Sakura::Menu::Ui::AccentColor(0.14f * tv * alpha), 20);
+		dl->AddCircleFilled(ImVec2(knob_x, auto_cy), 6.0f, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, alpha)), 16);
 		ImGui::PopID();
 
 		ImGui::PopID();
@@ -626,9 +643,6 @@ void Sakura::Menu::Tabs::SakuraTab::Effects()
 void Sakura::Menu::Tabs::SakuraTab::Global()
 {
 	Sakura::Menu::Ui::Keybind(/*Menu Key*/"Menu Key", &cvar.gui_key, true);
-	Sakura::Menu::Ui::Button(/*Unload*/"Unload", [] {
-		Sakura::Unloading = true;
-	});
 }
 
 void Sakura::Menu::Tabs::SakuraTab::Config()

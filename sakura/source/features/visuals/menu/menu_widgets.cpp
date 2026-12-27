@@ -576,7 +576,7 @@ bool Sakura::Menu::Widgets::ColorEdit(const char* label, float* color, ImGuiColo
 	return changed;
 }
 
-bool Sakura::Menu::Widgets::LuaButton(const char* label)
+bool Sakura::Menu::Widgets::LuaButton(const char* label, bool full_width)
 {
 	label = label ? label : "";
 	const float alpha = Sakura::Menu::Ui::CurrentAlpha();
@@ -584,22 +584,22 @@ bool Sakura::Menu::Widgets::LuaButton(const char* label)
 	ImFont* font = RowFont();
 	const float font_size = FontSizeOf(font);
 	const ImVec2 text_sz = font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, label);
-	const float height = 28.0f;
+	const float height = 30.0f;
 	const float avail_w = ImMax(48.0f, ImGui::GetContentRegionAvail().x);
-	const float width = ImMin(avail_w, text_sz.x + 28.0f);
+	const float width = full_width ? avail_w : ImMin(avail_w, text_sz.x + 28.0f);
 	const ImVec2 pos = ImGui::GetCursorScreenPos();
 	ImGui::PushID(label);
 	ImGui::SetCursorScreenPos(pos);
 	const bool clicked = ImGui::InvisibleButton("##lua_button", ImVec2(width, height));
 	const bool hovered = ImGui::IsItemHovered();
 	ImGui::PopID();
-	ImVec4 bg = ThemedColor(cvar.visual_menu_slider_bg_color, alpha);
+	ImVec4 bg(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], alpha);
 	if (hovered)
-		bg = ImLerp(bg, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.08f);
+		bg = ImLerp(bg, ImVec4(1.0f, 1.0f, 1.0f, alpha), 0.06f);
 	const ImVec2 bmax(pos.x + width, pos.y + height);
 	dl->AddRectFilled(pos, bmax, ImGui::GetColorU32(bg), 8.0f);
-	dl->AddRect(pos, bmax, hovered ? Sakura::Menu::Ui::AccentColor(alpha) : Sakura::Menu::Ui::BorderColor(alpha), 8.0f, 0, 1.0f);
-	DrawClippedText(dl, font, ImVec2(pos.x + (width - text_sz.x) * 0.5f, pos.y + (height - text_sz.y) * 0.5f), width - 8.0f, Sakura::Menu::Ui::TextColor(alpha), label);
+	dl->AddRect(pos, bmax, Sakura::Menu::Ui::BorderColor(alpha), 8.0f, 0, 1.0f);
+	DrawClippedText(dl, font, ImVec2(pos.x + (width - text_sz.x) * 0.5f, pos.y + (height - text_sz.y) * 0.5f), width - 10.0f, Sakura::Menu::Ui::TextColor(alpha), label);
 	return clicked;
 }
 

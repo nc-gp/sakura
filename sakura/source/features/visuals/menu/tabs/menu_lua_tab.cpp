@@ -186,10 +186,15 @@ namespace
 
 void Sakura::Menu::Tabs::LuaTab::Scripts()
 {
-	Sakura::Menu::Ui::Button("Reload Lua", [] {
-		Sakura::Lua::Reload();
-		Sakura::Sound::ReInit();
-		Toast::Create(3, "Reloaded LUA");
-	});
+	Sakura::Menu::Ui::Custom([](const ImVec2& pos, const float width) {
+		(void)width;
+		ImGui::SetCursorScreenPos(ImVec2(pos.x, pos.y + 4.0f));
+		if (Sakura::Menu::Widgets::LuaButton("Reload Lua", true))
+		{
+			Sakura::Lua::Reload();
+			Sakura::Sound::ReInit();
+			Toast::Create(3, "Reloaded LUA");
+		}
+	}, 38.0f);
 	Sakura::Menu::Ui::Custom(DrawLuaScriptPanel, kLuaPanelHeight);
 }

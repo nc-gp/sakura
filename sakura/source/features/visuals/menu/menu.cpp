@@ -2365,7 +2365,24 @@ void DrawMenuWindow()
 		dl->AddText(small_font, small_fs, ImVec2(key_max.x + 7.0f, root_pos.y + footer_cy - fl_sz.y * 0.5f), footer_text_col, foot_l);
 		const char* foot_r = "v1.104, Counter-Strike 1.6";
 		ImVec2 fr_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, foot_r);
-		dl->AddText(small_font, small_fs, ImVec2(root_pos.x + menu_w - 16.0f - fr_sz.x, root_pos.y + footer_cy - fr_sz.y * 0.5f), footer_text_col, foot_r);
+		const char* unload_label = "Unload";
+		const ImVec2 unload_sz = small_font->CalcTextSizeA(small_fs, FLT_MAX, 0.0f, unload_label);
+		const float unload_w = unload_sz.x + 18.0f;
+		const float unload_h = 20.0f;
+		const float version_x = root_pos.x + menu_w - 16.0f - fr_sz.x;
+		const ImVec2 unload_min(version_x - 12.0f - unload_w, root_pos.y + footer_cy - unload_h * 0.5f);
+		ImGui::PushID("footer_unload");
+		ImGui::SetCursorScreenPos(unload_min);
+		const bool unload_clicked = ImGui::InvisibleButton("##footer_unload_btn", ImVec2(unload_w, unload_h));
+		const bool unload_hovered = ImGui::IsItemHovered();
+		ImGui::PopID();
+		if (unload_clicked)
+			Sakura::Unloading = true;
+		const ImVec2 unload_max(unload_min.x + unload_w, unload_min.y + unload_h);
+		dl->AddRectFilled(unload_min, unload_max, ImGui::GetColorU32(ImVec4(1.0f, 0.35f, 0.35f, (unload_hovered ? 0.22f : 0.10f) * a)), 5.0f);
+		dl->AddRect(unload_min, unload_max, ImGui::GetColorU32(ImVec4(1.0f, 0.48f, 0.48f, (unload_hovered ? 0.85f : 0.55f) * a)), 5.0f, 0, 1.0f);
+		dl->AddText(small_font, small_fs, ImVec2(unload_min.x + (unload_w - unload_sz.x) * 0.5f, root_pos.y + footer_cy - unload_sz.y * 0.5f), ImGui::GetColorU32(ImVec4(1.0f, 0.62f, 0.62f, a)), unload_label);
+		dl->AddText(small_font, small_fs, ImVec2(version_x, root_pos.y + footer_cy - fr_sz.y * 0.5f), footer_text_col, foot_r);
 
 		// header search
 		static float search_focus_anim = 0.0f;

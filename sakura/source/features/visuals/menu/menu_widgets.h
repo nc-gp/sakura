@@ -34,7 +34,7 @@ namespace Sakura
 
 			// Immediate-mode menu-styled controls used by Lua scripts (luabind.cpp).
 			bool ColorEdit(const char* label, float* color, ImGuiColorEditFlags flags = 0);
-			bool LuaButton(const char* label);
+			bool LuaButton(const char* label, bool full_width = false);
 			bool LuaCheckbox(const char* label, bool value);
 			int LuaSliderInt(const char* label, int value, int min_value, int max_value);
 			int LuaCombo(const char* label, int value, const char* items_separated_by_zeros);
