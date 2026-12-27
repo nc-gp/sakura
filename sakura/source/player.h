@@ -1,8 +1,6 @@
 #ifndef _PLAYERS_
 #define _PLAYERS_
 
-#include <cstdint>
-
 #define MAX_PLAYER_NAME_LENGTH	32
 #define TEAM_TT 1
 #define TEAM_CT 2
@@ -39,12 +37,10 @@ class PlayerInfo
 {
 public:
 	bool deathMark = false;
-	bool deathHeadshot = false;
 	bool bAliveInScoreTab = false;
 	bool bVip = false;
 	int iHealth = 0;
 	int iTeam = 0;
-	uint64_t deathTime = 0;
 
 	Vector vEye;
 	cl_entity_s playerHistory;

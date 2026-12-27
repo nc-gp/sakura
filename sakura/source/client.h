@@ -152,7 +152,6 @@ extern "C" {
 #include "features/sound/sound.h"
 #include "features/visuals/esp/hitboxes.h"
 #include "features/visuals/local/crosshair.h"
-#include "features/visuals/local/hitmarker.h"
 #include "features/visuals/local/tracegrenade.h"
 #include "features/visuals/local/removals/fade.h"
 #include "features/visuals/light/studio.h"

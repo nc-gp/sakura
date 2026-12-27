@@ -248,19 +248,11 @@ void Sakura::Menu::Tabs::Visuals::LocalAdditions()
 	{
 		Sakura::Menu::Widgets::Checkbox(/*Draw FOV*/"Draw FOV", &cvar.visual_draw_fov);
 		Sakura::Menu::Widgets::Checkbox(/*Crosshair*/"Crosshair", &cvar.visual_crosshair);
-		Sakura::Menu::Widgets::Checkbox(/*Hit marker*/"Hit marker", &cvar.visual_hitmarker);
-		Sakura::Menu::Widgets::Checkbox(/*Hit damage*/"Hit damage", &cvar.visual_hitmarker_damage);
 		Sakura::Menu::Widgets::Checkbox(/*Colored hud*/"Colored hud", &cvar.visual_hud);
 		Sakura::Menu::Widgets::Checkbox(/*Visual no spread*/"Visual no spread", &cvar.rage_no_spread_visual);
 	}
 	{
 		ImGui::PushItemWidth(-1);
-		Sakura::Menu::Widgets::SliderFloat(/*Hit marker size*/"Hit marker size", &cvar.visual_hitmarker_size, 4.f, 24.f, "%.0f");
-		Sakura::Menu::Widgets::SliderFloat(/*Hit marker thickness*/"Hit marker thickness", &cvar.visual_hitmarker_thickness, 0.5f, 5.f, "%.1f");
-		Sakura::Menu::Widgets::SliderFloat(/*Hit damage size*/"Hit damage size", &cvar.visual_hitmarker_damage_size, 8.f, 32.f, "%.0f");
-		Sakura::Menu::Widgets::SliderFloat(/*Hit duration*/"Hit duration", &cvar.visual_hitmarker_duration, 200.f, 1500.f, "%.0fms");
-		Sakura::Menu::Widgets::SliderFloat(/*Hit damage spread*/"Hit damage spread", &cvar.visual_hitmarker_spread, 0.f, 100.f, "%.0f");
-		Sakura::Menu::Widgets::SliderFloat(/*Hit damage float*/"Hit damage float", &cvar.visual_hitmarker_float, 0.f, 100.f, "%.0f");
 		Sakura::Menu::Widgets::SliderFloat(/*Visual no spread strength*/"Visual no spread strength", &cvar.rage_no_spread_visual_strength, 0.1f, 3.f, "%.2f*");
 		ImGui::PopItemWidth();
 	}

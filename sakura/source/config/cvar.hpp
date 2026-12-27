@@ -258,16 +258,6 @@ public:
 
 	float visual_crosshair;
 	float visual_crosshair_color[4];
-	float visual_hitmarker;
-	float visual_hitmarker_damage;
-	float visual_hitmarker_size;
-	float visual_hitmarker_thickness;
-	float visual_hitmarker_damage_size;
-	float visual_hitmarker_duration;
-	float visual_hitmarker_spread;
-	float visual_hitmarker_float;
-	float visual_hitmarker_color[4];
-	float visual_hitmarker_damage_color[4];
 
 	float visual_vip;
 
