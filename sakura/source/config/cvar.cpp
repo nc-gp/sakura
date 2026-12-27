@@ -117,13 +117,50 @@ void Sakura::Config::SaveDefault()
 			return;
 		}
 
-		file << SelectedConfig;
+		const int defaultIndex = (DefaultConfig >= 0 && DefaultConfig < (int)List.size()) ? DefaultConfig : 0;
+		file << defaultIndex;
 		file.close();
 	}
 	catch (const std::exception& e)
 	{
 		Sakura::Log::File(/*Error while saving default config: %s*/"Error while saving default config: %s", e.what());
 	}
+}
+
+bool Sakura::Config::Delete(int index)
+{
+	if (index <= 0 || index >= (int)List.size())
+		return false;
+
+	const std::string configPath = Sakura::File::GetSakuraDir(List[index].c_str());
+	if (!configPath.empty())
+	{
+		std::error_code ec;
+		std::filesystem::remove(configPath, ec);
+		if (ec)
+		{
+			Sakura::Log::File("Failed to delete config '%s': %s", configPath.c_str(), ec.message().c_str());
+			return false;
+		}
+	}
+
+	List.erase(List.begin() + index);
+	if (index < SelectedConfig)
+		SelectedConfig--;
+	if (index < DefaultConfig)
+		DefaultConfig--;
+	else if (index == DefaultConfig)
+	{
+		DefaultConfig = 0;
+		SaveDefault();
+	}
+
+	if (SelectedConfig >= (int)List.size())
+		SelectedConfig = 0;
+	if (DefaultConfig >= (int)List.size())
+		DefaultConfig = 0;
+	ConfigCount = List.empty() ? 0 : (int)List.size() - 1;
+	return true;
 }
 
 std::string Sakura::Config::GetCurrent()

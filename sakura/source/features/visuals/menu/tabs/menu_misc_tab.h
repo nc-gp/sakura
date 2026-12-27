@@ -9,7 +9,6 @@ namespace Sakura
 			namespace Misc
 			{
 				void Kreedz();
-				void Keybindings();
 				void Backtrack();
 				void Route();
 				void SidChanger();
@@ -18,10 +17,8 @@ namespace Sakura
 				void Notify();
 				void NameStealer();
 				void ChatSpammer();
-				void Config();
 				//void ModelHitboxes();
 				//void SelectedHitboxes();
-				void Information();
 			};
 		};
 	};

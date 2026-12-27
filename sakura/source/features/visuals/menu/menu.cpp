@@ -26,8 +26,7 @@ static float EaseOutCubic(float t)
 int Sakura::Menu::currentAlphaFade;
 int Sakura::Menu::itemWidth = 245;
 int tab = 0;
-int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0;
-int selectedScriptIndex = 0;
+int ragebottab = 0, legitbottab = 0, visualstab = 0, misctab = 0, sakuratab = 0, luatab = 0;
 
 bool bShowMenu = false;
 bool keysmenu[256];
@@ -353,16 +352,21 @@ static std::vector<std::string> PageLabels(int section)
 		v.push_back(/*Skins*/"Skins");
 		v.push_back(/*Removals*/"Removals");
 		v.push_back(/*Sound*/"Sound");
-		v.push_back(/*Menu*/"Menu");
 		break;
 	case 3:
 		v.push_back("Movement");
-		v.push_back("Keys");
 		v.push_back("Players");
 		v.push_back("Network");
 		v.push_back("Route");
 		v.push_back("Alerts");
+		break;
+	case 4:
+		v.push_back("Theming");
+		v.push_back("Global");
 		v.push_back("Config");
+		break;
+	case 5:
+		v.push_back("Scripts");
 		break;
 	}
 	return v;
@@ -370,20 +374,7 @@ static std::vector<std::string> PageLabels(int section)
 
 static std::vector<std::string> LegacyMiscLabels()
 {
-	std::vector<std::string> v;
-		v.push_back(/*HNS*/"HNS");
-		v.push_back(/*Keybindings*/"Keybindings");
-		v.push_back(/*Player List*/"Player List");
-		v.push_back(/*Backtrack*/"Backtrack");
-		v.push_back(/*Anti AFK*/"Anti AFK");
-		v.push_back(/*SID Changer*/"SID Changer");
-		v.push_back(/*Route*/"Route");
-		v.push_back(/*Notifications*/"Notifications");
-		v.push_back(/*Name Stealer*/"Name Stealer");
-		v.push_back(/*Chat spammer*/"Chat spammer");
-		v.push_back(/*Config*/"Config");
-		v.push_back(/*Info*/"Info");
-	return v;
+	return { "HNS", "Player List", "Name Stealer", "Chat spammer", "Backtrack", "Anti AFK", "SID Changer", "Route", "Notifications" };
 }
 
 static std::vector<std::string> SubTabLabelsFor(int section, int page)
@@ -513,6 +504,8 @@ static int CurrentPageIndex()
 	case 1: return legitbottab;
 	case 2: return visualstab;
 	case 3: return misctab;
+	case 4: return sakuratab;
+	case 5: return luatab;
 	}
 	return 0;
 }
@@ -525,17 +518,17 @@ static void SetCurrentPageIndex(int idx)
 	case 1: legitbottab = idx; break;
 	case 2: visualstab = idx; g_visual_sub = 0; break;
 	case 3: misctab = idx; break;
+	case 4: sakuratab = idx; break;
+	case 5: luatab = idx; break;
 	}
 }
 
-static const int kMiscPages[7][3] = {
+static const int kMiscPages[5][3] = {
 	{ 0, -1, -1 }, // Movement -> HNS
-	{ 1, -1, -1 }, // Keys -> Keybindings
-	{ 2, 8, 9 },   // Players -> Player list, Name stealer, Chat spammer
-	{ 3, 4, 5 },   // Network -> Backtrack, Anti AFK, SID changer
-	{ 6, -1, -1 }, // Route
-	{ 7, -1, -1 }, // Alerts -> Notifications
-	{ 10, 11, -1 } // Config -> Config, Info
+	{ 1, 2, 3 },   // Players -> Player list, Name stealer, Chat spammer
+	{ 4, 5, 6 },   // Network -> Backtrack, Anti AFK, SID changer
+	{ 7, -1, -1 }, // Route
+	{ 8, -1, -1 }, // Alerts -> Notifications
 };
 
 static int MiscPageCount(int merged)
@@ -609,7 +602,6 @@ static void CallVisualsTab(int page, int sub)
 	case 4: Sakura::Menu::Tabs::Visuals::Skins(); break;
 	case 5: Sakura::Menu::Tabs::Visuals::Removals(); break;
 	case 6: Sakura::Menu::Tabs::Visuals::Sound(); break;
-	case 7: Sakura::Menu::Tabs::Visuals::Other(); break;
 	}
 }
 
@@ -618,18 +610,31 @@ static void CallLegacyMisc(int page)
 	switch (page)
 	{
 	case 0: Sakura::Menu::Tabs::Misc::Kreedz(); break;
-	case 1: Sakura::Menu::Tabs::Misc::Keybindings(); break;
-	case 2: Sakura::Menu::Tabs::Misc::PlayerList(); break;
-	case 3: Sakura::Menu::Tabs::Misc::Backtrack(); break;
-	case 4: Sakura::Menu::Tabs::Misc::AntiAFK(); break;
-	case 5: Sakura::Menu::Tabs::Misc::SidChanger(); break;
-	case 6: Sakura::Menu::Tabs::Misc::Route(); break;
-	case 7: Sakura::Menu::Tabs::Misc::Notify(); break;
-	case 8: Sakura::Menu::Tabs::Misc::NameStealer(); break;
-	case 9: Sakura::Menu::Tabs::Misc::ChatSpammer(); break;
-	case 10: Sakura::Menu::Tabs::Misc::Config(); break;
-	case 11: Sakura::Menu::Tabs::Misc::Information(); break;
+	case 1: Sakura::Menu::Tabs::Misc::PlayerList(); break;
+	case 2: Sakura::Menu::Tabs::Misc::NameStealer(); break;
+	case 3: Sakura::Menu::Tabs::Misc::ChatSpammer(); break;
+	case 4: Sakura::Menu::Tabs::Misc::Backtrack(); break;
+	case 5: Sakura::Menu::Tabs::Misc::AntiAFK(); break;
+	case 6: Sakura::Menu::Tabs::Misc::SidChanger(); break;
+	case 7: Sakura::Menu::Tabs::Misc::Route(); break;
+	case 8: Sakura::Menu::Tabs::Misc::Notify(); break;
 	}
+}
+
+static void CallSakuraTab(int page)
+{
+	switch (page)
+	{
+	case 0: Sakura::Menu::Tabs::SakuraTab::Theme(); break;
+	case 1: Sakura::Menu::Tabs::SakuraTab::Global(); break;
+	case 2: Sakura::Menu::Tabs::SakuraTab::Config(); break;
+	}
+}
+
+static void CallLuaTab(int page)
+{
+	if (page == 0)
+		Sakura::Menu::Tabs::LuaTab::Scripts();
 }
 
 static void CollectCurrentPage()
@@ -659,6 +664,14 @@ static void CollectCurrentPage()
 				Ui::Heading(labels[page].c_str());
 			CallLegacyMisc(page);
 		}
+	}
+	else if (tab == 4)
+	{
+		CallSakuraTab(sakuratab);
+	}
+	else if (tab == 5)
+	{
+		CallLuaTab(luatab);
 	}
 }
 
@@ -726,19 +739,16 @@ static std::string CurrentLayoutKey()
 		else if (visualstab == 4) return "Visuals/Skins";
 		else if (visualstab == 5) return "Visuals/Removals";
 		else if (visualstab == 6) return "Visuals/Sound";
-		else if (visualstab == 7) return "Visuals/Menu";
 	}
 	else if (tab == 3)
 	{
 		switch (misctab)
 		{
 		case 0: return "Misc/Movement";
-		case 1: return "Misc/Keys";
-		case 2: return "Misc/Players";
-		case 3: return "Misc/Network";
-		case 4: return "Misc/Route";
-		case 5: return "Misc/Alerts";
-		case 6: return "Misc/Config";
+		case 1: return "Misc/Players";
+		case 2: return "Misc/Network";
+		case 3: return "Misc/Route";
+		case 4: return "Misc/Alerts";
 		}
 	}
 	return "";
@@ -1457,6 +1467,22 @@ static std::vector<SearchEntry> CollectSearchEntries(const char* query)
 			CallLegacyMisc(i);
 			append_items("Misc, " + labels[i]);
 		}
+	}
+	// Sakura
+	{
+		auto pages = PageLabels(4);
+		for (int i = 0; i < (int)pages.size(); ++i)
+		{
+			Ui::BeginPage();
+			CallSakuraTab(i);
+			append_items("Sakura, " + pages[i]);
+		}
+	}
+	// Lua
+	{
+		Ui::BeginPage();
+		CallLuaTab(0);
+		append_items("Lua, Scripts");
 	}
 	return results;
 }
@@ -2254,70 +2280,6 @@ void DrawMenuWindow()
 	ImGui::End();
 	ImGui::PopStyleVar(2);
 	
-	if (Sakura::Lua::scripts.size() > 0)
-	{
-		const ImVec4 scriptsHeader(cvar.visual_menu_color_header[0], cvar.visual_menu_color_header[1], cvar.visual_menu_color_header[2], 0.95f);
-		const ImVec4 scriptsBody(cvar.visual_menu_color_items[0], cvar.visual_menu_color_items[1], cvar.visual_menu_color_items[2], 0.96f);
-		const ImVec4 scriptsWidgets(cvar.visual_menu_color_widgets[0], cvar.visual_menu_color_widgets[1], cvar.visual_menu_color_widgets[2], 1.0f);
-
-		ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Sakura::Theme::MenuRounding);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10, 10));
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
-		ImGui::PushStyleColor(ImGuiCol_WindowBg, scriptsBody);
-		ImGui::PushStyleColor(ImGuiCol_Border, (ImVec4)Sakura::Menu::GetMenuColor(0.45f));
-		ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
-		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
-		ImGui::PushStyleColor(ImGuiCol_HeaderActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-		ImGui::PushStyleColor(ImGuiCol_TitleBg, scriptsHeader);
-		ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, scriptsHeader);
-		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, scriptsHeader);
-		ImGui::PushStyleColor(ImGuiCol_CheckMark, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-		ImGui::PushStyleColor(ImGuiCol_SliderGrab, (ImVec4)Sakura::Menu::GetMenuColor(0.6f));
-		ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-		ImGui::PushStyleColor(ImGuiCol_FrameBg, scriptsWidgets);
-		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.5f));
-		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, (ImVec4)Sakura::Menu::GetMenuColor(0.8f));
-		ImGui::SetNextWindowPos(ImVec2(40, 20), ImGuiCond_Once);
-		ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
-		ImGui::PushFont(Sakura::Menu::Fonts::defaultFont);
-		ImGui::Begin(/*Sakura - Lua Scripts*/"Sakura - Lua Scripts", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-		
-		const char** items = new const char* [Sakura::Lua::scripts.size()];
-		for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-		{
-			auto& script = Sakura::Lua::scripts[i];
-
-			char* copy = new char[script.GetName().size() + 1];
-
-			std::strcpy(copy, script.GetName().c_str());
-
-			items[i] = copy;
-		}
-		
-		ImGui::BeginChild(/*##scchoose*/"##scchoose", ImVec2(145, 250), false, ImGuiWindowFlags_AlwaysAutoResize);
-		ImGui::ListBox(/*##sclist*/"##sclist", &selectedScriptIndex, items, Sakura::Lua::scripts.size(), -1);
-		ImGui::EndChild();
-		ImGui::SameLine();
-		ImGui::BeginChild(/*##sccmenu*/"##sccmenu", ImVec2(400, 250), true, ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_HorizontalScrollbar);
-		// Render the selected script
-		if (selectedScriptIndex >= 0 && selectedScriptIndex < (int)Sakura::Lua::scripts.size())
-			Sakura::Lua::DispatchScript(Sakura::Lua::scripts[selectedScriptIndex], Sakura::Lua::SAKURA_CALLBACK_TYPE::SAKURA_CALLBACK_AT_RENDERING_MENU);
-		ImGui::EndChild();
-
-		for (size_t i = 0; i < Sakura::Lua::scripts.size(); ++i)
-			delete[] items[i];
-
-		delete[] items;
-
-		ImGui::End();
-		ImGui::PopFont();
-		ImGui::PopStyleColor(14);
-		ImGui::PopStyleVar(4);
-	}
-
-
-
 	const float menu_w = 900.0f;
 	const float menu_h = 580.0f;
 	ImVec2 display = ImGui::GetIO().DisplaySize;
@@ -2414,10 +2376,10 @@ void DrawMenuWindow()
 		search_focus_anim = AnimApproach(search_focus_anim, search_focused ? 1.0f : 0.0f, 16.0f);
 
 		// section nav
-		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc" };
+		std::vector<std::string> sections = { "Rage", "Legit", "Visuals", "Misc", "Sakura", "Lua" };
 		static float nav_ind_y = -1.0f;
-		static float nav_sel_anim[4] = { 0, 0, 0, 0 };
-		static float nav_hover_anim[4] = { 0, 0, 0, 0 };
+		static float nav_sel_anim[6] = { 0, 0, 0, 0, 0, 0 };
+		static float nav_hover_anim[6] = { 0, 0, 0, 0, 0, 0 };
 		float nav_target_y = 69.0f + tab * 43.0f;
 		if (nav_ind_y < 0.0f) nav_ind_y = nav_target_y;
 		nav_ind_y = AnimApproach(nav_ind_y, nav_target_y, 18.0f);
@@ -2452,6 +2414,8 @@ void DrawMenuWindow()
 				visualstab = 0;
 				g_visual_sub = 0;
 				misctab = 0;
+				sakuratab = 0;
+				luatab = 0;
 				g_search[0] = 0;
 			}
 		}
@@ -2627,7 +2591,7 @@ void DrawMenuWindow()
 		else
 		{
 			char key_buf[96];
-			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab);
+			snprintf(key_buf, sizeof(key_buf), "%d/%d/%d/%d/%d/%d/%d/%d", tab, ragebottab, legitbottab, visualstab, g_visual_sub, misctab, sakuratab, luatab);
 			new_key = key_buf;
 		}
 		if (just_opened || new_key != content_key)

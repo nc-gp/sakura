@@ -506,6 +506,7 @@ namespace Sakura
 		void GetAll();
 		void GetDefault();
 		void SaveDefault();
+		bool Delete(int index);
 
 		std::string GetCurrent();
 

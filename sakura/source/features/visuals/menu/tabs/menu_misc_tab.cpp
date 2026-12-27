@@ -1,8 +1,6 @@
 #include "../../../../client.h"
 
-char newconfig[256];
 int playerSelected;
-static int g_loadedConfig = -1;
 
 void Sakura::Menu::Tabs::Misc::Kreedz()
 {
@@ -38,11 +36,6 @@ void Sakura::Menu::Tabs::Misc::Kreedz()
 		Sakura::Menu::Widgets::SliderFloat(/*Frame skip count*/"Frame skip count", &cvar.misc_skipframes_count, 1, 10, "%.0f");
 		ImGui::PopItemWidth();
 	}
-}
-
-void Sakura::Menu::Tabs::Misc::Keybindings()
-{
-	Sakura::Menu::Ui::Keybind(/*Menu Key*/"Menu Key", &cvar.gui_key, true);
 }
 
 void Sakura::Menu::Tabs::Misc::Backtrack()
@@ -373,128 +366,4 @@ void Sakura::Menu::Tabs::Misc::ChatSpammer()
 	Sakura::Menu::Widgets::Checkbox(/*Enable*/"Enable", &cvar.misc_chatspammer);
 	Sakura::Menu::Widgets::SliderFloat(/*Chat spammer time*/"Chat spammer time", &cvar.misc_chatspammer_time, 2.f, 25.f, "%.0fs");
 	Sakura::Menu::Ui::Input(/*Message*/"Message", chatspam, 128);
-}
-
-void Sakura::Menu::Tabs::Misc::Config()
-{
-	if (g_loadedConfig < 0)
-		g_loadedConfig = Sakura::Config::SelectedConfig;
-	Sakura::Menu::Ui::Custom([](const ImVec2& pos, float width) {
-		ImDrawList* dl = ImGui::GetWindowDrawList();
-		const float alpha = Sakura::Menu::Ui::CurrentAlpha();
-		ImGui::SetCursorScreenPos(pos);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6, 4));
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(6, 4));
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.125f, 0.098f, 0.149f, alpha));
-		ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)Sakura::Menu::GetMenuColor(0.39f));
-		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, (ImVec4)Sakura::Menu::GetMenuColor(0.80f));
-		ImGui::PushStyleColor(ImGuiCol_HeaderActive, (ImVec4)Sakura::Menu::GetMenuColor(1.00f));
-		if (ImGui::BeginChild("##configslist_scroll", ImVec2(width, 139.0f), false))
-		{
-			for (int i = 0; i < (int)Sakura::Config::List.size(); i++)
-			{
-				bool is_selected = (Sakura::Config::SelectedConfig == i);
-				if (ImGui::Selectable(Sakura::Config::List[i].c_str(), &is_selected))
-					Sakura::Config::SelectedConfig = i;
-				if (Sakura::Config::DefaultConfig == i)
-				{
-					ImGui::SameLine();
-					ImGui::PushFont(Sakura::Menu::Fonts::icons);
-					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 1.f, 0.f, 1.f));
-					ImGui::SetCursorPosX(ImGui::GetCursorPosX() - 5);
-					ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 5);
-					ImGui::TextUnformatted(/*g*/"g");
-					ImGui::PopStyleColor();
-					ImGui::PopFont();
-				}
-				if (g_loadedConfig == i)
-				{
-					ImGui::SameLine();
-					ImGui::PushFont(Sakura::Menu::Fonts::icons);
-					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.f, 1.f, 0.f, 1.f));
-					ImGui::SetCursorPosX(ImGui::GetCursorPosX() - 10);
-					ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 5);
-					ImGui::TextUnformatted(/*h*/"h");
-					ImGui::PopStyleColor();
-					ImGui::PopFont();
-				}
-			}
-		}
-		ImGui::EndChild();
-		ImGui::PopStyleColor(4);
-		ImGui::PopStyleVar(2);
-		dl->AddLine(ImVec2(pos.x, pos.y + 139.5f), ImVec2(pos.x + width, pos.y + 139.5f), Sakura::Menu::Ui::RowLineColor(), 1.0f);
-	}, 140.0f);
-	Sakura::Menu::Ui::Input("Config name", newconfig, 256, "type here");
-	Sakura::Menu::Ui::Button(/*Create*/"Create", [] {
-		std::string e = /*.ini*/".ini";
-		std::string temp = newconfig + e;
-		Sakura::Config::List.push_back(temp);
-		Toast::Create(3, /*Created config %s*/"Created config %s", temp.c_str());
-	});
-	Sakura::Menu::Ui::Button(/*Load config*/"Load config", [] {
-		LoadCvar();
-		g_loadedConfig = Sakura::Config::SelectedConfig;
-		if (cvar.gui_key < 0 || cvar.gui_key > 254)
-			cvar.gui_key = K_INS;
-	});
-	Sakura::Menu::Ui::Button(/*Save Config*/"Save Config", [] {
-		SaveCvar();
-		Toast::Create(3, /*Saved config %s*/"Saved config %s", Sakura::Config::List[Sakura::Config::SelectedConfig].c_str());
-	});
-	Sakura::Menu::Ui::Button(/*Reload Config*/"Reload Config", [] {
-		LoadCvar();
-		Toast::Create(3, /*Reloaded config %s*/"Reloaded config %s", Sakura::Config::List[Sakura::Config::SelectedConfig].c_str());
-	});
-	Sakura::Menu::Ui::Button(/*Make Config Default*/"Make Config Default", [] {
-		Sakura::Config::DefaultConfig = Sakura::Config::SelectedConfig;
-		Sakura::Config::SaveDefault();
-		Toast::Create(3, /*Config %s is now default!*/"Config %s is now default!", Sakura::Config::List[Sakura::Config::SelectedConfig].c_str());
-	});
-	Sakura::Menu::Ui::Button(/*Reload Lua*/"Reload Lua", [] {
-		Sakura::Lua::Reload();
-		Sakura::Sound::ReInit();
-		Toast::Create(3, /*Reloaded LUA*/"Reloaded LUA");
-	});
-	Sakura::Menu::Ui::Button(/*Unload*/"Unload", [] {
-		Sakura::Unloading = true;
-	});
-	Sakura::Menu::Widgets::Checkbox(/*Auto config save*/"Auto config save", &cvar.misc_auto_config_save);
-}
-
-void Sakura::Menu::Tabs::Misc::Information()
-{
-	Sakura::Menu::Ui::Custom([](const ImVec2& pos, float width) {
-		ImDrawList* dl = ImGui::GetWindowDrawList();
-		ImFont* font = Sakura::Menu::Fonts::defaultFont;
-		float fs = font->FontSize;
-		float wrap_w = width;
-		float y = pos.y + 2.0f;
-		const ImU32 col = Sakura::Menu::Ui::TextColor();
-		const ImU32 accent = Sakura::Menu::Ui::AccentColor();
-
-		auto paragraph = [&](const std::string& text, float gap_after, ImU32 color)
-		{
-			ImVec2 sz = font->CalcTextSizeA(fs, FLT_MAX, wrap_w, text.c_str());
-			dl->AddText(font, fs, ImVec2(pos.x, y), color, text.c_str(), nullptr, wrap_w);
-			y += sz.y + gap_after;
-		};
-
-		std::string p1 = /*Welcome to this information tab!*/"Welcome to this information tab!";
-		std::string p2 = std::string(/*While there may not be anything particularly useful in this specific message*/"While there may not be anything particularly useful in this specific message") + " " + /*we would like to provide some context about the creation of this cheat*/"we would like to provide some context about the creation of this cheat";
-		std::string p3 = /*It was designed by bitpaper#3408 - and we would like to extend special thanks to:*/"It was designed by bitpaper#3408 - and we would like to extend special thanks to:";
-		std::string c1 = std::string(" - ") + /*BloodSharp*/"BloodSharp" + " for his coding expertise";
-		std::string c2 = std::string(" - ") + /*Flow of Life#7852*/"Flow of Life#7852" + " for his motivation and inspiration";
-		std::string c3 = std::string(" - ") + /*lui1337_#7241*/"lui1337_#7241" + " for his valuable testing and feedback";
-
-		dl->PushClipRect(pos, ImVec2(pos.x + width, pos.y + 209.0f), true);
-		paragraph(p1, 4.0f, col);
-		paragraph(p2, 10.0f, col);
-		paragraph(p3, 8.0f, col);
-		paragraph(c1, 4.0f, accent);
-		paragraph(c2, 4.0f, accent);
-		paragraph(c3, 4.0f, accent);
-		dl->PopClipRect();
-		dl->AddLine(ImVec2(pos.x, pos.y + 209.5f), ImVec2(pos.x + width, pos.y + 209.5f), Sakura::Menu::Ui::RowLineColor(), 1.0f);
-	}, 210.0f);
 }

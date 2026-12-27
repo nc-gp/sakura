@@ -190,6 +190,12 @@
     <ClCompile Include="source\features\visuals\menu\tabs\menu_visuals_tab.cpp">
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClCompile>
+    <ClCompile Include="source\features\visuals\menu\tabs\menu_sakura_tab.cpp">
+      <Filter>source\features\visuals\menu\tabs</Filter>
+    </ClCompile>
+    <ClCompile Include="source\features\visuals\menu\tabs\menu_lua_tab.cpp">
+      <Filter>source\features\visuals\menu\tabs</Filter>
+    </ClCompile>
     <ClCompile Include="source\features\visuals\menu\tabs\menu_legit_tab.cpp">
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClCompile>
@@ -613,6 +619,12 @@
       <Filter>source</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\menu\tabs\menu_visuals_tab.h">
+      <Filter>source\features\visuals\menu\tabs</Filter>
+    </ClInclude>
+    <ClInclude Include="source\features\visuals\menu\tabs\menu_sakura_tab.h">
+      <Filter>source\features\visuals\menu\tabs</Filter>
+    </ClInclude>
+    <ClInclude Include="source\features\visuals\menu\tabs\menu_lua_tab.h">
       <Filter>source\features\visuals\menu\tabs</Filter>
     </ClInclude>
     <ClInclude Include="source\features\visuals\menu\tabs\menu_legit_tab.h">

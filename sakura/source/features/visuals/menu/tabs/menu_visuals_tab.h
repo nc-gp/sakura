@@ -32,7 +32,6 @@ namespace Sakura
 				void DeathMarks();
 				void Skins();
 				void Removals();
-				void Other();
 			};
 		};
 	};

@@ -137,6 +137,8 @@ extern "C" {
 #include "features/visuals/menu/tabs/menu_legit_tab.h"
 #include "features/visuals/menu/tabs/menu_visuals_tab.h"
 #include "features/visuals/menu/tabs/menu_misc_tab.h"
+#include "features/visuals/menu/tabs/menu_sakura_tab.h"
+#include "features/visuals/menu/tabs/menu_lua_tab.h"
 #include "features/misc/snapshot.h"
 #include "features/aimbot.h"
 #include "features/legit/laim.h"
