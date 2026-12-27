@@ -309,10 +309,13 @@ namespace
 
 		const bool hasShotArgs = vecSrc && effectiveDir && effectiveRight && effectiveUp && vecSpread;
 
-		if (local && cvar.visual_health != 0.0f && hasShotArgs)
+		// Health estimation follows the event's own shot basis rather than the
+		// captured cmd angles. The cmd snapshot can be a frame/newer than the shot
+		// event (recoil/interpolation), which made missed shots register hits.
+		if (local && cvar.visual_health != 0.0f && vecSrc && vecDirShooting && right && up && vecSpread)
 		{
 			const Vector source(vecSrc);
-			const Vector worldEnd = TraceBulletPath(vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance);
+			const Vector worldEnd = TraceBulletPath(vecSrc, vecDirShooting, right, up, vecSpread, flDistance);
 			const PlayerHitInfo hit = FindPlayerHit(source, worldEnd, idx);
 			if (hit.fraction < 1.0f && hit.playerIndex > 0 && hit.playerIndex < 33)
 			{
