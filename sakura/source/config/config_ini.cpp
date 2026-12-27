@@ -184,6 +184,40 @@ namespace Sakura
 					sliderBgColor[3] = 1.0f;
 				}
 			}
+
+			void MigrateLegacyNotificationColors(int fileVersion, float bgColor[4], float timeColor[4], float textColor[4])
+			{
+				if (fileVersion >= kConfigVersion)
+					return;
+
+				// v1 used flat gray/white notification defaults; move untouched colors to the theme palette.
+				if (fabsf(bgColor[0] - 0.2f) < 0.002f &&
+					fabsf(bgColor[1] - 0.2f) < 0.002f &&
+					fabsf(bgColor[2] - 0.2f) < 0.002f)
+				{
+					bgColor[0] = 0.11f;
+					bgColor[1] = 0.08f;
+					bgColor[2] = 0.14f;
+				}
+
+				if (fabsf(timeColor[0] - 1.0f) < 0.002f &&
+					fabsf(timeColor[1] - 1.0f) < 0.002f &&
+					fabsf(timeColor[2] - 1.0f) < 0.002f)
+				{
+					timeColor[0] = 0.97f;
+					timeColor[1] = 0.50f;
+					timeColor[2] = 0.70f;
+				}
+
+				if (fabsf(textColor[0] - 1.0f) < 0.002f &&
+					fabsf(textColor[1] - 1.0f) < 0.002f &&
+					fabsf(textColor[2] - 1.0f) < 0.002f)
+				{
+					textColor[0] = 0.95f;
+					textColor[1] = 0.94f;
+					textColor[2] = 0.95f;
+				}
+			}
 		}
 	}
 }

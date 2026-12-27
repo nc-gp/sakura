@@ -236,6 +236,7 @@ void Sakura::Config::Load()
 	}
 
 	ConfigIni::MigrateLegacyMenuColors(fileVersion, cvar.visual_menu_combo_bg_color, cvar.visual_menu_slider_bg_color);
+	ConfigIni::MigrateLegacyNotificationColors(fileVersion, cvar.notifications_bg_color, cvar.notifications_bg_time_color, cvar.notifications_text_color);
 
 	Sakura::Log::File("[config] loaded '%s' (version %d): %d values, %d defaults, %d migrated, %d invalid, %d ignored",
 		GetCurrent().c_str(), fileVersion, loaded, defaulted, aliases, invalid, ignored);

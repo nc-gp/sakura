@@ -484,6 +484,21 @@ namespace
 		MigrateLegacyMenuColors(0, customCombo, customSlider);
 		CheckNear(customCombo[0], 0.2f, 0.0001f, "custom legacy combo colors are not overwritten");
 		CheckNear(customSlider[0], 0.1f, 0.0001f, "custom legacy slider colors are not overwritten");
+
+		float legacyBg[4] = { 0.2f, 0.2f, 0.2f, 0.5f };
+		float legacyTime[4] = { 1.0f, 1.0f, 1.0f, 0.5f };
+		float legacyText[4] = { 1.0f, 1.0f, 1.0f, 0.5f };
+		MigrateLegacyNotificationColors(1, legacyBg, legacyTime, legacyText);
+		CheckNear(legacyBg[0], 0.11f, 0.0001f, "legacy notification background migrated");
+		CheckNear(legacyTime[0], 0.97f, 0.0001f, "legacy notification time color migrated");
+		CheckNear(legacyText[0], 0.95f, 0.0001f, "legacy notification text color migrated");
+
+		float currentBg[4] = { 0.2f, 0.2f, 0.2f, 0.5f };
+		float currentTime[4] = { 1.0f, 1.0f, 1.0f, 0.5f };
+		float currentText[4] = { 1.0f, 1.0f, 1.0f, 0.5f };
+		MigrateLegacyNotificationColors(kConfigVersion, currentBg, currentTime, currentText);
+		CheckNear(currentBg[0], 0.2f, 0.0001f, "current config version keeps notification background");
+		CheckNear(currentTime[0], 1.0f, 0.0001f, "current config version keeps notification time color");
 	}
 
 	void TestConfigIniRoundTripAndRename()

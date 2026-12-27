@@ -10,7 +10,7 @@ namespace Sakura
 	{
 		namespace Ini
 		{
-			inline constexpr int kConfigVersion = 1;
+			inline constexpr int kConfigVersion = 2;
 			inline constexpr const char* kConfigSection = "SAKURA";
 			inline constexpr const char* kCvarSection = "CVAR";
 			inline constexpr const char* kVersionKey = "Version";
@@ -36,6 +36,7 @@ namespace Sakura
 				const std::string& currentName, std::string& rawValue, const CvarRename*& renamedBy);
 			bool IsRemovedCvar(const std::string& key);
 			void MigrateLegacyMenuColors(int fileVersion, float comboBgColor[4], float sliderBgColor[4]);
+			void MigrateLegacyNotificationColors(int fileVersion, float bgColor[4], float timeColor[4], float textColor[4]);
 		}
 	}
 }
