@@ -283,7 +283,7 @@ namespace
 		const bool hasShotArgs = vecSrc && effectiveDir && effectiveRight && effectiveUp && vecSpread;
 
 		if (local && hasShotArgs && g_Engine.pEventAPI &&
-			(captureLocal || cvar.visual_hitmarker != 0.0f || cvar.notifications_missed_shot_spread != 0.0f))
+			(captureLocal || cvar.visual_hitmarker != 0.0f || cvar.visual_hitmarker_damage != 0.0f || cvar.notifications_missed_shot_spread != 0.0f))
 		{
 			const Vector source(vecSrc);
 			Vector impact = TraceBulletPath(vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance);
@@ -296,7 +296,7 @@ namespace
 					source.y + (impact.y - source.y) * hit.fraction,
 					source.z + (impact.z - source.z) * hit.fraction);
 
-				if (cvar.visual_hitmarker != 0.0f)
+				if (cvar.visual_hitmarker != 0.0f || cvar.visual_hitmarker_damage != 0.0f)
 				{
 					const Vector hitDelta = impact - source;
 					const float hitDistance = sqrtf(hitDelta.x * hitDelta.x + hitDelta.y * hitDelta.y + hitDelta.z * hitDelta.z);
