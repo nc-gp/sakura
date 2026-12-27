@@ -35,6 +35,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Autoroute bounds validation, missing `pmove`/leaf/loader-handle null checks, and loader snapshot handle cleanup.
 - Completed static-analysis cleanup: `/W4` and `/analyze` are clean for first-party code (0 findings), vendored sources/headers are isolated, `C26495` struct members are initialized, the legacy loader `GetVersionEx` probe is documented, the last project-wide `C4244` suppression was removed after fixing 352 legacy numeric conversions across 33 files, and all blanket warning suppressions were removed from `client.h`.
 - Fixed `Esp::Player::DrawReload` call argument order (index/sequence/x/y) uncovered during the numeric-conversion cleanup.
+- Local bullet trace now prefers the captured firing-command view angles (with punch) instead of visual server event angles, so the beam and missed-spread alert follow the real shot direction while silent aim leaves the client camera stationary.
 - Improved bullet trace endpoints: clip against rotated enemy studio hitboxes when available (`PlayerAim`, shared `RayIntersectsHitbox` with triggerbot), otherwise fall back to the player hull AABB. The trace follows the engine's actual shot arguments so silent aim/nospread/spread stay accurate; temporary per-shot `[bullet]` debug logging was removed.
 
 ## Earlier rework milestones

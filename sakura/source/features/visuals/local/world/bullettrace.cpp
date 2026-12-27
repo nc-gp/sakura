@@ -13,6 +13,24 @@ namespace
 
 	bool g_fireBulletsHookActive = false;
 	bool g_enemyHookActive[33] = {};
+	bool g_hasCapturedShotAngles = false;
+	float g_capturedShotAngles[3] = {};
+	uint64_t g_capturedShotTick = 0;
+
+	void CaptureLocalShotAngles(const usercmd_s* cmd)
+	{
+		if (!cmd || !pmove || !(cmd->buttons & IN_ATTACK) || !Sakura::Player::Local::IsAlive())
+			return;
+
+		// Capture the final local usercmd view angles (after aimbot/nospread/antiaim)
+		// plus the current punch angle, matching the server's bullet direction even
+		// when silent aim keeps the client camera on its original view.
+		g_capturedShotAngles[0] = cmd->viewangles[0] + g_Local.vPunchangle.x;
+		g_capturedShotAngles[1] = cmd->viewangles[1] + g_Local.vPunchangle.y;
+		g_capturedShotAngles[2] = cmd->viewangles[2] + g_Local.vPunchangle.z;
+		g_capturedShotTick = GetTickCount64();
+		g_hasCapturedShotAngles = true;
+	}
 
 	bool IsLocalPlayerIndex(const int idx)
 	{
@@ -202,12 +220,30 @@ namespace
 		const bool captureLocal = local && cvar.visual_bullet_trace_local != 0.0f && visuals;
 		const bool captureEnemy = !local && cvar.visual_bullet_trace != 0.0f && visuals;
 
+		const float* effectiveDir = vecDirShooting;
+		const float* effectiveRight = right;
+		const float* effectiveUp = up;
+		float localForward[3] = {};
+		float localRight[3] = {};
+		float localUp[3] = {};
+
+		// Local server events keep the event angles on the visual camera during
+		// silent aim. Prefer the captured firing-command angles so the trace and
+		// spread-miss alert follow the actual bullet direction.
+		if (local && g_hasCapturedShotAngles && GetTickCount64() - g_capturedShotTick <= 2000 && g_Engine.pfnAngleVectors)
+		{
+			g_Engine.pfnAngleVectors(g_capturedShotAngles, localForward, localRight, localUp);
+			effectiveDir = localForward;
+			effectiveRight = localRight;
+			effectiveUp = localUp;
+		}
+
 		Vector beamStart, beamEnd;
 		bool haveBulletPath = false;
 
-		const bool hasShotArgs = vecSrc && vecDirShooting && right && up && vecSpread;
+		const bool hasShotArgs = vecSrc && effectiveDir && effectiveRight && effectiveUp && vecSpread;
 		if (local && cvar.rage_missed_shot_alert != 0.0f && hasShotArgs && g_Engine.pEventAPI &&
-			DidSpreadCauseMiss(idx, vecSrc, vecDirShooting, right, up, vecSpread, flDistance))
+			DidSpreadCauseMiss(idx, vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance))
 		{
 			Toast::Create(3, "Missed shot due to spread");
 		}
@@ -215,13 +251,13 @@ namespace
 		// Calculate and trace the bullet path before calling the original function,
 		// matching oxware's approach. The original mutates vecSrc during penetration
 		// handling and restores prediction state on return.
-		if ((captureLocal || captureEnemy) && vecSrc && vecDirShooting && right && up && vecSpread && g_Engine.pEfxAPI && g_Engine.pEventAPI)
+		if ((captureLocal || captureEnemy) && hasShotArgs && g_Engine.pEfxAPI && g_Engine.pEventAPI)
 		{
 			// Trace the actual shot arguments passed by the engine. Silent aim,
 			// nospread and weapon spread already affect vecDirShooting/vecSpread,
 			// so the visual trace follows the real shot without modifying gameplay state.
 			const Vector source(vecSrc);
-			Vector impact = TraceBulletPath(vecSrc, vecDirShooting, right, up, vecSpread, flDistance);
+			Vector impact = TraceBulletPath(vecSrc, effectiveDir, effectiveRight, effectiveUp, vecSpread, flDistance);
 
 			// PM_TraceLine only reports world hits; clip the visual line at the
 			// first enemy hitbox so headshots/body shots do not extend past the
@@ -276,6 +312,8 @@ bool BulletTrace::Hook()
 
 void BulletTrace::Local(struct usercmd_s* cmd)
 {
+	CaptureLocalShotAngles(cmd);
+
 	if (g_fireBulletsHookActive)
 		return;
 
