@@ -68,11 +68,11 @@ Settings.SaveFloat("scale", scale)
 ## Types
 
 ### `Vector(x, y, z)`
-Properties `x`, `y`, `z`; methods `Length()`, `Length2D()`, `Normalize()`, `IsZero()`, `IsZero2D()`, `Make2D()`.
+Properties `x`, `y`, `z`; methods `Length()`, `Length2D()`, `Normalize()`, `IsZero()`, `IsZero2D()`, `Make2D()`. Call methods with Lua colon syntax, for example `local len = v:Length()`.
 Use `Game.WorldToScreen(v)` plus `Game.GameGetLastConvertedToScreenVector()` to project world positions.
 
 ### `Vector2D(x, y)`
-Properties `x`, `y`; methods `Length()`, `Normalize()`; arithmetic operators `+`, `-`, `*`, `/`.
+Properties `x`, `y`; methods `Length()`, `Normalize()` (use colon syntax, e.g. `v2:Length()`); arithmetic operators `+`, `-`, `*`, `/`.
 
 ### `ImVec2(x, y)` / `ImVec4(x, y, z, w)`
 Coordinates `x`, `y` (and `z`, `w` for `ImVec4`). Used by ImGui and `Render.*`.

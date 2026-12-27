@@ -56,7 +56,7 @@ local function on_menu_render()
     end
 
     local localVelocity = LocalPlayer.GetVelocity()
-    ImGui.Text(string.format("Local speed: %.0f u/s", localVelocity.Length()))
+    ImGui.Text(string.format("Local speed: %.0f u/s", localVelocity:Length()))
 end
 
 local function on_background_render()
