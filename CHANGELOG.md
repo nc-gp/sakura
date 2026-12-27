@@ -23,7 +23,7 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
 - Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.
 - Rewrote `README.md` as a player/developer guide with a documentation index; updated `BUILDING.md` with runtime layout and smoke-test steps.
-- Notifications now deduplicate identical alerts by refreshing their timer, cap the visible stack, use safe formatting/truncation, 64-bit timing and clamped fade/time-bar alpha, with a Test alert/Clear alerts preview flow in the Alerts tab.
+- Alerts were redesigned as rounded cards with a soft shadow, subtle border, left accent bar, remaining-time progress track and eased slide-in. Identical alerts refresh instead of stacking, the stack is capped, formatting/timing are safe, `No background` renders clean text-only toasts, and the Alerts tab has Test alert/Clear alerts buttons.
 - Extracted pure config INI parsing/migration helpers into `config_ini.h/.cpp` so `cvar.cpp` and the x86 tests share the same validation, rename/removed-key and legacy color migration logic.
 - Removed all `XorStr` string obfuscation: 2,757 encoded literal expressions across 20 source files were decoded byte-for-byte into plain string literals, and `sakura/libs/xor/xorstr.h` plus its include project/filter entries were deleted. Config paths, cvar/menu strings and Lua/offset messages are now grep-visible with identical runtime values.
 

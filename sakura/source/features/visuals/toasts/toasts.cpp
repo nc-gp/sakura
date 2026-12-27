@@ -6,6 +6,13 @@ std::vector<ToastInfo> toasts;
 namespace
 {
 	constexpr size_t kMaxToasts = 8;
+	constexpr float kToastHeight = 32.0f;
+	constexpr float kToastSpacing = 6.0f;
+	constexpr float kToastMinWidth = 120.0f;
+	constexpr float kToastRounding = 8.0f;
+	constexpr float kAccentWidth = 3.0f;
+	constexpr float kLeftPadding = 19.0f;
+	constexpr float kRightPadding = 14.0f;
 }
 
 void Toast::Create(int displaySeconds, const char* text, ...)
@@ -55,14 +62,26 @@ void Toast::Render()
 	if (!cvar.notifications_enable || toasts.empty())
 		return;
 
-	ImVec2 Screen;
-	Screen.x = cvar.notifications_x;
-	Screen.y = cvar.notifications_y;
-
 	ImDrawList* toastDraw = ImGui::GetCurrentWindow()->DrawList;
+	ImFont* font = ImGui::GetFont();
+	if (!font)
+		font = ImGui::GetDefaultFont();
+	const float fontSize = ImGui::GetFontSize();
 
 	const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
 	const float center_x = displaySize.x * 0.5f;
+	float cursor_y = cvar.notifications_y;
+
+	const float text_r = cvar.notifications_text_color[0];
+	const float text_g = cvar.notifications_text_color[1];
+	const float text_b = cvar.notifications_text_color[2];
+	const float bg_r = cvar.notifications_bg_color[0];
+	const float bg_g = cvar.notifications_bg_color[1];
+	const float bg_b = cvar.notifications_bg_color[2];
+	const float time_r = cvar.notifications_bg_time_color[0];
+	const float time_g = cvar.notifications_bg_time_color[1];
+	const float time_b = cvar.notifications_bg_time_color[2];
+	const bool textOnly = cvar.notifications_text_only != 0.0f;
 
 	for (unsigned i = toasts.size(); i-- > 0;)
 	{
@@ -74,46 +93,108 @@ void Toast::Render()
 			continue;
 		}
 
-		const std::string text = currentToast->get_title();
+		const std::string& text = currentToast->get_title();
 		float opacity = currentToast->get_fade_percent();
 		if (opacity < 0.0f)
 			opacity = 0.0f;
 		else if (opacity > 1.0f)
 			opacity = 1.0f;
 
-		const int label_size = static_cast<int>(ImGui::CalcTextSize(text.c_str(), NULL, true).x);
-		const int duration = currentToast->get_duration();
-		const uint64_t elapsed = GetTickCount64() - currentToast->get_creation_time();
-		int remaining_time = 0;
-		if (duration > 0 && elapsed < static_cast<uint64_t>(duration))
-			remaining_time = duration - static_cast<int>(elapsed);
-
-		int bg_width = duration > 0
-			? static_cast<int>((static_cast<int64_t>(remaining_time) * (label_size + 12)) / duration)
-			: 0;
-		if (bg_width > label_size + 12)
-			bg_width = label_size + 12;
-		if (bg_width < 0)
-			bg_width = 0;
+		const ImVec2 textSize = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str());
+		const float card_width = textOnly
+			? textSize.x
+			: ImMax(textSize.x + kLeftPadding + kRightPadding, kToastMinWidth);
 
 		float toast_x = cvar.notifications_x;
-		if (toast_x < center_x - label_size / 2.0f)
-			toast_x = cvar.notifications_x;
-		else if (toast_x > center_x + label_size / 2.0f)
-			toast_x = cvar.notifications_x - label_size - 12.0f;
-		else
-			toast_x = center_x - label_size / 2.0f;
-
-		const float toast_y = Screen.y;
-		if (!cvar.notifications_text_only)
+		if (toast_x < center_x - card_width * 0.5f)
 		{
-			toastDraw->AddRectFilled({ toast_x, toast_y }, { toast_x + label_size + 12.0f, toast_y + 16.0f }, ImColor(cvar.notifications_bg_color[0], cvar.notifications_bg_color[1], cvar.notifications_bg_color[2], opacity), 8.0f);
-			toastDraw->AddRectFilled({ toast_x, toast_y }, { toast_x + static_cast<float>(bg_width), toast_y + 16.0f }, ImColor(cvar.notifications_bg_time_color[0], cvar.notifications_bg_time_color[1], cvar.notifications_bg_time_color[2], opacity * 0.35f), 8.0f);
-			toastDraw->AddLine({ toast_x + 4.0f, toast_y + 16.0f }, { toast_x + label_size + 12.0f - 4.0f, toast_y + 16.0f }, Sakura::Menu::GetMenuColor(opacity), 1.5f);
+			// left-anchored
+		}
+		else if (toast_x > center_x + card_width * 0.5f)
+		{
+			toast_x -= card_width;
+		}
+		else
+		{
+			toast_x = center_x - card_width * 0.5f;
 		}
 
-		toastDraw->AddText({ toast_x + 7.0f, toast_y + 1.0f }, ImColor(cvar.notifications_text_color[0], cvar.notifications_text_color[1], cvar.notifications_text_color[2], opacity), text.c_str());
+		const int duration = currentToast->get_duration();
+		const uint64_t elapsed = currentToast->get_elapsed_time();
+		const float fadeMs = cvar.notifications_fade > 1.0f ? cvar.notifications_fade : 1.0f;
+		float fadeIn = static_cast<float>(elapsed) / fadeMs;
+		if (fadeIn < 0.0f)
+			fadeIn = 0.0f;
+		else if (fadeIn > 1.0f)
+			fadeIn = 1.0f;
+		const float eased = 1.0f - (1.0f - fadeIn) * (1.0f - fadeIn);
+		const float slide_y = -(1.0f - eased) * 6.0f;
 
-		Screen.y += 20.0f;
+		const float toast_y = cursor_y + slide_y;
+
+		if (!textOnly)
+		{
+			// soft drop shadow
+			toastDraw->AddRectFilled(
+				{ toast_x + 2.0f, toast_y + 3.0f },
+				{ toast_x + card_width + 2.0f, toast_y + kToastHeight + 3.0f },
+				ImColor(0.0f, 0.0f, 0.0f, opacity * 0.22f),
+				kToastRounding);
+
+			// card body and subtle border
+			toastDraw->AddRectFilled(
+				{ toast_x, toast_y },
+				{ toast_x + card_width, toast_y + kToastHeight },
+				ImColor(bg_r, bg_g, bg_b, opacity * 0.94f),
+				kToastRounding);
+			toastDraw->AddRect(
+				{ toast_x, toast_y },
+				{ toast_x + card_width, toast_y + kToastHeight },
+				ImColor(text_r, text_g, text_b, opacity * 0.14f),
+				kToastRounding,
+				0,
+				1.0f);
+
+			// left accent bar
+			toastDraw->AddRectFilled(
+				{ toast_x + 8.0f, toast_y + 7.0f },
+				{ toast_x + 8.0f + kAccentWidth, toast_y + kToastHeight - 8.0f },
+				ImColor(text_r, text_g, text_b, opacity * 0.85f),
+				kAccentWidth * 0.5f);
+
+			// progress track and remaining-time fill
+			const float track_x0 = toast_x + kLeftPadding + 1.0f;
+			const float track_x1 = toast_x + card_width - kRightPadding;
+			const float track_y0 = toast_y + kToastHeight - 5.0f;
+			const float track_y1 = toast_y + kToastHeight - 3.0f;
+			const float track_w = ImMax(track_x1 - track_x0, 0.0f);
+			toastDraw->AddRectFilled(
+				{ track_x0, track_y0 },
+				{ track_x1, track_y1 },
+				ImColor(text_r, text_g, text_b, opacity * 0.12f),
+				1.0f);
+			if (duration > 0 && track_w > 0.0f)
+			{
+				const uint64_t durationMs = static_cast<uint64_t>(duration);
+				const uint64_t remainingMs = elapsed < durationMs ? durationMs - elapsed : 0;
+				const float progress = durationMs > 0
+					? static_cast<float>(remainingMs) / static_cast<float>(durationMs)
+					: 0.0f;
+				if (progress > 0.0f)
+				{
+					toastDraw->AddRectFilled(
+						{ track_x0, track_y0 },
+						{ track_x0 + track_w * progress, track_y1 },
+						ImColor(time_r, time_g, time_b, opacity),
+						1.0f);
+				}
+			}
+		}
+
+		const float text_x = textOnly ? toast_x : toast_x + kLeftPadding;
+		const float text_y = toast_y + (kToastHeight - textSize.y) * 0.5f - (textOnly ? 0.0f : 1.0f);
+		toastDraw->AddText(font, fontSize, { text_x, text_y }, ImColor(text_r, text_g, text_b, opacity), text.c_str());
+
+		cursor_y += kToastHeight + kToastSpacing;
 	}
 }
