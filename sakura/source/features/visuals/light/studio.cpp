@@ -28,6 +28,7 @@ void StudioDrawPoints()
 {
 	if (Sakura::Preview3D::IsRendering())
 	{
+		Sakura::Preview3D::ApplyDrawState();
 		g_Studio.StudioDrawPoints();
 		return;
 	}

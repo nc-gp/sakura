@@ -10,6 +10,7 @@ namespace Sakura
 		void Render();
 		void Shutdown();
 		bool IsRendering();
+		void ApplyDrawState();
 		bool HasTexture();
 		unsigned int GetTextureId();
 	};

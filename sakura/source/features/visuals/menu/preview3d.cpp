@@ -13,7 +13,6 @@ namespace
 	constexpr GLenum kGlRenderbuffer = 0x8D41;
 	constexpr GLenum kGlColorAttachment0 = 0x8CE0;
 	constexpr GLenum kGlDepthAttachment = 0x8D00;
-	constexpr GLenum kGlFramebufferBinding = 0x8CA6;
 	constexpr GLenum kGlFramebufferComplete = 0x8CD5;
 	constexpr GLenum kGlDepthComponent24 = 0x81A6;
 	constexpr GLenum kGlClampToEdge = 0x812F;
@@ -65,6 +64,8 @@ namespace
 	Vector g_cameraRight;
 	Vector g_cameraUp;
 	Vector g_cameraForward;
+	float g_projectionMatrix[16] = {};
+	float g_viewMatrix[16] = {};
 
 	void* LoadGLProc(const char* name, const char* extName)
 	{
@@ -162,7 +163,7 @@ namespace
 		GLint previousFramebuffer = 0;
 		GLint previousRenderbuffer = 0;
 		glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
-		glGetIntegerv(kGlFramebufferBinding, &previousFramebuffer);
+		glGetIntegerv(0x8CA6, &previousFramebuffer); // GL_FRAMEBUFFER_BINDING
 		glGetIntegerv(0x8CA7, &previousRenderbuffer); // GL_RENDERBUFFER_BINDING
 
 		glGenTextures(1, &g_colorTexture);
@@ -369,19 +370,22 @@ namespace
 
 		const float aspect = static_cast<float>(Sakura::Preview3D::kTextureWidth) / static_cast<float>(Sakura::Preview3D::kTextureHeight);
 		constexpr float kFovY = 34.0f;
-		constexpr float kDistance = 150.0f;
-		constexpr float kYaw = 0.35f;
-		constexpr float kPitch = 0.10f;
+		constexpr float kDistance = 140.0f;
+		constexpr float kYaw = 0.45f;
+		constexpr float kPitch = 0.08f;
 
 		const float cp = cosf(kPitch);
-		const Vector target(0.0f, 0.0f, 0.0f);
-		const Vector eye(cosf(kYaw) * cp * kDistance, sinf(kYaw) * cp * kDistance, sinf(kPitch) * kDistance);
+		// Pan to center the standing player pose inside the preview frame/overlay box.
+		const Vector target(3.84f, -6.57f, -3.43f);
+		const Vector eye = target + Vector(cosf(kYaw) * cp * kDistance, sinf(kYaw) * cp * kDistance, sinf(kPitch) * kDistance);
 		const Vector worldUp(0.0f, 0.0f, 1.0f);
 
 		float projection[16];
 		float view[16];
 		BuildPerspectiveMatrix(kFovY, aspect, 1.0f, 1024.0f, projection);
 		BuildViewMatrix(eye, target, worldUp, view);
+		memcpy(g_projectionMatrix, projection, sizeof(g_projectionMatrix));
+		memcpy(g_viewMatrix, view, sizeof(g_viewMatrix));
 
 		GLint oldViewport[4] = {};
 		GLint oldScissor[4] = {};
@@ -414,6 +418,22 @@ namespace
 		glViewport(0, 0, Sakura::Preview3D::kTextureWidth, Sakura::Preview3D::kTextureHeight);
 		glDisable(GL_SCISSOR_TEST);
 		glDisable(GL_CULL_FACE);
+		glDisable(GL_LIGHTING);
+		glDisable(GL_FOG);
+		glDisable(GL_ALPHA_TEST);
+		glDisable(GL_STENCIL_TEST);
+		glDisable(GL_BLEND);
+		glDisable(GL_TEXTURE_GEN_S);
+		glDisable(GL_TEXTURE_GEN_T);
+		glDisable(GL_CLIP_PLANE0);
+		glDisable(GL_CLIP_PLANE1);
+		glDisable(GL_CLIP_PLANE2);
+		glDisable(GL_CLIP_PLANE3);
+		glDisable(GL_CLIP_PLANE4);
+		glDisable(GL_CLIP_PLANE5);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		glDepthMask(GL_TRUE);
+		glShadeModel(GL_SMOOTH);
 		glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LEQUAL);
 		glClearColor(0.125f, 0.098f, 0.149f, 1.0f);
@@ -436,9 +456,11 @@ namespace
 		if (g_Studio.SetForceFaceFlags)
 			g_Studio.SetForceFaceFlags(STUDIO_NF_FULLBRIGHT);
 
+		while (glGetError() != GL_NO_ERROR) {}
 		g_renderingPreview = true;
-		const int drawResult = g_Interface.StudioDrawModel(0);
+		const int drawResult = g_Interface.StudioDrawModel(1);
 		g_renderingPreview = false;
+		const GLenum drawError = glGetError();
 
 		if (g_Studio.SetForceFaceFlags)
 			g_Studio.SetForceFaceFlags(oldForceFaceFlags);
@@ -471,10 +493,25 @@ namespace
 		if (drawResult == 0 && !g_loggedDrawFailure)
 		{
 			g_loggedDrawFailure = true;
-			Sakura::Log::File("[preview3d] model draw returned 0");
+			Sakura::Log::File("[preview3d] model draw returned 0 (gl error 0x%X)", (unsigned int)drawError);
 		}
 		return drawResult != 0;
 	}
+}
+
+void Sakura::Preview3D::ApplyDrawState()
+{
+	if (!g_renderingPreview || !g_fboReady)
+		return;
+
+	if (p_glBindFramebuffer)
+		p_glBindFramebuffer(kGlFramebuffer, g_fbo);
+	glViewport(0, 0, Sakura::Preview3D::kTextureWidth, Sakura::Preview3D::kTextureHeight);
+	glDisable(GL_SCISSOR_TEST);
+	glMatrixMode(GL_PROJECTION);
+	glLoadMatrixf(g_projectionMatrix);
+	glMatrixMode(GL_MODELVIEW);
+	glLoadMatrixf(g_viewMatrix);
 }
 
 void Sakura::Preview3D::Render()
