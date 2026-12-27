@@ -6,8 +6,13 @@ std::vector<worldespprev_t> WorldEspPrev;
 
 namespace
 {
-	double g_healthAnimation[33][Sakura::Animation::max_count] = {};
-	double g_healthTimestamp[33] = {};
+	constexpr double kHealthTrailHoldTime = 0.25;
+	constexpr double kHealthTrailDrainSpeed = 80.0;
+
+	double g_healthTrail[33] = {};
+	double g_healthTrailDelayUntil[33] = {};
+	double g_healthTrailLastTime[33] = {};
+	int g_healthLastTarget[33] = {};
 	bool g_healthInitialized[33] = {};
 }
 
@@ -74,93 +79,120 @@ void Sakura::Esp::Player::DrawBox(const float x, const float y, const float w, c
 	}
 }
 
-	void Sakura::Esp::Player::ResetHealth(const int index)
+void Sakura::Esp::Player::ResetHealth(const int index)
+{
+	if (index <= 0 || index >= 33)
+		return;
+
+	double health = g_Player[index].iHealth;
+	if (health < 0.0)
+		health = 0.0;
+	else if (health > 100.0)
+		health = 100.0;
+
+	const double now = client_state ? client_state->time : 0.0;
+	g_healthTrail[index] = health;
+	g_healthTrailDelayUntil[index] = now;
+	g_healthTrailLastTime[index] = now;
+	g_healthLastTarget[index] = static_cast<int>(health);
+	g_healthInitialized[index] = true;
+}
+
+void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float y, const float h)
+{
+	if (!cvar.visual_health || index <= 0 || index >= 33)
+		return;
+
+	if (!g_healthInitialized[index])
+		ResetHealth(index);
+
+	int targetHealth = g_Player[index].iHealth;
+	if (targetHealth < 0)
+		targetHealth = 0;
+	else if (targetHealth > 100)
+		targetHealth = 100;
+
+	const double now = client_state ? client_state->time : 0.0;
+	double& trail = g_healthTrail[index];
+
+	if (targetHealth >= trail)
 	{
-		if (index <= 0 || index >= 33)
-			return;
-
-		double health = g_Player[index].iHealth;
-		if (health < 0.0)
-			health = 0.0;
-		else if (health > 100.0)
-			health = 100.0;
-
-		for (int i = 0; i < Sakura::Animation::max_count; ++i)
-			g_healthAnimation[index][i] = health;
-
-		g_healthTimestamp[index] = client_state ? client_state->time : 0.0;
-		g_healthInitialized[index] = true;
+		trail = targetHealth;
+		g_healthTrailDelayUntil[index] = now;
+	}
+	else if (targetHealth < g_healthLastTarget[index])
+	{
+		// New damage: hold the lost health briefly, then let the trail drain.
+		g_healthTrailDelayUntil[index] = now + kHealthTrailHoldTime;
 	}
 
-	void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float y, const float h)
+	if (targetHealth < trail && now >= g_healthTrailDelayUntil[index])
 	{
-		if (!cvar.visual_health || index <= 0 || index >= 33)
-			return;
-
-		if (!g_healthInitialized[index])
-			ResetHealth(index);
-
-		int targetHealth = g_Player[index].iHealth;
-		if (targetHealth < 0)
-			targetHealth = 0;
-		else if (targetHealth > 100)
-			targetHealth = 100;
-
-		Sakura::Animation::Calculate(g_healthAnimation[index], g_healthTimestamp[index], static_cast<double>(targetHealth), 100.0, 0.8);
-
-		float animatedHealth = static_cast<float>(g_healthAnimation[index][Sakura::Animation::calculated]);
-		if (animatedHealth < 0.0f)
-			animatedHealth = 0.0f;
-		else if (animatedHealth > 100.0f)
-			animatedHealth = 100.0f;
-
-		const float pct = animatedHealth / 100.0f;
-		float colorR = 1.0f;
-		float colorG = 0.20f;
-		float colorB = 0.20f;
-		if (pct >= 0.5f)
+		const double dt = now - g_healthTrailLastTime[index];
+		if (dt > 0.0)
 		{
-			const float t = (pct - 0.5f) * 2.0f;
-			colorR = 1.0f + (0.35f - 1.0f) * t;
-			colorG = 0.82f + (0.95f - 0.82f) * t;
-			colorB = 0.25f + (0.45f - 0.25f) * t;
-		}
-		else
-		{
-			const float t = pct * 2.0f;
-			colorR = 1.0f;
-			colorG = 0.20f + (0.82f - 0.20f) * t;
-			colorB = 0.20f + (0.25f - 0.20f) * t;
-		}
-
-		ImDrawList* drawList = ImGui::GetCurrentWindow()->DrawList;
-		const float barLeft = x - 8.0f;
-		const float barRight = x - 4.0f;
-
-		// dark track with a thin outline
-		drawList->AddRectFilled({ barLeft - 1.0f, y - 1.0f }, { barRight + 1.0f, y + h + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f));
-		drawList->AddRectFilled({ barLeft, y }, { barRight, y + h }, ImColor(0.08f, 0.07f, 0.10f, 1.0f));
-
-		const float fillHeight = h * pct;
-		if (fillHeight > 0.0f)
-			drawList->AddRectFilled({ barLeft, y + h - fillHeight }, { barRight, y + h }, ImColor(colorR, colorG, colorB, 1.0f));
-
-		if (targetHealth < 100)
-		{
-			char healthString[16];
-			snprintf(healthString, sizeof(healthString), "%d", static_cast<int>(animatedHealth + 0.5f));
-			const ImVec2 textSize = ImGui::CalcTextSize(healthString);
-			const float textX = x - 10.0f - textSize.x;
-			float textY = y + h - fillHeight - textSize.y * 0.5f;
-			if (textY < y)
-				textY = y;
-			else if (textY > y + h - textSize.y)
-				textY = y + h - textSize.y;
-
-			drawList->AddText({ textX + 1.0f, textY + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f), healthString);
-			drawList->AddText({ textX, textY }, ImColor(1.0f, 1.0f, 1.0f, 1.0f), healthString);
+			const double drain = kHealthTrailDrainSpeed * (dt > 0.25 ? 0.25 : dt);
+			trail -= drain;
+			if (trail < targetHealth)
+				trail = targetHealth;
 		}
 	}
+
+	g_healthTrailLastTime[index] = now;
+	g_healthLastTarget[index] = targetHealth;
+
+	const float pct = static_cast<float>(targetHealth) / 100.0f;
+	const float trailPct = static_cast<float>(trail) / 100.0f;
+	float colorR = 1.0f;
+	float colorG = 0.20f;
+	float colorB = 0.20f;
+	if (pct >= 0.5f)
+	{
+		const float t = (pct - 0.5f) * 2.0f;
+		colorR = 1.0f + (0.35f - 1.0f) * t;
+		colorG = 0.82f + (0.95f - 0.82f) * t;
+		colorB = 0.25f + (0.45f - 0.25f) * t;
+	}
+	else
+	{
+		const float t = pct * 2.0f;
+		colorR = 1.0f;
+		colorG = 0.20f + (0.82f - 0.20f) * t;
+		colorB = 0.20f + (0.25f - 0.20f) * t;
+	}
+
+	ImDrawList* drawList = ImGui::GetCurrentWindow()->DrawList;
+	const float barLeft = x - 8.0f;
+	const float barRight = x - 4.0f;
+
+	// dark track with a thin outline
+	drawList->AddRectFilled({ barLeft - 1.0f, y - 1.0f }, { barRight + 1.0f, y + h + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f));
+	drawList->AddRectFilled({ barLeft, y }, { barRight, y + h }, ImColor(0.08f, 0.07f, 0.10f, 1.0f));
+
+	const float fillHeight = h * pct;
+	const float trailHeight = h * trailPct;
+	if (trailHeight > fillHeight + 0.5f)
+		drawList->AddRectFilled({ barLeft, y + h - trailHeight }, { barRight, y + h - fillHeight }, ImColor(1.0f, 0.78f, 0.45f, 0.85f));
+
+	if (fillHeight > 0.0f)
+		drawList->AddRectFilled({ barLeft, y + h - fillHeight }, { barRight, y + h }, ImColor(colorR, colorG, colorB, 1.0f));
+
+	if (targetHealth < 100)
+	{
+		char healthString[16];
+		snprintf(healthString, sizeof(healthString), "%d", targetHealth);
+		const ImVec2 textSize = ImGui::CalcTextSize(healthString);
+		const float textX = x - 10.0f - textSize.x;
+		float textY = y + h - fillHeight - textSize.y * 0.5f;
+		if (textY < y)
+			textY = y;
+		else if (textY > y + h - textSize.y)
+			textY = y + h - textSize.y;
+
+		drawList->AddText({ textX + 1.0f, textY + 1.0f }, ImColor(0.0f, 0.0f, 0.0f, 1.0f), healthString);
+		drawList->AddText({ textX, textY }, ImColor(1.0f, 1.0f, 1.0f, 1.0f), healthString);
+	}
+}
 
 void Sakura::Esp::Player::DrawVip(const int index, const float x, const float y)
 {
