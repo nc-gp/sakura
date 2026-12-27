@@ -201,7 +201,22 @@ namespace
 			{
 				best.fraction = tMin;
 				best.playerIndex = i;
-				best.hitGroup = 0;
+				best.hitGroup = Hitmarker::HitGroupGeneric;
+
+				const float span = boxMax.z - boxMin.z;
+				if (span > 0.0f)
+				{
+					const float hitZ = start.z + delta.z * tMin;
+					const float relative = (hitZ - boxMin.z) / span;
+					if (relative >= 0.80f)
+						best.hitGroup = Hitmarker::HitGroupHead;
+					else if (relative >= 0.50f)
+						best.hitGroup = Hitmarker::HitGroupChest;
+					else if (relative >= 0.35f)
+						best.hitGroup = Hitmarker::HitGroupStomach;
+					else
+						best.hitGroup = Hitmarker::HitGroupLeftLeg;
+				}
 			}
 		}
 
