@@ -21,7 +21,7 @@ void Sakura::Animation::Calculate(double* variable, double &changeTimestamp, dou
 
 	float elapsed_time = static_cast<float>(client_state->time - changeTimestamp);
 	float t = elapsed_time / static_cast<float>(animationTime);
-	float eased_variable = QuadEaseInOut(t, variable[previous], variable[current] - variable[previous], 1.f);
+	float eased_variable = QuadEaseInOut(t, static_cast<float>(variable[previous]), static_cast<float>(variable[current] - variable[previous]), 1.f);
 
 	if (elapsed_time >= animationTime)
 	{

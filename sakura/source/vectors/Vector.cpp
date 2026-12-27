@@ -4,9 +4,9 @@ void Vector::AngleMatrix(QAngle& Rotation, float (*matrix)[3])
 {
 	float sp, sy, sr, cp, cy, cr, radx, rady, radz;
 
-	radx = Rotation.x * (M_PI*2 / 360);
-	rady = Rotation.y * (M_PI*2 / 360);
-	radz = Rotation.z * (M_PI*2 / 360);
+	radx = static_cast<float>(Rotation.x * (M_PI*2 / 360));
+	rady = static_cast<float>(Rotation.y * (M_PI*2 / 360));
+	radz = static_cast<float>(Rotation.z * (M_PI*2 / 360));
 
 	sp = sin(radx); 
 	sy = sin(rady); 
@@ -48,14 +48,14 @@ QAngle Vector::ToEulerAngles()
 
 	if (Length > 0)
 	{
-		Pitch = (atan2(-z, Length) * 180.0 / M_PI);
+		Pitch = static_cast<float>((atan2(-z, Length) * 180.0 / M_PI));
 
 		if (Pitch < 0)
 		{
 			Pitch += 360;
 		}
 
-		Yaw = (atan2(y, x) * 180.0 / M_PI);
+		Yaw = static_cast<float>((atan2(y, x) * 180.0 / M_PI));
 
 		if (Yaw < 0)
 		{
@@ -64,7 +64,7 @@ QAngle Vector::ToEulerAngles()
 	}
 	else
 	{
-		Pitch = (z > 0.0f) ? 270 : 90;
+		Pitch = (z > 0.0f) ? 270.0f : 90.0f;
 		Yaw = 0;
 	}
 			
@@ -87,14 +87,14 @@ QAngle Vector::ToEulerAngles(Vector* PseudoUp)
 	{        
 		if (Length > 0.001)
 		{                   							
-			Pitch = (atan2(-z, Length) * 180.0 / M_PI);
+			Pitch = static_cast<float>((atan2(-z, Length) * 180.0 / M_PI));
 
 			if (Pitch < 0)
 			{
 				Pitch += 360;
 			}
         
-			Yaw = (atan2(y, x) * 180.0 / M_PI);
+			Yaw = static_cast<float>((atan2(y, x) * 180.0 / M_PI));
 
 			if (Yaw < 0)
 			{
@@ -103,7 +103,7 @@ QAngle Vector::ToEulerAngles(Vector* PseudoUp)
 
 			float up_z = (Left[1] * x) - (Left[0] * y);
                                                      
-			Roll = (atan2(Left[2], up_z) * 180.0 / M_PI);
+			Roll = static_cast<float>((atan2(Left[2], up_z) * 180.0 / M_PI));
 
 			if (Roll < 0)
 			{
@@ -112,14 +112,14 @@ QAngle Vector::ToEulerAngles(Vector* PseudoUp)
 		}
 		else
 		{
-			Yaw = (atan2(y, x) * 180.0 / M_PI);
+			Yaw = static_cast<float>((atan2(y, x) * 180.0 / M_PI));
 
 			if (Yaw < 0)
 			{
 				Yaw += 360;
 			}
 		
-			Pitch = (atan2(-z, Length) * 180.0 / M_PI);
+			Pitch = static_cast<float>((atan2(-z, Length) * 180.0 / M_PI));
 		
 			if (Pitch < 0)
 			{
@@ -133,14 +133,14 @@ QAngle Vector::ToEulerAngles(Vector* PseudoUp)
 	{
 		if (Length > 0)
 		{
-			Pitch = (atan2 (-z, Length) * 180.0 / M_PI);
+			Pitch = static_cast<float>((atan2 (-z, Length) * 180.0 / M_PI));
 
 			if (Pitch < 0)
 			{
 				Pitch += 360;
 			}
 
-			Yaw = (atan2(y, x) * 180.0 / M_PI);
+			Yaw = static_cast<float>((atan2(y, x) * 180.0 / M_PI));
 
 			if (Yaw < 0)
 			{
@@ -149,7 +149,7 @@ QAngle Vector::ToEulerAngles(Vector* PseudoUp)
 		}
 		else
 		{
-			Pitch = (z > 0.0f) ? 270 : 90;
+			Pitch = (z > 0.0f) ? 270.0f : 90.0f;
 			Yaw = 0;
 		}
 	}

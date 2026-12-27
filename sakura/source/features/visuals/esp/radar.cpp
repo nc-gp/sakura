@@ -156,7 +156,7 @@ void DrawOverviewLayer()
 	Vector Org = RadarOrg;
 	Vector Angle = RadarAngle;
 
-	glViewport(iX, ImGui::GetIO().DisplaySize.y - (iY + iH), iW, iH);
+	glViewport(iX, static_cast<int>(ImGui::GetIO().DisplaySize.y - (iY + iH)), iW, iH);
 	if (m_MapSprites) 
 	{
 		float vStepRight[2], vStepUp[2], inner[2], outer[2];
@@ -217,13 +217,13 @@ void DrawOverviewLayer()
 		}
 		glDisable(GL_BLEND);
 	}
-	glViewport(0, 0, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
+	glViewport(0, 0, static_cast<int>(ImGui::GetIO().DisplaySize.x), static_cast<int>(ImGui::GetIO().DisplaySize.y));
 }
 
 void VectorRotateZ(const float* in, float angle, float* out)
 {
 	float a, b, c;
-	a = (angle * (M_PI / 180));
+	a = static_cast<float>(angle * (M_PI / 180));
 	b = cos(a);
 	c = sin(a);
 	out[0] = b * in[0] - c * in[1];
@@ -278,15 +278,15 @@ void DrawOverviewEntities()
 
 		float calcscreen[2];
 		VectorRotateZ(origin - Org, -Angle[1], calcscreen);
-		float screenx = iX + iW / 2 - calcscreen[1] / cvar.radar_zoom * m_OverviewData.zoom * 0.3f * iW / 2 / (ImGui::GetIO().DisplaySize.x / 6.7);
-		float screeny = iY + iH / 2 - calcscreen[0] / cvar.radar_zoom * m_OverviewData.zoom * 0.4f * iH / 2 / (ImGui::GetIO().DisplaySize.y / 5.1);
+		float screenx = iX + iW / 2 - calcscreen[1] / cvar.radar_zoom * m_OverviewData.zoom * 0.3f * iW / 2 / (ImGui::GetIO().DisplaySize.x / 6.7f);
+		float screeny = iY + iH / 2 - calcscreen[0] / cvar.radar_zoom * m_OverviewData.zoom * 0.4f * iH / 2 / (ImGui::GetIO().DisplaySize.y / 5.1f);
 
-		int boxsize = (cvar.radar_point_size / 2) * 1.4;
+		int boxsize = static_cast<int>((cvar.radar_point_size / 2) * 1.4);
 
-		if (screenx > iX + iW / 2 + iW / 2 - boxsize - 2) screenx = iX + iW / 2 + iW / 2 - boxsize - 2;
-		if (screenx < iX + iW / 2 - iW / 2 + boxsize + 3) screenx = iX + iW / 2 - iW / 2 + boxsize + 3;
-		if (screeny > iY + iH / 2 + iH / 2 - boxsize - 2) screeny = iY + iH / 2 + iH / 2 - boxsize - 2;
-		if (screeny < iY + iH / 2 - iH / 2 + boxsize + 3) screeny = iY + iH / 2 - iH / 2 + boxsize + 3;
+		if (screenx > iX + iW / 2 + iW / 2 - boxsize - 2) screenx = static_cast<float>(iX + iW / 2 + iW / 2 - boxsize - 2);
+		if (screenx < iX + iW / 2 - iW / 2 + boxsize + 3) screenx = static_cast<float>(iX + iW / 2 - iW / 2 + boxsize + 3);
+		if (screeny > iY + iH / 2 + iH / 2 - boxsize - 2) screeny = static_cast<float>(iY + iH / 2 + iH / 2 - boxsize - 2);
+		if (screeny < iY + iH / 2 - iH / 2 + boxsize + 3) screeny = static_cast<float>(iY + iH / 2 - iH / 2 + boxsize + 3);
 		
 		Vector angles;
 		if (ent->index == pmove->player_index + 1)
@@ -346,19 +346,19 @@ void DrawOverviewEntitiesSoundIndex()
 
 		float calcscreen[2];
 		VectorRotateZ(sound_index.origin - Org, -Angle[1], calcscreen);
-		float screenx = IM_ROUND(iX + iW / 2 - calcscreen[1] / cvar.radar_zoom * m_OverviewData.zoom * 0.3f * iW / 2 / (ImGui::GetIO().DisplaySize.x / 6.7));
-		float screeny = IM_ROUND(iY + iH / 2 - calcscreen[0] / cvar.radar_zoom * m_OverviewData.zoom * 0.4f * iH / 2 / (ImGui::GetIO().DisplaySize.y / 5.1));
+		float screenx = IM_ROUND(iX + iW / 2 - calcscreen[1] / cvar.radar_zoom * m_OverviewData.zoom * 0.3f * iW / 2 / (ImGui::GetIO().DisplaySize.x / 6.7f));
+		float screeny = IM_ROUND(iY + iH / 2 - calcscreen[0] / cvar.radar_zoom * m_OverviewData.zoom * 0.4f * iH / 2 / (ImGui::GetIO().DisplaySize.y / 5.1f));
 
-		int boxsize = (cvar.radar_point_size / 2) * 1.4;
+		int boxsize = static_cast<int>((cvar.radar_point_size / 2) * 1.4);
 
 		if (screenx > iX + iW / 2 + iW / 2 - boxsize - 2)
-			screenx = iX + iW / 2 + iW / 2 - boxsize - 2;
+			screenx = static_cast<float>(iX + iW / 2 + iW / 2 - boxsize - 2);
 		if (screenx < iX + iW / 2 - iW / 2 + boxsize + 3)
-			screenx = iX + iW / 2 - iW / 2 + boxsize + 3;
+			screenx = static_cast<float>(iX + iW / 2 - iW / 2 + boxsize + 3);
 		if (screeny > iY + iH / 2 + iH / 2 - boxsize - 2)
-			screeny = iY + iH / 2 + iH / 2 - boxsize - 2;
+			screeny = static_cast<float>(iY + iH / 2 + iH / 2 - boxsize - 2);
 		if (screeny < iY + iH / 2 - iH / 2 + boxsize + 3)
-			screeny = iY + iH / 2 - iH / 2 + boxsize + 3;
+			screeny = static_cast<float>(iY + iH / 2 - iH / 2 + boxsize + 3);
 
 		QAngle QAimAngles;
 		VectorAngles(sound_index.origin - Org, QAimAngles);
@@ -393,19 +393,19 @@ void DrawOverviewEntitiesSoundNoIndex()
 			continue;
 		float calcscreen[2];
 		VectorRotateZ(sound_no_index.origin - Org, -Angle[1], calcscreen);
-		float screenx = IM_ROUND(iX + iW / 2 - calcscreen[1] / cvar.radar_zoom * m_OverviewData.zoom * 0.3f * iW / 2 / (ImGui::GetIO().DisplaySize.x / 6.7));
-		float screeny = IM_ROUND(iY + iH / 2 - calcscreen[0] / cvar.radar_zoom * m_OverviewData.zoom * 0.4f * iH / 2 / (ImGui::GetIO().DisplaySize.y / 5.1));
+		float screenx = IM_ROUND(iX + iW / 2 - calcscreen[1] / cvar.radar_zoom * m_OverviewData.zoom * 0.3f * iW / 2 / (ImGui::GetIO().DisplaySize.x / 6.7f));
+		float screeny = IM_ROUND(iY + iH / 2 - calcscreen[0] / cvar.radar_zoom * m_OverviewData.zoom * 0.4f * iH / 2 / (ImGui::GetIO().DisplaySize.y / 5.1f));
 
-		int boxsize = (cvar.radar_point_size / 2) * 1.4;
+		int boxsize = static_cast<int>((cvar.radar_point_size / 2) * 1.4);
 
 		if (screenx > iX + iW / 2 + iW / 2 - boxsize - 2)
-			screenx = iX + iW / 2 + iW / 2 - boxsize - 2;
+			screenx = static_cast<float>(iX + iW / 2 + iW / 2 - boxsize - 2);
 		if (screenx < iX + iW / 2 - iW / 2 + boxsize + 3)
-			screenx = iX + iW / 2 - iW / 2 + boxsize + 3;
+			screenx = static_cast<float>(iX + iW / 2 - iW / 2 + boxsize + 3);
 		if (screeny > iY + iH / 2 + iH / 2 - boxsize - 2)
-			screeny = iY + iH / 2 + iH / 2 - boxsize - 2;
+			screeny = static_cast<float>(iY + iH / 2 + iH / 2 - boxsize - 2);
 		if (screeny < iY + iH / 2 - iH / 2 + boxsize + 3)
-			screeny = iY + iH / 2 - iH / 2 + boxsize + 3;
+			screeny = static_cast<float>(iY + iH / 2 - iH / 2 + boxsize + 3);
 
 		QAngle QAimAngles;
 		VectorAngles(sound_no_index.origin - Org, QAimAngles);
@@ -436,19 +436,19 @@ void DrawOverview()
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.f, 0.f));
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(0.f, 0.f));
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.f, 0.f, 0.f, 0.f));
-		ImGui::SetNextWindowPos(ImVec2(radarPosX, radarPosY), ImGuiCond_Once);
-		ImGui::SetNextWindowSize(ImVec2(radarSizeX, radarSizeY), ImGuiCond_Once);
+		ImGui::SetNextWindowPos(ImVec2(static_cast<float>(radarPosX), static_cast<float>(radarPosY)), ImGuiCond_Once);
+		ImGui::SetNextWindowSize(ImVec2(static_cast<float>(radarSizeX), static_cast<float>(radarSizeY)), ImGuiCond_Once);
 		ImGui::Begin("radaroverview", NULL, ImGuiWindowFlags_NoTitleBar);
 		{
-			iX = ImGui::GetCursorScreenPos().x;
-			iY = ImGui::GetCursorScreenPos().y;
-			iW = ImGui::GetContentRegionAvail().x;
-			iH = ImGui::GetContentRegionAvail().y;
+			iX = static_cast<int>(ImGui::GetCursorScreenPos().x);
+			iY = static_cast<int>(ImGui::GetCursorScreenPos().y);
+			iW = static_cast<int>(ImGui::GetContentRegionAvail().x);
+			iH = static_cast<int>(ImGui::GetContentRegionAvail().y);
 
-			static int checkx = ImGui::GetWindowPos().x;
-			static int checky = ImGui::GetWindowPos().y;
-			static int checkw = ImGui::GetWindowSize().x;
-			static int checkh = ImGui::GetWindowSize().y;
+			static int checkx = static_cast<int>(ImGui::GetWindowPos().x);
+			static int checky = static_cast<int>(ImGui::GetWindowPos().y);
+			static int checkw = static_cast<int>(ImGui::GetWindowSize().x);
+			static int checkh = static_cast<int>(ImGui::GetWindowSize().y);
 
 			if (!bShowMenu)
 			{
@@ -457,10 +457,10 @@ void DrawOverview()
 					checkw != ImGui::GetWindowSize().x ||
 					checkh != ImGui::GetWindowSize().y)
 				{
-					checkx = ImGui::GetWindowPos().x;
-					checky = ImGui::GetWindowPos().y;
-					checkw = ImGui::GetWindowSize().x;
-					checkh = ImGui::GetWindowSize().y;
+					checkx = static_cast<int>(ImGui::GetWindowPos().x);
+					checky = static_cast<int>(ImGui::GetWindowPos().y);
+					checkw = static_cast<int>(ImGui::GetWindowSize().x);
+					checkh = static_cast<int>(ImGui::GetWindowSize().y);
 
 					radarPosX = (int)ImGui::GetWindowPos().x;
 					radarPosY = (int)ImGui::GetWindowPos().y;

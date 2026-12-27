@@ -40,23 +40,23 @@ void Sakura::Aimbot::Legit::SelectHitbox(playeraim_t& Aim, Vector vecFOV, float&
 	Vector vEye = pmove->origin + pmove->view_ofs;
 
 	if (cvar.bypass_trace_legit)
-		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].Hitbox, PM_WORLD_ONLY, -1, &tr);
+		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].Hitbox, PM_WORLD_ONLY, -1, &tr);
 	else
-		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].Hitbox, PM_GLASS_IGNORE, -1, &tr);
+		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].Hitbox, PM_GLASS_IGNORE, -1, &tr);
 
 	int detect = g_Engine.pEventAPI->EV_IndexFromTrace(&tr);
 
 	if ((cvar.bypass_trace_legit && tr.fraction == 1 && !detect) || (!cvar.bypass_trace_legit && detect == Aim.index))
 	{
-		float fov = vecFOV.AngleBetween(Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].Hitbox - vEye);
+		float fov = vecFOV.AngleBetween(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].Hitbox - vEye);
 		if (fov <= flBestFOV)
 		{
 			flBestFOV = fov;
 			iTargetLegit = Aim.index;
-			iHitboxLegit = cvar.legit[g_Local.weapon.m_iWeaponID].hitbox;
-			vAimOriginLegit = Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].Hitbox;
-			if (flSpeedScaleFov > 0 && flSpeedScaleFov <= 100 && g_Local.vPunchangle.IsZero() && !isnan(Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].HitboxFOV))
-				flSpeed = flSpeed - (((Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].HitboxFOV * (flSpeed / Sakura::Aimbot::m_flCurrentFOV)) * flSpeedScaleFov) / 100);
+			iHitboxLegit = static_cast<int>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox);
+			vAimOriginLegit = Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].Hitbox;
+			if (flSpeedScaleFov > 0 && flSpeedScaleFov <= 100 && g_Local.vPunchangle.IsZero() && !isnan(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].HitboxFOV))
+				flSpeed = flSpeed - (((Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].HitboxFOV * (flSpeed / Sakura::Aimbot::m_flCurrentFOV)) * flSpeedScaleFov) / 100);
 		}
 	}
 }
@@ -338,7 +338,7 @@ void Sakura::Aimbot::Legit::Aim(usercmd_s* cmd)
 
 				for (size_t i = 0; i < 12; ++i)
 				{
-					if (Sakura::Aimbot::IsBoxIntersectingRay(Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].HitboxMulti[SkeletonHitboxMatrix[i][0]], Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].hitbox].HitboxMulti[SkeletonHitboxMatrix[i][1]], vEye, vecSpreadDir))
+					if (Sakura::Aimbot::IsBoxIntersectingRay(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].HitboxMulti[SkeletonHitboxMatrix[i][0]], Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].hitbox)].HitboxMulti[SkeletonHitboxMatrix[i][1]], vEye, vecSpreadDir))
 					{
 						bBlock = false;
 						break;

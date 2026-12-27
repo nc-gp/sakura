@@ -30,7 +30,7 @@ float YawForVec(float* fwd)
 		return 0;
 	else
 	{
-		float yaw = atan2(fwd[1], fwd[0]) * (180 / M_PI);
+		float yaw = static_cast<float>(atan2(fwd[1], fwd[0]) * (180 / M_PI));
 		if (yaw < 0)yaw += 360;
 		return yaw;
 	}
@@ -117,7 +117,7 @@ void Kz(float, struct usercmd_s *cmd)
 		if (endpos.z == vStartjumppos.z)
 		{
 			Vector lj = endpos - vStartjumppos;
-			float dist = lj.Length() + 32.0625f + 0.003613;
+			float dist = lj.Length() + 32.0625f + 0.003613f;
 
 			if (dist >= 200)
 			{
@@ -125,7 +125,7 @@ void Kz(float, struct usercmd_s *cmd)
 				FpsCount = 0;
 				FrameCount = 0;
 				flJumpdist = dist;
-				flJumpmesstime = GetTickCount() + (int)cvar.kz_display_time * 1000;
+				flJumpmesstime = static_cast<float>(GetTickCount() + (int)cvar.kz_display_time * 1000);
 			}
 		}
 
@@ -221,7 +221,7 @@ void Sakura::HNS::Strafe::Logic(usercmd_s* cmd)
 				while (adif > 180)
 					adif -= 360;
 
-				cmd->sidemove = (437.8928) * (adif > 0 ? 1 : -1);
+				cmd->sidemove = (437.8928f) * (adif > 0 ? 1 : -1);
 				cmd->forwardmove = 0;
 				cmd->viewangles.y -= (-adif);
 

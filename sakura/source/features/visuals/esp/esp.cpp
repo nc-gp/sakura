@@ -79,9 +79,9 @@ void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float
 
 	Sakura::Animation::Calculate(hp[index], change_timestamp, playerHealth[index], 100, 0.8);
 
-	float red = 255 - (playerHealth[index] * 2.55);
-	float green = playerHealth[index] * 2.55;
-	float healthHeight = (h / 100) * hp[index][Sakura::Animation::calculated];
+	float red = static_cast<float>(255 - (playerHealth[index] * 2.55));
+	float green = static_cast<float>(playerHealth[index] * 2.55);
+	float healthHeight = static_cast<float>((h / 100) * hp[index][Sakura::Animation::calculated]);
 
 	ImGui::GetCurrentWindow()->DrawList->AddRect({ x - 8, y + h + 1 }, { x - 4, y - 1 }, ImColor(0.f, 0.f, 0.f, 1.f));
 	ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ x - 7, y + h }, { x - 5, (y + h) - healthHeight }, ImColor(red / 255.f, green / 222.f, 0.f, 1.f));
@@ -90,7 +90,7 @@ void Sakura::Esp::Player::DrawHealth(const int index, const float x, const float
 	{
 		char healthString[16];
 		snprintf(healthString, sizeof(healthString), "%d", static_cast<int>(hp[index][Sakura::Animation::calculated]));
-		int calc = ImGui::CalcTextSize(healthString).x;
+		int calc = static_cast<int>(ImGui::CalcTextSize(healthString).x);
 		ImGui::GetCurrentWindow()->DrawList->AddText({ x - 7 - calc, (y + h) - healthHeight }, Sakura::Colors::White(), healthString);
 	}
 }
@@ -112,7 +112,7 @@ void Sakura::Esp::Player::DrawReload(const int index, const int sequence, const 
 		return;
 
 	float label_size = ImGui::CalcTextSize("Reloading", NULL, true).x / 2.0f;
-	float y2 = cvar.visual_vip && g_Player[index].bVip ? 8 : 0;
+	float y2 = cvar.visual_vip && g_Player[index].bVip ? 8.0f : 0.0f;
 	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y + y2 }, ImColor(0.f, 1.f, 0.f, 1.f), "Reloading");
 }
 
@@ -151,7 +151,7 @@ void Sakura::Esp::Player::DrawModel(const char* model, const float x, const floa
 		return;
 
 	float label_size = ImGui::CalcTextSize(model, NULL, true).x / 2.0f;
-	float y2 = cvar.visual_weapon ? 8 : 0;
+	float y2 = cvar.visual_weapon ? 8.0f : 0.0f;
 	ImGui::GetCurrentWindow()->DrawList->AddText({ x - label_size, y + y2 }, ImColor(1.f, 1.f, 1.f, 1.f), model);
 }
 
@@ -257,7 +257,7 @@ void Sakura::Esp::Player::Draw()
 		{
 			DrawBox(x, y, w, h, boxColor);
 			DrawHealth(Esp.index, x, y, h);
-			DrawReload(Esp.sequence, xo + w, y, Esp.index);
+			DrawReload(Esp.index, Esp.sequence, xo + w, y);
 			DrawName(Esp.index, x + (w / 2), y);
 			DrawModel(Esp.model, x + (w / 2), y + h);
 			DrawWeapon(Esp.weaponmodel, x + (w / 2), y + h);

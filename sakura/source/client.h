@@ -7,9 +7,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
-// Legacy numeric conversions remain suppressed project-wide; tracked in STATIC_ANALYSIS.md.
-#pragma warning(disable:4244)
-
 #define _USE_MATH_DEFINES
 #define IMGUI_DEFINE_MATH_OPERATORS
 

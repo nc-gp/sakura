@@ -515,7 +515,7 @@ int Sakura::Lua::ImGui::SliderInt(const char* szText, int iTheValue, int iMinimi
 
 float Sakura::Lua::ImGui::KeyBind(const char* szText, int iKey)
 {
-	float iTheKey = iKey;
+	float iTheKey = static_cast<float>(iKey);
 	::Sakura::Menu::HudKeyBind(iTheKey, szText, {}, true);
 	return iTheKey;
 }

@@ -327,7 +327,7 @@ int pfnDrawUnicodeCharacter(int x, int y, int ch, int r, int g, int b, unsigned 
 void FakeLagHistory(const cl_entity_s* ent, const float flTime)
 {
 	std::array<int, HISTORY_MAX> m_iHistory;
-	const int m_flTime = flTime;
+	const int m_flTime = static_cast<int>(flTime);
 
 	m_iHistory[m_flTime] = (ent->current_position + HISTORY_MAX - m_flTime) % HISTORY_MAX;
 

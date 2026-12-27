@@ -36,10 +36,10 @@ void Sakura::Fade::Remove()
 	screenfade_t tempScreenFade;
 	g_Engine.pfnGetScreenFade(&tempScreenFade);
 
-	tempScreenFade.fader = cvar.visual_noflash_color[0] * 255;
-	tempScreenFade.fadeg = cvar.visual_noflash_color[1] * 255;
-	tempScreenFade.fadeb = cvar.visual_noflash_color[2] * 255;
-	tempScreenFade.fadealpha = cvar.visual_noflash_color[3] * 255;
+	tempScreenFade.fader = static_cast<byte>(cvar.visual_noflash_color[0] * 255.0f);
+	tempScreenFade.fadeg = static_cast<byte>(cvar.visual_noflash_color[1] * 255.0f);
+	tempScreenFade.fadeb = static_cast<byte>(cvar.visual_noflash_color[2] * 255.0f);
+	tempScreenFade.fadealpha = static_cast<byte>(cvar.visual_noflash_color[3] * 255.0f);
 
 	g_Engine.pfnSetScreenFade(&tempScreenFade);
 }

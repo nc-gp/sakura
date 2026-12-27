@@ -50,7 +50,7 @@ int UTIL_SharedRandomLong(unsigned int seed, int low, int high)
 
 float UTIL_SharedRandomFloat(unsigned int seed, float low, float high)
 {
-	unsigned int range = high - low;
+	unsigned int range = static_cast<unsigned int>(high - low);
 	U_Srand((unsigned int)seed + *(unsigned int *)&low + *(unsigned int *)&high);
 
 	U_Random();
@@ -139,11 +139,11 @@ void GetSpreadOffset(unsigned int seed, int future, float *inangles, float *outa
 
 		Yaw_1 *= Dir[1];
 
-		InputRight[1] = Yaw_1;
+		InputRight[1] = static_cast<float>(Yaw_1);
 
 		if (Yaw_1 >= 1 || Yaw_1 <= -1)
 		{
-			InputRight[1] = 1 / Yaw_1;
+			InputRight[1] = static_cast<float>(1 / Yaw_1);
 
 			InputRight[0] = 0;
 		}
@@ -219,8 +219,8 @@ void GetSpreadOffset(unsigned int seed, int future, float *inangles, float *outa
 			PitchCosine = PitchInput;
 			PitchSine = sqrt(1 - PitchInput * PitchInput);
 
-			UnRotatedPitch[0] = PitchSine;
-			UnRotatedPitch[1] = PitchCosine;
+			UnRotatedPitch[0] = static_cast<float>(PitchSine);
+			UnRotatedPitch[1] = static_cast<float>(PitchCosine);
 			UnRotatedPitch[2] = 0;
 
 			double TempPitch = QAngles[0];
@@ -232,7 +232,7 @@ void GetSpreadOffset(unsigned int seed, int future, float *inangles, float *outa
 
 			TempPitch = ((45 - TempPitch) * 2);
 
-			RotatedPitch.VectorRotate(UnRotatedPitch, QAngle(0, TempPitch, 0));
+			RotatedPitch.VectorRotate(UnRotatedPitch, QAngle(0, static_cast<float>(TempPitch), 0));
 
 			if (QAngles[0] < 0)
 			{
@@ -384,12 +384,12 @@ void VectorAngles(const float *forward, float *angles)
 	}
 	else
 	{
-		yaw = (atan2(forward[1], forward[0]) * 180.0 / M_PI);
+		yaw = static_cast<float>(atan2(forward[1], forward[0]) * 180.0 / M_PI);
 		if (yaw < 0)
 			yaw += 360;
 
 		tmp = sqrt(forward[0] * forward[0] + forward[1] * forward[1]);
-		pitch = (atan2(-forward[2], tmp) * 180.0 / M_PI);
+		pitch = static_cast<float>(atan2(-forward[2], tmp) * 180.0 / M_PI);
 		if (pitch < 0)
 			pitch += 360;
 	}
@@ -425,7 +425,7 @@ void FixMoveEnd(struct usercmd_s *cmd)
 	float flSpeed = sqrt(vMove.x * vMove.x + vMove.y * vMove.y), flYaw;
 	Vector vecMove, vecRealView(cmd->viewangles);
 	VectorAngles(vMove, vecMove);
-	flYaw = (cmd->viewangles.y - vecRealView.y + vecMove.y) * M_PI / 180.0;
+	flYaw = static_cast<float>((cmd->viewangles.y - vecRealView.y + vecMove.y) * M_PI / 180.0);
 
 	cmd->forwardmove = cos(flYaw) * flSpeed;
 

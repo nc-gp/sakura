@@ -174,7 +174,7 @@ void Sakura::Menu::HudKeyBind(float& key, const char* keyname, ImVec2 size, bool
 					key = -1;
 					break;
 				}
-				key = i;
+				key = static_cast<float>(i);
 			}
 		}
 	}
@@ -191,7 +191,7 @@ void Sakura::Menu::HudKeyBind(float& key, const char* keyname, ImVec2 size, bool
 	}
 	else
 	{
-		sprintf(buttonText, /*%s*/"%s", KeyEventChar(key));
+		sprintf(buttonText, /*%s*/"%s", KeyEventChar(static_cast<int>(key)));
 		buttonColor = ImVec4(0.3f, 1.0f, 0.3f, 1.0f);
 	}
 
@@ -236,7 +236,7 @@ void Sakura::Menu::HudMenuBind(float& key)
 			if (keysmenu[i])
 			{
 				if (i == K_MOUSE1 || i == K_ESCAPE) break;
-				key = i;
+				key = static_cast<float>(i);
 			}
 		}
 	}
@@ -254,7 +254,7 @@ void Sakura::Menu::HudMenuBind(float& key)
 		ImGui::Text(/*Menu Key*/"Menu Key");
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.4f, 1.0f, 0.4f, 1.0f));
 		char str[256];
-		sprintf(str, /*[%s]*/"[%s]", KeyEventChar(key));
+		sprintf(str, /*[%s]*/"[%s]", KeyEventChar(static_cast<int>(key)));
 		if (ImGui::Button(str, ImVec2(ImGui::GetWindowSize().x - 6, 0)))
 			clicked = true;
 		ImGui::PopStyleColor();
@@ -2273,12 +2273,12 @@ void DrawMenuWindow()
 						snowflakes_x[i] = ImGui::GetIO().DisplaySize.x * (float)rand() / RAND_MAX;
 						//snowflakes_y[i] = -5;
 						snowflakes_y[i] = ImGui::GetIO().DisplaySize.y * (float)rand() / RAND_MAX * -1.0f;
-						snowflakes_size[i] = ImGui::GetIO().DisplaySize.x * 0.01 * (float)rand() / RAND_MAX;
-						float speed_range = ImGui::GetIO().DisplaySize.y * 0.01;
-						float min_speed = ImGui::GetIO().DisplaySize.y * 0.005;
+						snowflakes_size[i] = ImGui::GetIO().DisplaySize.x * 0.01f * (float)rand() / RAND_MAX;
+						float speed_range = ImGui::GetIO().DisplaySize.y * 0.01f;
+						float min_speed = ImGui::GetIO().DisplaySize.y * 0.005f;
 						snowflakes_speed[i] = min_speed + (i * speed_range / num_raining);
 						//snowflakes_speed[i] = ((float)rand() / RAND_MAX) * snowflakes_size[i] * 2;
-						rain_wind[i] = ((float)rand() / RAND_MAX) * ImGui::GetIO().DisplaySize.x * 0.002; // add some horizontal movement to the drops
+						rain_wind[i] = ((float)rand() / RAND_MAX) * ImGui::GetIO().DisplaySize.x * 0.002f; // add some horizontal movement to the drops
 					}
 
 					snowflakesFirstAnim = true;
@@ -2306,15 +2306,15 @@ void DrawMenuWindow()
 						rain_x[i] = ImGui::GetIO().DisplaySize.x * (float)rand() / RAND_MAX;
 						rain_y[i] = ImGui::GetIO().DisplaySize.y * (float)rand() / RAND_MAX * -1.0f;
 
-						rain_size[i] = ImGui::GetIO().DisplaySize.x * 0.04 * (float)rand() / RAND_MAX;
+						rain_size[i] = ImGui::GetIO().DisplaySize.x * 0.04f * (float)rand() / RAND_MAX;
 
-						float speed_range = ImGui::GetIO().DisplaySize.y * 0.01;
-						float min_speed = ImGui::GetIO().DisplaySize.y * 0.005;
+						float speed_range = ImGui::GetIO().DisplaySize.y * 0.01f;
+						float min_speed = ImGui::GetIO().DisplaySize.y * 0.005f;
 						rain_speed[i] = min_speed + (i * speed_range / num_raining);
 
 						rain_opacity[i] = 0.3f + static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / 0.7f));
 
-						float wind_range = ImGui::GetIO().DisplaySize.x * 0.002;
+						float wind_range = ImGui::GetIO().DisplaySize.x * 0.002f;
 						rain_wind[i] = (float)rand() / RAND_MAX * wind_range - wind_range / 2.0f;
 					}
 
@@ -2328,8 +2328,8 @@ void DrawMenuWindow()
 					float end_x = start_x + rain_wind[i]; // apply the horizontal movement to the drop's position
 					float end_y = start_y + rain_size[i];
 
-					float length_range = ImGui::GetIO().DisplaySize.y * 0.02;
-					float min_length = ImGui::GetIO().DisplaySize.y * 0.01;
+					float length_range = ImGui::GetIO().DisplaySize.y * 0.02f;
+					float min_length = ImGui::GetIO().DisplaySize.y * 0.01f;
 					float length = min_length + (i * length_range / num_raining);
 					end_y = start_y + length;
 

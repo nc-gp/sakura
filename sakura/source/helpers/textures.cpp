@@ -166,7 +166,7 @@ void Sakura::Texture::PM_InitTextureTypes(struct playermove_s *ppmove)
 			continue;
 
 		// get texture type
-		grgchTextureType[gcTextures] = toupper(buffer[i++]);
+		grgchTextureType[gcTextures] = static_cast<char>(toupper(buffer[i++]));
 
 		// skip whitespace
 		while (buffer[i] && isspace(buffer[i]))

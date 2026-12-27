@@ -130,9 +130,9 @@ void Sakura::DynamicLight::Light(const cl_entity_s* ent, const ImRGBA color)
 		dl->radius *= impulseRadius;
 
 	dl->die = static_cast<float>(client_state->time + 0.01);
-	dl->color.r = color.r * 255.f;
-	dl->color.g = color.g * 255.f;
-	dl->color.b = color.b * 255.f;
+	dl->color.r = static_cast<byte>(color.r * 255.f);
+	dl->color.g = static_cast<byte>(color.g * 255.f);
+	dl->color.b = static_cast<byte>(color.b * 255.f);
 }
 
 void Sakura::DynamicLight::Draw()

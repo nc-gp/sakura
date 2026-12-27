@@ -43,7 +43,7 @@ void Sakura::Player::Local::Update(const float frametime, const usercmd_s* cmd)
 
 	g_Local.ViewModel = g_Engine.GetViewModel();
 	g_Local.flHeightorigin = abs(trace->endpos.z - pmove->origin.z);
-	g_Local.flGroundangle = acos(trace->plane.normal[2]) / M_PI * 180;
+	g_Local.flGroundangle = static_cast<float>(acos(trace->plane.normal[2]) / M_PI * 180);
 	g_Local.m_flFrameTime = frametime;
 	g_Local.sLerpMSec = cmd->lerp_msec;
 }

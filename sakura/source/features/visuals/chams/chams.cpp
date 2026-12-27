@@ -80,12 +80,12 @@ void Sakura::Chams::GlowEntity(cl_entity_s* ent, const float isChams, const floa
 
 	g_Studio.SetForceFaceFlags(STUDIO_NF_CHROME);
 	ent->curstate.renderfx = kRenderFxGlowShell;
-	ent->curstate.renderamt = glowThickness;
+	ent->curstate.renderamt = static_cast<int>(glowThickness);
 	ent->curstate.rendermode = 0;
 
-	ent->curstate.rendercolor.r = glowColor.r * 255;
-	ent->curstate.rendercolor.g = glowColor.g * 255;
-	ent->curstate.rendercolor.b = glowColor.b * 255;
+	ent->curstate.rendercolor.r = static_cast<byte>(glowColor.r * 255.0f);
+	ent->curstate.rendercolor.g = static_cast<byte>(glowColor.g * 255.0f);
+	ent->curstate.rendercolor.b = static_cast<byte>(glowColor.b * 255.0f);
 
 	oStudioRenderFinal();
 	glEnable(GL_DEPTH_TEST);

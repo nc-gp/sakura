@@ -16,7 +16,7 @@ int SCR_UpdateScreen()
 	if (cvar.misc_skipframes_count <= 0)
 		cvar.misc_skipframes_count = 1;
 
-	const int framesToSkip = cvar.misc_skipframes_count;
+	const int framesToSkip = static_cast<int>(cvar.misc_skipframes_count);
 
 	if (skippedFrames <= framesToSkip)
 	{

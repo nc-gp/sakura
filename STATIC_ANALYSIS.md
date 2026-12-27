@@ -27,7 +27,7 @@ After the baseline and two cleanup passes:
 | Tests | 0 | 0 |
 | Vendored / submodule sources | 0 (isolated) | 0 (isolated) |
 
-`/W4` and `/analyze` both report zero first-party warnings in the configured build. One project-wide suppression remains for legacy numeric conversions: `C4244` in `client.h` (see below).
+`/W4` and `/analyze` both report zero first-party warnings in the configured build, with no project-wide warning suppressions remaining outside the scoped vendor-header and inline-asm exceptions documented below.
 
 ### Baseline (before cleanup)
 
@@ -43,6 +43,7 @@ Initial MSVC code analysis reported **260 warnings** (first-party Sakura 75, loa
 - `skins.cpp`: bounded/null-terminated cached server name.
 - `loader\injector.cpp`: typed API pointer initialization, removed double `CloseHandle` on snapshots, null checks for kernel32/proc lookups; targeted `#pragma warning(suppress: 28159)` documents the intentional legacy `GetVersionEx` Win9x/Me/XP probe.
 - `loader\main.cpp`: validated render-target creation and back-buffer pointer; switched process polling to `GetTickCount64`.
+- `esp.cpp`: fixed `DrawReload` call argument order (index/sequence/x/y) while resolving its type-mismatch warnings.
 - `Vector2D`, small value structs: initialized members where safe.
 
 ### C26495 uninitialized members
@@ -55,12 +56,13 @@ Initial MSVC code analysis reported **260 warnings** (first-party Sakura 75, loa
 - Shadowing (`C4459/C4458/C4456`) fixed in `cvar.cpp`, `stringfinder.cpp`, `antiaim.cpp`, and menu search code; non-const reference conversions fixed with by-value helpers where appropriate (`laim.cpp`, `Vector.h/.cpp`, `menu_widgets.cpp`).
 - Signed/unsigned comparisons fixed in `autoroute.cpp`, `antiaim.cpp`, `namestealer.cpp`, ESP/hitbox/menu loops and tick timers.
 - `menu.cpp`: added explicit fallback return in `CheckWeapon`, fixed UTF-8 degree-sign warning (`C5321`), removed unused sub-page helpers; `cvar.cpp`: fixed format-string/path conversions.
-- `client.h`: removed blanket suppressions `4005`, `4018`, `4715`, `4819`, `4996`, `4700`, `4305`, `4410`, `4409`, `4002`; fixed their underlying findings. Only `C4244` remains as a documented project-wide legacy suppression.
+- `client.h`: removed all project-wide blanket suppressions (`4005`, `4018`, `4244`, `4715`, `4819`, `4996`, `4700`, `4305`, `4410`, `4409`, `4002`) after fixing their underlying findings.
+- Legacy `C4244` cleanup: made all 352 implicit numeric conversions explicit across 33 files with `static_cast` / typed float literals (weapon spread math, penetration/damage arithmetic, radar/ImGui coordinates, hitbox index lookups, angle math, and color byte conversions).
 
 ### Vendored code
 - Marked vendored `ClCompile` items in `sakura.vcxproj` and `loader\loader.vcxproj` as `TurnOffAllWarnings` and disabled the analyzer rules those third-party sources trigger, so normal/analyze builds report first-party issues only.
 
 ## Remaining follow-up debt
 
-- [ ] **Legacy `C4244` conversions (`client.h`).** Removing the last project-wide `C4244` suppression exposes roughly 356 implicit numeric conversion warnings across legacy gameplay/UI code (mostly `double -> float` math literals and `float -> int` truncations). Convert these deliberately in feature-specific passes; do not bundle with unrelated refactors.
 - [ ] **New vendor files.** When adding third-party sources/headers, isolate them the same way (per-file project metadata and scoped warning blocks around includes) so first-party warning cleanliness is preserved.
+- No known first-party `/W4` or `/analyze` warning debt remains; keep new first-party code clean without reintroducing project-wide suppressions.

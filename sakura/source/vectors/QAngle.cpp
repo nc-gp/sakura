@@ -4,9 +4,9 @@ void QAngle::AngleVectors(Vector* Forward, Vector* Right, Vector* Up)
 {
 	float sp, sy, sr, cp, cy, cr, radx, rady, radz;
 
-	radx = x * (M_PI*2 / 360);
-	rady = y * (M_PI*2 / 360);
-	radz = z * (M_PI*2 / 360);
+	radx = static_cast<float>(x * (M_PI*2 / 360));
+	rady = static_cast<float>(y * (M_PI*2 / 360));
+	radz = static_cast<float>(z * (M_PI*2 / 360));
 
 	sp = sin(radx); 
 	sy = sin(rady); 
@@ -42,9 +42,9 @@ void QAngle::AngleVectorsTranspose (Vector* Forward, Vector* Right, Vector* Up)
 {
 	float sp, sy, sr, cp, cy, cr, radx, rady, radz;
 
-	radx = x * (M_PI*2 / 360);
-	rady = y * (M_PI*2 / 360);
-	radz = z * (M_PI*2 / 360);
+	radx = static_cast<float>(x * (M_PI*2 / 360));
+	rady = static_cast<float>(y * (M_PI*2 / 360));
+	radz = static_cast<float>(z * (M_PI*2 / 360));
 		
 	sp = sin(radx); 
 	sy = sin(rady); 

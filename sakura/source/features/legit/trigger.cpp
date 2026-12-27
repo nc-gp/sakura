@@ -374,9 +374,9 @@ void Sakura::Triggerbot::DrawTarget(playeraim_t& Aim)
 		g_Engine.pEventAPI->EV_SetTraceHull(2);
 
 		if (cvar.bypass_trace_trigger)
-			g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox].HitboxMulti[point], PM_WORLD_ONLY, -1, &tr);
+			g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[point], PM_WORLD_ONLY, -1, &tr);
 		else
-			g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox].HitboxMulti[point], PM_GLASS_IGNORE, -1, &tr);
+			g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[point], PM_GLASS_IGNORE, -1, &tr);
 
 		detect = g_Engine.pEventAPI->EV_IndexFromTrace(&tr);
 
@@ -395,7 +395,7 @@ void Sakura::Triggerbot::DrawTarget(playeraim_t& Aim)
 				float flDistance = CurDistance();
 				float flRangeModifier = CurWallPierce();
 
-				int iCurrentDamage = Sakura::Aimbot::FireBullets(vEye, Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox].HitboxMulti[point], flDistance, iOriginalPenetration, iBulletType, iDamage, flRangeModifier);
+				int iCurrentDamage = Sakura::Aimbot::FireBullets(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[point], flDistance, iOriginalPenetration, iBulletType, iDamage, flRangeModifier);
 
 				if (iCurrentDamage > 0)
 					bHitboxPointsVisible[point] = true;
@@ -408,7 +408,7 @@ void Sakura::Triggerbot::DrawTarget(playeraim_t& Aim)
 	{
 		if (bHitboxPointsVisible[SkeletonHitboxMatrix[i][0]] && bHitboxPointsVisible[SkeletonHitboxMatrix[i][1]])
 		{
-			if (WorldToScreen(Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox].HitboxMulti[SkeletonHitboxMatrix[i][0]], CalcAnglesMin) && WorldToScreen(Aim.PlayerAimHitbox[cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox].HitboxMulti[SkeletonHitboxMatrix[i][1]], CalcAnglesMax))
+			if (WorldToScreen(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[SkeletonHitboxMatrix[i][0]], CalcAnglesMin) && WorldToScreen(Aim.PlayerAimHitbox[static_cast<size_t>(cvar.legit[g_Local.weapon.m_iWeaponID].trigger_hitbox)].HitboxMulti[SkeletonHitboxMatrix[i][1]], CalcAnglesMax))
 				ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, { IM_ROUND(CalcAnglesMax[0]), IM_ROUND(CalcAnglesMax[1]) }, Sakura::Colors::Green());
 		}
 	}

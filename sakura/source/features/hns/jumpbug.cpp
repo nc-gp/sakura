@@ -57,7 +57,7 @@ void Sakura::HNS::Jumpbug::Logic(float frametime, usercmd_s* cmd)
 		default:
 			if (_my_abs(fpheight - cur_frame_zdist * 1.5) <= (20.0) && cur_frame_zdist > 0.0f)
 			{
-				float needspd = _my_abs(fpheight - (19.0));
+				float needspd = static_cast<float>(_my_abs(fpheight - (19.0)));
 				float scale = abs(needspd / cur_frame_zdist);
 				AdjustSpeed(scale);
 				State = 1;

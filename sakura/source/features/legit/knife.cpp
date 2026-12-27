@@ -13,23 +13,23 @@ void Sakura::Knifebot::SelectTarget(playeraim_t& Aim, float& m_flBestDist)
 	Vector vEye = pmove->origin + pmove->view_ofs;
 
 	if (cvar.bypass_trace_knife)
-		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.knifebot_hitbox].Hitbox, PM_WORLD_ONLY, -1, &tr);
+		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.knifebot_hitbox)].Hitbox, PM_WORLD_ONLY, -1, &tr);
 	else
-		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.knifebot_hitbox].Hitbox, PM_GLASS_IGNORE, -1, &tr);
+		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.knifebot_hitbox)].Hitbox, PM_GLASS_IGNORE, -1, &tr);
 
 	int detect = g_Engine.pEventAPI->EV_IndexFromTrace(&tr);
 
 	if ((cvar.bypass_trace_knife && tr.fraction == 1 && !detect) || (!cvar.bypass_trace_knife && detect == Aim.index))
 	{
-		if (Aim.PlayerAimHitbox[cvar.knifebot_hitbox].HitboxFOV <= cvar.knifebot_fov)
+		if (Aim.PlayerAimHitbox[static_cast<size_t>(cvar.knifebot_hitbox)].HitboxFOV <= cvar.knifebot_fov)
 		{
 			float fDistance = (Aim.PlayerAimHitbox[Aim.index].Hitbox - (pmove->origin + pmove->view_ofs)).Length();
 			if (fDistance < m_flBestDist)
 			{
 				m_flBestDist = fDistance;
 				iTargetKnife = Aim.index;
-				vAimOriginKnife = Aim.PlayerAimHitbox[cvar.knifebot_hitbox].Hitbox;
-				iHitboxKnife = cvar.knifebot_hitbox;
+				vAimOriginKnife = Aim.PlayerAimHitbox[static_cast<size_t>(cvar.knifebot_hitbox)].Hitbox;
+				iHitboxKnife = static_cast<int>(cvar.knifebot_hitbox);
 			}
 		}
 	}
@@ -79,7 +79,7 @@ void Sakura::Knifebot::Knife(usercmd_s* cmd)
 	if (!iTargetKnife)
 		return;
 
-	int dist = (cvar.knifebot_attack == 0) ? cvar.knifebot_attack_distance : cvar.knifebot_attack2_distance;
+	int dist = static_cast<int>((cvar.knifebot_attack == 0) ? cvar.knifebot_attack_distance : cvar.knifebot_attack2_distance);
 	float distanceSquared = (vAimOriginKnife - (pmove->origin + pmove->view_ofs)).LengthSqr();
 
 	if (distanceSquared < dist * dist)

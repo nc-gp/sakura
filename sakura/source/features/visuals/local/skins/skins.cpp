@@ -545,7 +545,7 @@ void SetSkins()
 		CurrentServerName[sizeof(CurrentServerName) - 1] = '\0';
 	}
 
-	static char CurrentMap[256];
+	static char CurrentMap[256] = {};
 	const char* levelName = g_Engine.pfnGetLevelName();
 	if (levelName && strcmp(CurrentMap, levelName))
 	{

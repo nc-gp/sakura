@@ -104,7 +104,7 @@ void CalculateCrosshairSize()
 {
 	char* value = cl_crosshair_size->string;
 
-	int ScreenWidth = ImGui::GetIO().DisplaySize.x;
+	int ScreenWidth = static_cast<int>(ImGui::GetIO().DisplaySize.x);
 
 	if (!value)
 		return;
@@ -177,7 +177,7 @@ void DrawCrossHair()
 		static int iBarSize;
 		static float flCrosshairDistance;
 
-		int ScreenWidth = ImGui::GetIO().DisplaySize.x;
+		int ScreenWidth = static_cast<int>(ImGui::GetIO().DisplaySize.x);
 
 		switch (weaponid)
 		{
@@ -283,7 +283,7 @@ void DrawCrossHair()
 			{
 				if ((pmove->flags & FL_DUCKING) && (iWeaponAccuracyFlags & 4))
 				{
-					iDistance *= 0.5;
+					iDistance = static_cast<int>(iDistance * 0.5);
 				}
 				else
 				{
@@ -315,17 +315,17 @@ void DrawCrossHair()
 					}
 					}
 					if (MySpeed() > flLimitSpeed && (iWeaponAccuracyFlags & 2))
-						iDistance *= 1.5;
+						iDistance = static_cast<int>(iDistance * 1.5);
 				}
 			}
 			else
 				iDistance *= 2;
 
 			if (iWeaponAccuracyFlags & 8)
-				iDistance *= 1.4;
+				iDistance = static_cast<int>(iDistance * 1.4);
 
 			if (iWeaponAccuracyFlags & 0x10)
-				iDistance *= 1.4;
+				iDistance = static_cast<int>(iDistance * 1.4);
 		}
 		static int m_iAmmoLastCheck;
 		static float m_flCrosshairDistance;
@@ -339,7 +339,7 @@ void DrawCrossHair()
 		}
 		else
 		{
-			m_flCrosshairDistance -= (0.013 * m_flCrosshairDistance) + 0.1;
+			m_flCrosshairDistance = static_cast<float>(m_flCrosshairDistance - ((0.013 * m_flCrosshairDistance) + 0.1));
 		}
 
 		if (g_iShotsFired > 600)
@@ -348,7 +348,7 @@ void DrawCrossHair()
 		m_iAmmoLastCheck = g_iShotsFired;
 
 		if (iDistance > m_flCrosshairDistance)
-			m_flCrosshairDistance = iDistance;
+			m_flCrosshairDistance = static_cast<float>(iDistance);
 
 		iBarSize = (int)((m_flCrosshairDistance - (float)iDistance) * 0.5) + 5;
 		static DWORD Tickcount;
@@ -363,7 +363,7 @@ void DrawCrossHair()
 		if (m_iCrosshairScaleBase != ScreenWidth)
 		{
 			flCrosshairDistance *= (float)(ScreenWidth) / m_iCrosshairScaleBase;
-			iBarSize = (float)(ScreenWidth * iBarSize) / m_iCrosshairScaleBase;
+			iBarSize = static_cast<int>((float)(ScreenWidth * iBarSize) / m_iCrosshairScaleBase);
 		}
 
 		ImRGBA crosshairColor = Sakura::Colors::GetCustomizedColor(cvar.visual_crosshair_color);
@@ -379,11 +379,11 @@ void DrawCrossHair()
 				//if (ColorHSV[0] > 1.0f) ColorHSV[0] -= 1.0f;
 				ImVec2 pos1, pos2;
 				float radius = flCrosshairDistance + x - 1;
-				pos1.x = ImGui::GetIO().DisplaySize.x / 2 - radius * sin(M_PI * 2 * angle[i] / 360);
-				pos1.y = ImGui::GetIO().DisplaySize.y / 2 - radius * cos(M_PI * 2 * angle[i] / 360);
+				pos1.x = static_cast<float>(ImGui::GetIO().DisplaySize.x / 2 - radius * sin(M_PI * 2 * angle[i] / 360));
+				pos1.y = static_cast<float>(ImGui::GetIO().DisplaySize.y / 2 - radius * cos(M_PI * 2 * angle[i] / 360));
 				radius++;
-				pos2.x = ImGui::GetIO().DisplaySize.x / 2 - radius * sin(M_PI * 2 * angle[i] / 360);
-				pos2.y = ImGui::GetIO().DisplaySize.y / 2 - radius * cos(M_PI * 2 * angle[i] / 360);
+				pos2.x = static_cast<float>(ImGui::GetIO().DisplaySize.x / 2 - radius * sin(M_PI * 2 * angle[i] / 360));
+				pos2.y = static_cast<float>(ImGui::GetIO().DisplaySize.y / 2 - radius * cos(M_PI * 2 * angle[i] / 360));
 
 				ImGui::GetCurrentWindow()->DrawList->AddLine({ pos1.x, pos1.y }, { pos2.x, pos2.y }, ImColor(crosshairColor.r, crosshairColor.g, crosshairColor.b, crosshairColor.a), 2.0f);
 			}

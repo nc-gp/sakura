@@ -54,9 +54,9 @@ void Toast::Render()
 		const auto text = currentToast->get_title();
 		const auto opacity = currentToast->get_fade_percent();
 
-		int label_size = ImGui::CalcTextSize(text.c_str(), NULL, true).x;
+		int label_size = static_cast<int>(ImGui::CalcTextSize(text.c_str(), NULL, true).x);
 
-		int remaining_time = currentToast->get_duration() - (GetTickCount() - currentToast->get_creation_time());
+		int remaining_time = static_cast<int>(currentToast->get_duration() - (GetTickCount() - currentToast->get_creation_time()));
 		if (remaining_time < 0) remaining_time = 0;
 
 		int bg_width = remaining_time * (label_size + 12) / currentToast->get_duration();

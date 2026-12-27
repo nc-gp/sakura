@@ -23,7 +23,7 @@ void Sakura::Esp::DynamicSound(int entid, DWORD entchannel, char* szSoundFile, f
 	if (cvar.misc_fire_sounds && strstr(szSoundFile, "weapons"))
 	{
 		realDynamicSoundVolume = cvar.misc_fire_sounds_volume / 100.f;
-		iPitch = cvar.misc_fire_sounds_pitch;
+		iPitch = static_cast<int>(cvar.misc_fire_sounds_pitch);
 	}
 
 	if (strstr(szSoundFile, "player") &&
@@ -111,7 +111,7 @@ void Sakura::Esp::DrawSoundIndex()
 
 		ImRGBA soundEspColor = Sakura::Colors::GetCustomizedTeamColor(sound_index.index, cvar.visual_sound_steps_color_tt, cvar.visual_sound_steps_color_ct);
 
-		float step = M_PI * 2.0f / cvar.visual_sound_steps_segments;
+		float step = static_cast<float>(M_PI * 2.0f / cvar.visual_sound_steps_segments);
 		float radius = cvar.visual_sound_steps_radius * (1200 - (now - sound_index.timestamp)) / 1200;
 		Vector position = Vector(sound_index.origin.x, sound_index.origin.y, sound_index.origin.z - 36);
 		for (float i = 0; i < (IM_PI * 2.0f); i += step)

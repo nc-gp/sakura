@@ -84,10 +84,10 @@ void FakeLag(float frametime, struct usercmd_s* cmd)
 
 				if (len < 64.0f && velocity.Length() > 0.05f)
 				{
-					int need_choke = 64.0f / len;
+					int need_choke = static_cast<int>(64.0f / len);
 
 					if (need_choke > cvar.fakelag_limit)
-						need_choke = cvar.fakelag_limit;
+						need_choke = static_cast<int>(cvar.fakelag_limit);
 
 					if (choked < need_choke)
 					{

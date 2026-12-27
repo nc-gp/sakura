@@ -68,16 +68,16 @@ void Sakura::Aimbot::Rage::SelectHitbox(playeraim_t& Aim, float& m_flBestDist, f
 	Vector vEye = pmove->origin + pmove->view_ofs;
 
 	if (cvar.bypass_trace_rage)
-		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox].Hitbox, PM_WORLD_ONLY, -1, &tr);
+		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox)].Hitbox, PM_WORLD_ONLY, -1, &tr);
 	else
-		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox].Hitbox, PM_GLASS_IGNORE, -1, &tr);
+		g_Engine.pEventAPI->EV_PlayerTrace(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox)].Hitbox, PM_GLASS_IGNORE, -1, &tr);
 
 	int detect = g_Engine.pEventAPI->EV_IndexFromTrace(&tr);
 
 	if ((cvar.bypass_trace_rage && tr.fraction == 1 && !detect) || (!cvar.bypass_trace_rage && detect == Aim.index))
 	{
-		if (Aim.PlayerAimHitbox[cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox].HitboxFOV <= cvar.rage_fov)
-			Target(Aim, m_flBestDist, m_flBestFOV, cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox);
+		if (Aim.PlayerAimHitbox[static_cast<size_t>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox)].HitboxFOV <= cvar.rage_fov)
+			Target(Aim, m_flBestDist, m_flBestFOV, static_cast<int>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox));
 	}
 	else
 	{
@@ -90,12 +90,12 @@ void Sakura::Aimbot::Rage::SelectHitbox(playeraim_t& Aim, float& m_flBestDist, f
 			float flDistance = CurDistance();
 			float flRangeModifier = CurWallPierce();
 
-			int iCurrentDamage = Sakura::Aimbot::FireBullets(vEye, Aim.PlayerAimHitbox[cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox].Hitbox, flDistance, iOriginalPenetration, iBulletType, iDamage, flRangeModifier);
+			int iCurrentDamage = Sakura::Aimbot::FireBullets(vEye, Aim.PlayerAimHitbox[static_cast<size_t>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox)].Hitbox, flDistance, iOriginalPenetration, iBulletType, iDamage, flRangeModifier);
 
 			if (iCurrentDamage > 0)
 			{
-				if (Aim.PlayerAimHitbox[cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox].HitboxFOV <= cvar.rage_fov)
-					Target(Aim, m_flBestDist, m_flBestFOV, cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox);
+				if (Aim.PlayerAimHitbox[static_cast<size_t>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox)].HitboxFOV <= cvar.rage_fov)
+					Target(Aim, m_flBestDist, m_flBestFOV, static_cast<int>(cvar.rage[g_Local.weapon.m_iWeaponID].rage_hitbox));
 			}
 		}
 	}

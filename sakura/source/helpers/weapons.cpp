@@ -60,13 +60,13 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_357SIG;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = 1.5 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(1.5 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            g_Local.weapon.m_flSpread = 0.255 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.255 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            g_Local.weapon.m_flSpread = 0.075 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.075 * (1.0 - g_Local.weapon.m_flAccuracy));
         else
-            g_Local.weapon.m_flSpread = 0.15 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.15 * (1.0 - g_Local.weapon.m_flAccuracy));
         break;
     case WEAPON_SCOUT:
         g_Local.weapon.iPenetration = WALL_PEN2;
@@ -109,9 +109,9 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_45ACP;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            g_Local.weapon.m_flSpread = 0.03 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.03 * g_Local.weapon.m_flAccuracy);
         else
-            g_Local.weapon.m_flSpread = 0.375 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.375 * g_Local.weapon.m_flAccuracy);
         break;
     case WEAPON_AUG:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -123,11 +123,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_556MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.4 + 0.035;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.4 + 0.035);
         else if (pmove->velocity.Length2D() > 140)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.07 + 0.035;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.07 + 0.035);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.02;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.02);
         break;
     case WEAPON_ELITE:
         g_Local.weapon.iPenetration = WALL_PEN0;
@@ -139,13 +139,13 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_9MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = 1.3 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(1.3 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            g_Local.weapon.m_flSpread = 0.175 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.175 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            g_Local.weapon.m_flSpread = 0.08 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.08 * (1.0 - g_Local.weapon.m_flAccuracy));
         else
-            g_Local.weapon.m_flSpread = 0.1 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.1 * (1.0 - g_Local.weapon.m_flAccuracy));
         break;
     case WEAPON_FIVESEVEN:
         g_Local.weapon.iPenetration = WALL_PEN0;
@@ -157,13 +157,13 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_357SIG;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = 1.5 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(1.5 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            g_Local.weapon.m_flSpread = 0.255 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.255 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            g_Local.weapon.m_flSpread = 0.075 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.075 * (1.0 - g_Local.weapon.m_flAccuracy));
         else
-            g_Local.weapon.m_flSpread = 0.15 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.15 * (1.0 - g_Local.weapon.m_flAccuracy));
         break;
     case WEAPON_UMP45:
         g_Local.weapon.iPenetration = WALL_PEN0;
@@ -175,9 +175,9 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_45ACP;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            g_Local.weapon.m_flSpread = 0.04 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.04 * g_Local.weapon.m_flAccuracy);
         else
-            g_Local.weapon.m_flSpread = 0.24 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.24 * g_Local.weapon.m_flAccuracy);
         break;
     case WEAPON_SG550:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -189,13 +189,13 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_556MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = 0.45 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.45 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
             g_Local.weapon.m_flSpread = 0.15;
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            g_Local.weapon.m_flSpread = 0.04 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.04 * (1.0 - g_Local.weapon.m_flAccuracy));
         else
-            g_Local.weapon.m_flSpread = 0.05 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.05 * (1.0 - g_Local.weapon.m_flAccuracy));
 
         if (g_Local.iFOV == 90)
             g_Local.weapon.m_flSpread += 0.025f;
@@ -210,11 +210,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_556MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.3 + 0.04;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.3 + 0.04);
         else if (pmove->velocity.Length2D() > 140)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.07 + 0.04;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.07 + 0.04);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.0375;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.0375);
         break;
     case WEAPON_FAMAS:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -226,11 +226,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_556MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.3 + 0.030;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.3 + 0.030);
         else if (pmove->velocity.Length2D() > 140)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.07 + 0.030;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.07 + 0.030);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.02;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.02);
 
         if (!IsCurWeaponInBurst()) g_Local.weapon.m_flSpread += 0.01f;
         break;
@@ -246,24 +246,24 @@ void UpdateWeaponData()
         if (IsCurWeaponSilenced())
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                g_Local.weapon.m_flSpread = 1.3 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(1.3 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                g_Local.weapon.m_flSpread = 0.25 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.25 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                g_Local.weapon.m_flSpread = 0.125 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.125 * (1.0 - g_Local.weapon.m_flAccuracy));
             else
-                g_Local.weapon.m_flSpread = 0.15 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.15 * (1.0 - g_Local.weapon.m_flAccuracy));
         }
         else
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                g_Local.weapon.m_flSpread = 1.2 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(1.2 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                g_Local.weapon.m_flSpread = 0.225 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.225 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                g_Local.weapon.m_flSpread = 0.08 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.08 * (1.0 - g_Local.weapon.m_flAccuracy));
             else
-                g_Local.weapon.m_flSpread = 0.1 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.1 * (1.0 - g_Local.weapon.m_flAccuracy));
         }
         break;
     case WEAPON_GLOCK18:
@@ -278,24 +278,24 @@ void UpdateWeaponData()
         if (IsCurWeaponInBurst())
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                g_Local.weapon.m_flSpread = 1.2 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(1.2 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                g_Local.weapon.m_flSpread = 0.185 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.185 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                g_Local.weapon.m_flSpread = 0.095 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.095 * (1.0 - g_Local.weapon.m_flAccuracy));
             else
-                g_Local.weapon.m_flSpread = 0.3 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.3 * (1.0 - g_Local.weapon.m_flAccuracy));
         }
         else
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                g_Local.weapon.m_flSpread = 1.0 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(1.0 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                g_Local.weapon.m_flSpread = 0.165 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.165 * (1.0 - g_Local.weapon.m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                g_Local.weapon.m_flSpread = 0.075 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.075 * (1.0 - g_Local.weapon.m_flAccuracy));
             else
-                g_Local.weapon.m_flSpread = 0.1 * (1.0 - g_Local.weapon.m_flAccuracy);
+                g_Local.weapon.m_flSpread = static_cast<float>(0.1 * (1.0 - g_Local.weapon.m_flAccuracy));
         }
         break;
     case WEAPON_AWP:
@@ -331,9 +331,9 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_9MM;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            g_Local.weapon.m_flSpread = 0.04 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.04 * g_Local.weapon.m_flAccuracy);
         else
-            g_Local.weapon.m_flSpread = 0.2 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.2 * g_Local.weapon.m_flAccuracy);
         break;
     case WEAPON_M249:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -345,11 +345,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_556MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.5 + 0.045;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.5 + 0.045);
         else if (pmove->velocity.Length2D() > 140)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.095 + 0.045;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.095 + 0.045);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.03;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.03);
         break;
     case WEAPON_M3:
         g_Local.weapon.iPenetration = WALL_PEN0;
@@ -373,20 +373,20 @@ void UpdateWeaponData()
         if (IsCurWeaponSilenced())
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.4 + 0.035;
+                g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.4 + 0.035);
             else if (pmove->velocity.Length2D() > 140)
-                g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.07 + 0.035;
+                g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.07 + 0.035);
             else
-                g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.025;
+                g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.025);
         }
         else
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.4 + 0.035;
+                g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.4 + 0.035);
             else if (pmove->velocity.Length2D() > 140)
-                g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.07 + 0.035;
+                g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.07 + 0.035);
             else
-                g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.02;
+                g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.02);
         }
         break;
     case WEAPON_TMP:
@@ -399,9 +399,9 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_9MM;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            g_Local.weapon.m_flSpread = 0.03 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.03 * g_Local.weapon.m_flAccuracy);
         else
-            g_Local.weapon.m_flSpread = 0.25 * g_Local.weapon.m_flAccuracy;
+            g_Local.weapon.m_flSpread = static_cast<float>(0.25 * g_Local.weapon.m_flAccuracy);
         break;
     case WEAPON_G3SG1:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -435,13 +435,13 @@ void UpdateWeaponData()
         //g_Local.weapon.m_flAccuracy = (*(float*)((*(DWORD*)(m_dwInitPoint + 0x3D)) + 0xF8));
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = 1.5 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(1.5 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            g_Local.weapon.m_flSpread = 0.25 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.25 * (1.0 - g_Local.weapon.m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            g_Local.weapon.m_flSpread = 0.115 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.115 * (1.0 - g_Local.weapon.m_flAccuracy));
         else
-            g_Local.weapon.m_flSpread = 0.13 * (1.0 - g_Local.weapon.m_flAccuracy);
+            g_Local.weapon.m_flSpread = static_cast<float>(0.13 * (1.0 - g_Local.weapon.m_flAccuracy));
         break;
     case WEAPON_SG552:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -453,11 +453,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_556MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.45 + 0.035;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.45 + 0.035);
         else if (pmove->velocity.Length2D() > 140)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.075 + 0.035;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.075 + 0.035);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.02;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.02);
         break;
     case WEAPON_AK47:
         g_Local.weapon.iPenetration = WALL_PEN1;
@@ -469,11 +469,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_762MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.4 + 0.04;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.4 + 0.04);
         else if (pmove->velocity.Length2D() > 140)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.07 + 0.04;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.07 + 0.04);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.0275;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.0275);
         break;
     case WEAPON_P90:
         g_Local.weapon.iPenetration = WALL_PEN0;
@@ -485,11 +485,11 @@ void UpdateWeaponData()
         g_Local.weapon.iBulletType = BULLET_PLAYER_57MM;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.3;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.3);
         else if (pmove->velocity.Length2D() > 170)
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.115;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.115);
         else
-            g_Local.weapon.m_flSpread = g_Local.weapon.m_flAccuracy * 0.045;
+            g_Local.weapon.m_flSpread = static_cast<float>(g_Local.weapon.m_flAccuracy * 0.045);
         break;
     default:
         g_Local.weapon.iPenetration = WALL_PEN0;
@@ -517,17 +517,17 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         m_iShotsFired++;
 
         //m_flAccuracy = static_cast<float>((m_iShotsFired * m_iShotsFired * m_iShotsFired) / 200) + 0.35f;
-        m_flAccuracy = (m_iShotsFired * m_iShotsFired * m_iShotsFired / 200) + 0.35;
+        m_flAccuracy = static_cast<float>((m_iShotsFired * m_iShotsFired * m_iShotsFired / 200) + 0.35);
 
         if (m_flAccuracy > 1.25f)
             m_flAccuracy = 1.25f;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.4 + 0.04;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.4 + 0.04);
         else if (pmove->velocity.Length2D() > 140)
-            m_flSpread = m_flAccuracy * 0.07 + 0.04;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.07 + 0.04);
         else
-            m_flSpread = m_flAccuracy * 0.0275;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.0275);
         break;
     case WEAPON_AUG:
         m_bDelayFire = true;
@@ -540,11 +540,11 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.0f;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.4 + 0.035;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.4 + 0.035);
         else if (pmove->velocity.Length2D() > 140)
-            m_flSpread = m_flAccuracy * 0.07 + 0.035;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.07 + 0.035);
         else
-            m_flSpread = m_flAccuracy * 0.02;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.02);
         break;
     case WEAPON_DEAGLE:
 
@@ -559,13 +559,13 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         }
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = 1.5 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(1.5 * (1.0 - m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            m_flSpread = 0.25 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.25 * (1.0 - m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            m_flSpread = 0.115 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.115 * (1.0 - m_flAccuracy));
         else
-            m_flSpread = 0.13 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.13 * (1.0 - m_flAccuracy));
         break;
     case WEAPON_ELITE:
 
@@ -580,13 +580,13 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         }
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = 1.3 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(1.3 * (1.0 - m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            m_flSpread = 0.175 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.175 * (1.0 - m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            m_flSpread = 0.08 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.08 * (1.0 - m_flAccuracy));
         else
-            m_flSpread = 0.1 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.1 * (1.0 - m_flAccuracy));
         break;
     case WEAPON_FAMAS:
         m_bDelayFire = true;
@@ -599,11 +599,11 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.0f;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.3 + 0.030;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.3 + 0.030);
         else if (pmove->velocity.Length2D() > 140)
-            m_flSpread = m_flAccuracy * 0.07 + 0.030;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.07 + 0.030);
         else
-            m_flSpread = m_flAccuracy * 0.02;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.02);
 
         if (!IsCurWeaponInBurst()) m_flSpread += 0.01f;
         break;
@@ -622,13 +622,13 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         }
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = 1.5 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(1.5 * (1.0 - m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            m_flSpread = 0.255 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.255 * (1.0 - m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            m_flSpread = 0.075 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.075 * (1.0 - m_flAccuracy));
         else
-            m_flSpread = 0.15 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.15 * (1.0 - m_flAccuracy));
         break;
     case WEAPON_G3SG1:
         if (g_Local.weapon.prevtime)
@@ -663,11 +663,11 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.25f;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.3 + 0.04;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.3 + 0.04);
         else if (pmove->velocity.Length2D() > 140)
-            m_flSpread = m_flAccuracy * 0.07 + 0.04;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.07 + 0.04);
         else
-            m_flSpread = m_flAccuracy * 0.0375;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.0375);
         break;
     case WEAPON_GLOCK18:
 
@@ -684,24 +684,24 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         if (IsCurWeaponInBurst())
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                m_flSpread = 1.2 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(1.2 * (1.0 - m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                m_flSpread = 0.185 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.185 * (1.0 - m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                m_flSpread = 0.095 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.095 * (1.0 - m_flAccuracy));
             else
-                m_flSpread = 0.3 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.3 * (1.0 - m_flAccuracy));
         }
         else
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                m_flSpread = 1.0 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(1.0 * (1.0 - m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                m_flSpread = 0.165 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.165 * (1.0 - m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                m_flSpread = 0.075 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.075 * (1.0 - m_flAccuracy));
             else
-                m_flSpread = 0.1 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.1 * (1.0 - m_flAccuracy));
         }
         break;
     case WEAPON_M4A1:
@@ -716,20 +716,20 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         if (IsCurWeaponSilenced())
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                m_flSpread = m_flAccuracy * 0.4 + 0.035;
+                m_flSpread = static_cast<float>(m_flAccuracy * 0.4 + 0.035);
             else if (pmove->velocity.Length2D() > 140)
-                m_flSpread = m_flAccuracy * 0.07 + 0.035;
+                m_flSpread = static_cast<float>(m_flAccuracy * 0.07 + 0.035);
             else
-                m_flSpread = m_flAccuracy * 0.025;
+                m_flSpread = static_cast<float>(m_flAccuracy * 0.025);
         }
         else
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                m_flSpread = m_flAccuracy * 0.4 + 0.035;
+                m_flSpread = static_cast<float>(m_flAccuracy * 0.4 + 0.035);
             else if (pmove->velocity.Length2D() > 140)
-                m_flSpread = m_flAccuracy * 0.07 + 0.035;
+                m_flSpread = static_cast<float>(m_flAccuracy * 0.07 + 0.035);
             else
-                m_flSpread = m_flAccuracy * 0.02;
+                m_flSpread = static_cast<float>(m_flAccuracy * 0.02);
         }
         break;
     case WEAPON_M249:
@@ -742,11 +742,11 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 0.9f;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.5 + 0.045;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.5 + 0.045);
         else if (pmove->velocity.Length2D() > 140)
-            m_flSpread = m_flAccuracy * 0.095 + 0.045;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.095 + 0.045);
         else
-            m_flSpread = m_flAccuracy * 0.03;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.03);
         break;
     case WEAPON_MAC10:
         m_bDelayFire = true;
@@ -758,24 +758,24 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.65f;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            m_flSpread = 0.03 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.03 * m_flAccuracy);
         else
-            m_flSpread = 0.375 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.375 * m_flAccuracy);
         break;
     case WEAPON_MP5N:
         m_bDelayFire = true;
         m_iShotsFired++;
 
         //m_flAccuracy = ((m_iShotsFired * m_iShotsFired) / 220.1) + 0.45f;
-        m_flAccuracy = ((m_iShotsFired * m_iShotsFired) / 220.1) + 0.45;
+        m_flAccuracy = static_cast<float>(((m_iShotsFired * m_iShotsFired) / 220.1) + 0.45);
 
         if (m_flAccuracy > 0.75f)
             m_flAccuracy = 0.75f;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            m_flSpread = 0.04 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.04 * m_flAccuracy);
         else
-            m_flSpread = 0.2 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.2 * m_flAccuracy);
         break;
     case WEAPON_P90:
         m_bDelayFire = true;
@@ -787,11 +787,11 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.3;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.3);
         else if (pmove->velocity.Length2D() > 170)
-            m_flSpread = m_flAccuracy * 0.115;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.115);
         else
-            m_flSpread = m_flAccuracy * 0.045;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.045);
         break;
     case WEAPON_P228:
 
@@ -806,13 +806,13 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         }
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = 1.5 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(1.5 * (1.0 - m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
-            m_flSpread = 0.255 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.255 * (1.0 - m_flAccuracy));
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            m_flSpread = 0.075 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.075 * (1.0 - m_flAccuracy));
         else
-            m_flSpread = 0.15 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.15 * (1.0 - m_flAccuracy));
         break;
     case WEAPON_SG550:
         if (g_Local.weapon.prevtime)
@@ -824,13 +824,13 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         }
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = 0.45 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.45 * (1.0 - m_flAccuracy));
         else if (pmove->velocity.Length2D() > 0)
             m_flSpread = 0.15;
         else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-            m_flSpread = 0.04 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.04 * (1.0 - m_flAccuracy));
         else
-            m_flSpread = 0.05 * (1.0 - m_flAccuracy);
+            m_flSpread = static_cast<float>(0.05 * (1.0 - m_flAccuracy));
 
         if (g_Local.iFOV == 90)
             m_flSpread += 0.025f;
@@ -845,11 +845,11 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.0f;
 
         if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-            m_flSpread = m_flAccuracy * 0.45 + 0.035;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.45 + 0.035);
         else if (pmove->velocity.Length2D() > 140)
-            m_flSpread = m_flAccuracy * 0.075 + 0.035;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.075 + 0.035);
         else
-            m_flSpread = m_flAccuracy * 0.02;
+            m_flSpread = static_cast<float>(m_flAccuracy * 0.02);
         break;
     case WEAPON_TMP:
         m_bDelayFire = true;
@@ -861,9 +861,9 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.4f;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            m_flSpread = 0.03 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.03 * m_flAccuracy);
         else
-            m_flSpread = 0.25 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.25 * m_flAccuracy);
         break;
     case WEAPON_UMP45:
         m_bDelayFire = true;
@@ -875,9 +875,9 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
             m_flAccuracy = 1.0f;
 
         if (g_Local.weapon.m_iFlags & FL_ONGROUND)
-            m_flSpread = 0.04 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.04 * m_flAccuracy);
         else
-            m_flSpread = 0.24 * m_flAccuracy;
+            m_flSpread = static_cast<float>(0.24 * m_flAccuracy);
         break;
     case WEAPON_USP:
 
@@ -894,24 +894,24 @@ void Simulate(float &m_flAccuracy, float &m_flSpread)
         if (IsCurWeaponSilenced())
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                m_flSpread = 1.3 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(1.3 * (1.0 - m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                m_flSpread = 0.25 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.25 * (1.0 - m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                m_flSpread = 0.125 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.125 * (1.0 - m_flAccuracy));
             else
-                m_flSpread = 0.15 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.15 * (1.0 - m_flAccuracy));
         }
         else
         {
             if (!(g_Local.weapon.m_iFlags & FL_ONGROUND))
-                m_flSpread = 1.2 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(1.2 * (1.0 - m_flAccuracy));
             else if (pmove->velocity.Length2D() > 0)
-                m_flSpread = 0.225 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.225 * (1.0 - m_flAccuracy));
             else if (g_Local.weapon.m_iFlags & FL_DUCKING)
-                m_flSpread = 0.08 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.08 * (1.0 - m_flAccuracy));
             else
-                m_flSpread = 0.1 * (1.0 - m_flAccuracy);
+                m_flSpread = static_cast<float>(0.1 * (1.0 - m_flAccuracy));
         }
         break;
     }
@@ -1068,7 +1068,7 @@ void PrimaryAttack()
         g_Local.weapon.m_bDelayFire = true;
         g_Local.weapon.m_iShotsFired++;
 
-        g_Local.weapon.m_flAccuracy = ((g_Local.weapon.m_iShotsFired * g_Local.weapon.m_iShotsFired) / 220.1) + 0.45;
+        g_Local.weapon.m_flAccuracy = static_cast<float>(((g_Local.weapon.m_iShotsFired * g_Local.weapon.m_iShotsFired) / 220.1) + 0.45);
 
         if (g_Local.weapon.m_flAccuracy > 0.75f)
             g_Local.weapon.m_flAccuracy = 0.75f;
@@ -1235,7 +1235,7 @@ void ItemPreFrame(struct local_state_s *, struct local_state_s *to, struct userc
 	if (runfuncs)
 	{
 		g_Local.weapon.random_seed = random_seed;
-		g_Local.weapon.curtime = time;
+		g_Local.weapon.curtime = static_cast<float>(time);
 		g_Local.weapon.m_iFlags = to->client.flags;
 		g_Local.weapon.m_iWeaponID = to->client.m_iId;
 		g_Local.weapon.m_iClip = to->weapondata[to->client.m_iId].m_iClip;

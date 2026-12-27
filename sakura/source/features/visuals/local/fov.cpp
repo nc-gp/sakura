@@ -29,7 +29,7 @@ void Sakura::FOVS::Aimbot()
 
 	for (float angle = 0.f; angle < radius[Sakura::Animation::calculated]; ++angle)
 	{
-		const float opacity = (0.28 * cvar.visual_draw_fov_color[3]) / radius[Sakura::Animation::calculated] * angle;
+		const float opacity = static_cast<float>((0.28 * cvar.visual_draw_fov_color[3]) / radius[Sakura::Animation::calculated] * angle);
 
 		ImGui::GetCurrentWindow()->DrawList->AddCircle({ IM_ROUND(positions.x), IM_ROUND(positions.y) }, angle, ImColor(cvar.visual_draw_fov_color[0], cvar.visual_draw_fov_color[1], cvar.visual_draw_fov_color[2], opacity), 100);
 	}
@@ -90,8 +90,8 @@ void Sakura::FOVS::Spread()
 	static double radius[Sakura::Animation::max_count], change_timestamp;
 
 	float current_radius = g_Local.weapon.m_flSpread > 0 ?
-		g_Local.weapon.m_flSpread * 1000.0 / g_Local.iFOV * 90.0 :
-		0.0;
+		g_Local.weapon.m_flSpread * 1000.0f / g_Local.iFOV * 90.0f :
+		0.0f;
 
 	Sakura::Animation::Calculate(radius, change_timestamp, current_radius, 250.f, 0.2);
 
@@ -100,10 +100,10 @@ void Sakura::FOVS::Spread()
 
 	for (float angle = 0.f; angle < radius[Sakura::Animation::calculated]; ++angle)
 	{
-		const float opacity = (0.28 * cvar.visual_draw_fov_color[3]) / radius[Sakura::Animation::calculated] * angle;
+		const float opacity = static_cast<float>((0.28 * cvar.visual_draw_fov_color[3]) / radius[Sakura::Animation::calculated] * angle);
 
 		ImGui::GetCurrentWindow()->DrawList->AddCircle({ IM_ROUND(x), IM_ROUND(y) }, angle, ImColor(cvar.visual_draw_fov_color[0], cvar.visual_draw_fov_color[1], cvar.visual_draw_fov_color[2], opacity), 100);
 	}
 
-	ImGui::GetCurrentWindow()->DrawList->AddCircle({ IM_ROUND(x), IM_ROUND(y) }, radius[Sakura::Animation::calculated], ImColor(cvar.visual_draw_fov_color[0], cvar.visual_draw_fov_color[1], cvar.visual_draw_fov_color[2], cvar.visual_draw_fov_color[3]), 100);
+	ImGui::GetCurrentWindow()->DrawList->AddCircle({ IM_ROUND(x), IM_ROUND(y) }, static_cast<float>(radius[Sakura::Animation::calculated]), ImColor(cvar.visual_draw_fov_color[0], cvar.visual_draw_fov_color[1], cvar.visual_draw_fov_color[2], cvar.visual_draw_fov_color[3]), 100);
 }

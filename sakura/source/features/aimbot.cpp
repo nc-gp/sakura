@@ -100,7 +100,7 @@ void Sakura::Aimbot::UTIL_TextureHit(Vector vecSrc, Vector vecEnd, Vector vecDir
 			float Length2 = vecTmp.Length();
 
 			tr.fraction = Length1 / Length2;
-			tr.startsolid = 1.0f;
+			tr.startsolid = 1;
 		}
 	}
 
@@ -180,26 +180,26 @@ int Sakura::Aimbot::FireBullets(Vector start, Vector end, float flDistance, int 
 		switch (cTextureType)
 		{
 		case CHAR_TEX_CONCRETE:
-			iPenetrationPower *= 0.25;
+			iPenetrationPower = static_cast<int>(iPenetrationPower * 0.25);
 			break;
 		case CHAR_TEX_GRATE:
-			iPenetrationPower *= 0.5;
+			iPenetrationPower = static_cast<int>(iPenetrationPower * 0.5);
 			flDamageModifier = 0.4;
 			break;
 		case CHAR_TEX_METAL:
-			iPenetrationPower *= 0.15;
+			iPenetrationPower = static_cast<int>(iPenetrationPower * 0.15);
 			flDamageModifier = 0.2;
 			break;
 		case CHAR_TEX_COMPUTER:
-			iPenetrationPower *= 0.4;
+			iPenetrationPower = static_cast<int>(iPenetrationPower * 0.4);
 			flDamageModifier = 0.45;
 			break;
 		case CHAR_TEX_TILE:
-			iPenetrationPower *= 0.65;
+			iPenetrationPower = static_cast<int>(iPenetrationPower * 0.65);
 			flDamageModifier = 0.3;
 			break;
 		case CHAR_TEX_VENT:
-			iPenetrationPower *= 0.5;
+			iPenetrationPower = static_cast<int>(iPenetrationPower * 0.5);
 			flDamageModifier = 0.45;
 			break;
 		case CHAR_TEX_WOOD:
@@ -231,39 +231,39 @@ int Sakura::Aimbot::FireBullets(Vector start, Vector end, float flDistance, int 
 
 				flCurrentDistance = flDistance * tr.fraction;
 
-				iCurrentDamage *= pow(flRangeModifier, flCurrentDistance / 500);
+				iCurrentDamage = static_cast<int>(iCurrentDamage * pow(flRangeModifier, flCurrentDistance / 500));
 
 				return iCurrentDamage;
 			}
 
 			flCurrentDistance = flDistance * tr.fraction;
 
-			iCurrentDamage *= pow(flRangeModifier, flCurrentDistance / 500);
+			iCurrentDamage = static_cast<int>(iCurrentDamage * pow(flRangeModifier, flCurrentDistance / 500));
 
 			if (flCurrentDistance > flPenetrationDistance)
 				iPenetration = 0;
 
 			if (iPenetration)
 			{
-				vecSrc = iPenetrationPower * vecDir + tr.endpos;
+				vecSrc = static_cast<float>(iPenetrationPower) * vecDir + tr.endpos;
 
-				flDistance = (flDistance - flCurrentDistance) * 0.5;
+				flDistance = static_cast<float>((flDistance - flCurrentDistance) * 0.5);
 
 				vecEnd = vecDir * flDistance + vecSrc;
 
-				flCurrentDistance = iCurrentDamage;
+				flCurrentDistance = static_cast<float>(iCurrentDamage);
 
-				iCurrentDamage = flCurrentDistance * flDamageModifier;
+				iCurrentDamage = static_cast<int>(flCurrentDistance * flDamageModifier);
 			}
 			else
 			{
 				vecSrc = 42 * vecDir + tr.endpos;
 
-				flDistance = (flDistance - flCurrentDistance) * 0.75;
+				flDistance = static_cast<float>((flDistance - flCurrentDistance) * 0.75);
 
 				vecEnd = vecDir * flDistance + vecSrc;
 
-				iCurrentDamage *= 0.75;
+				iCurrentDamage = static_cast<int>(iCurrentDamage * 0.75);
 			}
 		}
 		else iPenetration = 0;

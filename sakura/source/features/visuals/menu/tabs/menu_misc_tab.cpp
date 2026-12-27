@@ -170,13 +170,13 @@ void Sakura::Menu::Tabs::Misc::SidChanger()
 				ImGui::PopStyleColor(5);
 				ImGui::PopStyleVar(3);
 
-				cvar.id1 = steamid[0];
-				cvar.id2 = steamid[1];
-				cvar.id3 = steamid[2];
-				cvar.id4 = steamid[3];
-				cvar.id5 = steamid[4];
-				cvar.id6 = steamid[5];
-				cvar.id7 = steamid[6];
+				cvar.id1 = static_cast<float>(steamid[0]);
+				cvar.id2 = static_cast<float>(steamid[1]);
+				cvar.id3 = static_cast<float>(steamid[2]);
+				cvar.id4 = static_cast<float>(steamid[3]);
+				cvar.id5 = static_cast<float>(steamid[4]);
+				cvar.id6 = static_cast<float>(steamid[5]);
+				cvar.id7 = static_cast<float>(steamid[6]);
 				if (cvar.id1 > 35 || cvar.id1 < 0) cvar.id1 = 1;
 				if (cvar.id2 > 35 || cvar.id2 < 0) cvar.id2 = 2;
 				if (cvar.id3 > 35 || cvar.id3 < 0) cvar.id3 = 3;

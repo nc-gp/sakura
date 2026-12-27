@@ -121,7 +121,7 @@ void AntiAim::Local(usercmd_s* cmd)
 			yawSideway = !yawSideway;
 			break;
 		case AAYaw_Random:
-			cmd->viewangles.y = rand() % 361;
+			cmd->viewangles.y = static_cast<float>(rand() % 361);
 			if (cmd->viewangles.y > 180)
 				cmd->viewangles.y -= 360;
 
@@ -181,7 +181,7 @@ void AntiAim::Local(usercmd_s* cmd)
 			yawSideway = !yawSideway;
 			break;
 		case AAYaw_Random:
-			cmd->viewangles.y = rand() % 361;
+			cmd->viewangles.y = static_cast<float>(rand() % 361);
 			if (cmd->viewangles.y > 180)
 				cmd->viewangles.y -= 360;
 			break;
@@ -256,7 +256,7 @@ void AntiAim::Local(usercmd_s* cmd)
 				cmd->viewangles.z = yawSideway ? vAngles[2] + -90 : vAngles[2] + 90;
 				break;
 			case AAYaw_Random:
-				cmd->viewangles.z = rand() % 361;
+				cmd->viewangles.z = static_cast<float>(rand() % 361);
 				if (cmd->viewangles.z > 180)
 					cmd->viewangles.z -= 360;
 				break;
@@ -317,7 +317,7 @@ void AntiAim::Local(usercmd_s* cmd)
 				cmd->viewangles.z = yawSideway ? vAngles[2] + -90 : vAngles[2] + 90;
 				break;
 			case AAYaw_Random:
-				cmd->viewangles.z = rand() % 361;
+				cmd->viewangles.z = static_cast<float>(rand() % 361);
 				if (cmd->viewangles.z > 180)
 					cmd->viewangles.z -= 360;
 				break;
@@ -358,7 +358,7 @@ void AntiAim::Local(usercmd_s* cmd)
 			pitchJitter = !pitchJitter;
 			break;
 		case AAPitch_Random:
-			cmd->viewangles.x = rand() % 361;
+			cmd->viewangles.x = static_cast<float>(rand() % 361);
 			if (cmd->viewangles.x > 180)
 				cmd->viewangles.x -= 360;
 
@@ -569,7 +569,7 @@ void AntiAim::Entity(cl_entity_s* ent)
 				ent->angles[2] = yawSideway ? vAngles[2] + -90 : vAngles[2] + 90;
 				break;
 			case AAYaw_Random:
-				ent->angles[2] = rand() % 361;
+				ent->angles[2] = static_cast<float>(rand() % 361);
 				if (ent->angles[2] > 180)
 					ent->angles[2] -= 360;
 				break;
@@ -630,7 +630,7 @@ void AntiAim::Entity(cl_entity_s* ent)
 				ent->angles[2] = yawSideway ? vAngles[2] + -90 : vAngles[2] + 90;
 				break;
 			case AAYaw_Random:
-				ent->angles[2] = rand() % 361;
+				ent->angles[2] = static_cast<float>(rand() % 361);
 				if (ent->angles[2] > 180)
 					ent->angles[2] -= 360;
 				break;

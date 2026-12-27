@@ -97,7 +97,7 @@ static void AbortLoad(const char* reason)
 
 DWORD WINAPI Load()
 {
-	srand(time(NULL));
+	srand(static_cast<unsigned int>(time(NULL)));
 
 	Sakura::File::Init();
 

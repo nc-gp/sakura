@@ -27,7 +27,7 @@ bool Sakura::Hitboxes::IsShield(const Vector* origin)
 	for (size_t x = 0; x < 12; ++x)
 	{
 		float fDistance = ((origin[SkeletonHitboxMatrix[x][0]]) - (origin[SkeletonHitboxMatrix[x][1]])).Length();
-		int distance = round(fDistance);
+		int distance = static_cast<int>(round(fDistance));
 		if (distance < from[x] || distance > to[x]) return false;
 	}
 
@@ -214,7 +214,7 @@ void Sakura::Hitboxes::GetWorldHitboxes(cl_entity_s* ent)
 				}
 
 				glPointSize(3);
-				glColor4f(viewModelHitboxColor.r, viewModelHitboxColor.g, viewModelHitboxColor.b, viewModelHitboxColor.a - 0.3);
+				glColor4f(viewModelHitboxColor.r, viewModelHitboxColor.g, viewModelHitboxColor.b, viewModelHitboxColor.a - 0.3f);
 				glBegin(GL_POINTS);
 
 				for (size_t x = 0; x < 8; ++x)
@@ -266,7 +266,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 		{
 			if (g_Player[playerIndex].iTeam == TEAM_TT)
 			{
-				int modelindex = (cl_min_t && IsValidModelIndex(cl_min_t->value, TEAM_TT)) ? cl_min_t->value : CS_LEET;
+				int modelindex = (cl_min_t && IsValidModelIndex(static_cast<int>(cl_min_t->value), TEAM_TT)) ? static_cast<int>(cl_min_t->value) : CS_LEET;
 				m_pRenderModel = g_Studio.Mod_ForName(PlayerModelFiles[modelindex].name, false);
 			}
 			else if (g_Player[playerIndex].iTeam == TEAM_CT)
@@ -277,7 +277,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 				}
 				else
 				{
-					int modelindex = (cl_min_ct && IsValidModelIndex(cl_min_ct->value, TEAM_CT)) ? cl_min_ct->value : CS_GIGN;
+					int modelindex = (cl_min_ct && IsValidModelIndex(static_cast<int>(cl_min_ct->value), TEAM_CT)) ? static_cast<int>(cl_min_ct->value) : CS_GIGN;
 					m_pRenderModel = g_Studio.Mod_ForName(PlayerModelFiles[modelindex].name, false);
 				}
 			}
@@ -566,10 +566,10 @@ void Sakura::Esp::World::DrawSkeleton()
 				ImGui::GetCurrentWindow()->DrawList->AddLine({ IM_ROUND(CalcAnglesMin[0]), IM_ROUND(CalcAnglesMin[1]) }, { IM_ROUND(CalcAnglesMax[0]), IM_ROUND(CalcAnglesMax[1]) }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a));
 
 			if (WorldToScreen(Bone.vBoneParent, CalcAnglesMin) && WorldBone[Bone.parent].parent != -1)
-				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a - 0.7));
+				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a - 0.7f));
 			
 			if (WorldToScreen(Bone.vBone, CalcAnglesMin))
-				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a - 0.7));
+				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldBoneColor.r, worldBoneColor.g, worldBoneColor.b, worldBoneColor.a - 0.7f));
 		}
 		else
 		{
@@ -592,7 +592,7 @@ void Sakura::Esp::World::DrawSkeleton()
 		{
 			float CalcAnglesMin[2];
 			if (WorldToScreen(Hitbox.vCubePointsTrans[i], CalcAnglesMin))
-				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldHitboxColor.r, worldHitboxColor.g, worldHitboxColor.b, worldHitboxColor.a - 0.7));
+				ImGui::GetCurrentWindow()->DrawList->AddRectFilled({ IM_ROUND(CalcAnglesMin[0]) - 1, IM_ROUND(CalcAnglesMin[1]) - 1 }, { IM_ROUND(CalcAnglesMin[0]) + 2, IM_ROUND(CalcAnglesMin[1]) + 2 }, ImColor(worldHitboxColor.r, worldHitboxColor.g, worldHitboxColor.b, worldHitboxColor.a - 0.7f));
 		}
 	}
 }
