@@ -334,6 +334,8 @@ void Sakura::Menu::Tabs::Misc::Notify()
 		
 		Sakura::Menu::Ui::Button(/*Center*/"Center", [windowSize] { cvar.notifications_x = windowSize.x / 2;
 			cvar.notifications_y = windowSize.y / 2; });
+		Sakura::Menu::Ui::Button(/*Test alert*/"Test alert", [] { Toast::Create(3, "Test notification"); });
+		Sakura::Menu::Ui::Button(/*Clear alerts*/"Clear alerts", [] { Toast::Clear(); });
 
 		ImGui::PopItemWidth();
 	}

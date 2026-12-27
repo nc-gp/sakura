@@ -250,7 +250,7 @@ void Sakura::Hitboxes::GetPlayerHitboxes(const cl_entity_s* ent)
 		const bool wantSkeletonHitbox = cvar.skeleton_player_hitbox != 0;
 		const bool wantHitboxNumbers = cvar.visual_model_hitbox != 0;
 		const bool wantEsp = cvar.visual_box || cvar.visual_health || cvar.visual_name || cvar.visual_model || cvar.visual_weapon || cvar.visual_vip || cvar.visual_reload_bar;
-		const bool wantAim = cvar.rage_active || cvar.knifebot_active || cvar.legit[g_Local.weapon.m_iWeaponID].active || cvar.legit[g_Local.weapon.m_iWeaponID].trigger_active || cvar.rage_antiaim_active || cvar.visual_bullet_trace || cvar.visual_bullet_trace_local;
+		const bool wantAim = cvar.rage_active || cvar.knifebot_active || cvar.legit[g_Local.weapon.m_iWeaponID].active || cvar.legit[g_Local.weapon.m_iWeaponID].trigger_active || cvar.rage_antiaim_active || cvar.visual_bullet_trace || cvar.visual_bullet_trace_local || cvar.rage_missed_shot_alert != 0.0f;
 		const bool wantEyeUpdate = cvar.visual_bullet_trace || cvar.visual_line_of_sight || (cvar.visual_lines && cvar.visual_chase_cam);
 
 		if (!wantBones && !wantSkeletonHitbox && !wantHitboxNumbers && !wantEsp && !wantAim && !wantEyeUpdate)

@@ -26,14 +26,8 @@ namespace
 		return pmove && idx == pmove->player_index + 1;
 	}
 
-	Vector TraceBulletPath(const float* vecSrc, const float* vecDirShooting, const float* right, const float* up, const float* vecSpread, const float flDistance)
+	Vector TraceWorldRay(Vector source, Vector direction, const float flDistance)
 	{
-		Vector source(vecSrc[0], vecSrc[1], vecSrc[2]);
-		Vector direction(vecDirShooting[0], vecDirShooting[1], vecDirShooting[2]);
-		const Vector rightVec(right[0], right[1], right[2]);
-		const Vector upVec(up[0], up[1], up[2]);
-
-		direction = direction + rightVec * vecSpread[0] + upVec * vecSpread[1];
 		Vector end = source + direction * flDistance;
 
 		pmtrace_t* trace = nullptr;
@@ -43,6 +37,17 @@ namespace
 			trace = g_Engine.PM_TraceLine(source, end, PM_TRACELINE_ANYVISIBLE, pmove ? pmove->usehull : 0, -1);
 
 		return trace ? Vector(trace->endpos) : end;
+	}
+
+	Vector TraceBulletPath(const float* vecSrc, const float* vecDirShooting, const float* right, const float* up, const float* vecSpread, const float flDistance)
+	{
+		const Vector source(vecSrc[0], vecSrc[1], vecSrc[2]);
+		Vector direction(vecDirShooting[0], vecDirShooting[1], vecDirShooting[2]);
+		const Vector rightVec(right[0], right[1], right[2]);
+		const Vector upVec(up[0], up[1], up[2]);
+
+		direction = direction + rightVec * vecSpread[0] + upVec * vecSpread[1];
+		return TraceWorldRay(source, direction, flDistance);
 	}
 
 	const playeraim_t* FindPlayerAim(const int index)
@@ -163,6 +168,18 @@ namespace
 		return bestFraction;
 	}
 
+	bool DidSpreadCauseMiss(const int idx, const float* vecSrc, const float* vecDirShooting, const float* right, const float* up, const float* vecSpread, const float flDistance)
+	{
+		const Vector source(vecSrc[0], vecSrc[1], vecSrc[2]);
+		const Vector actualEnd = TraceBulletPath(vecSrc, vecDirShooting, right, up, vecSpread, flDistance);
+		if (FindPlayerHitFraction(source, actualEnd, idx) < 1.0f)
+			return false;
+
+		const Vector centerDirection(vecDirShooting[0], vecDirShooting[1], vecDirShooting[2]);
+		const Vector centerEnd = TraceWorldRay(source, centerDirection, flDistance);
+		return FindPlayerHitFraction(source, centerEnd, idx) < 1.0f;
+	}
+
 	void SpawnBeam(const int beamIndex, Vector start, Vector end, const bool local, const int idx)
 	{
 		if (local)
@@ -187,6 +204,13 @@ namespace
 
 		Vector beamStart, beamEnd;
 		bool haveBulletPath = false;
+
+		const bool hasShotArgs = vecSrc && vecDirShooting && right && up && vecSpread;
+		if (local && cvar.rage_missed_shot_alert != 0.0f && hasShotArgs && g_Engine.pEventAPI &&
+			DidSpreadCauseMiss(idx, vecSrc, vecDirShooting, right, up, vecSpread, flDistance))
+		{
+			Toast::Create(3, "Missed shot due to spread");
+		}
 
 		// Calculate and trace the bullet path before calling the original function,
 		// matching oxware's approach. The original mutates vecSrc during penetration

@@ -305,6 +305,7 @@ void CVARlist::init()
 	Sakura::Cvar::New(/*rage_no_spread_visual*/"rage_no_spread_visual", cvar.rage_no_spread_visual);
 	Sakura::Cvar::New(/*rage_no_spread_visual_strength*/"rage_no_spread_visual_strength", cvar.rage_no_spread_visual_strength, 1.0);
 	Sakura::Cvar::New(/*rage_no_recoil*/"rage_no_recoil", cvar.rage_no_recoil);
+	Sakura::Cvar::New(/*rage_missed_shot_alert*/"rage_missed_shot_alert", cvar.rage_missed_shot_alert);
 	Sakura::Cvar::New(/*rage_tapping_mode*/"rage_tapping_mode", cvar.rage_tapping_mode);
 	Sakura::Cvar::New(/*rage_antiaim_active*/"rage_antiaim_active", cvar.rage_antiaim_active);
 	Sakura::Cvar::New(/*aim_id_mode*/"aim_id_mode", cvar.aim_id_mode, 1.0);

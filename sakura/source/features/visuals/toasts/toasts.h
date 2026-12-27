@@ -1,6 +1,9 @@
 #ifndef _TOAST_
 #define _TOAST_
 
+#include <cstdint>
+#include <string>
+
 typedef int ToastPhase;
 
 enum ToastPhase_
@@ -15,63 +18,66 @@ enum ToastPhase_
 class ToastInfo
 {
 private:
-	int seconds;
-	char text[512];
+	int durationMs;
+	std::string title;
 	uint64_t creationTime;
- 
+
 public:
-	auto get_title() -> std::string { return this->text; }
-
-	auto get_duration() -> int { return this->seconds; }
-
-	auto get_elapsed_time() { return GetTickCount() - this->creationTime; }
-
-	auto get_creation_time() -> uint64_t { return this->creationTime; }
-
-	auto get_phase() -> const ToastPhase
+	ToastInfo(int displaySeconds, const std::string& text)
+		: durationMs(displaySeconds > 0 ? displaySeconds * 1000 : 0),
+		  title(text),
+		  creationTime(GetTickCount64())
 	{
-		const auto elapsed = get_elapsed_time();
-
-		if (elapsed > cvar.notifications_fade + this->seconds + cvar.notifications_fade)
-		{
-			return ToastPhase_Expired;
-		}
-		else if (elapsed > cvar.notifications_fade + this->seconds)
-		{
-			return ToastPhase_FadeOut;
-		}
-		else if (elapsed > cvar.notifications_fade)
-		{
-			return ToastPhase_Wait;
-		}
-		else
-		{
-			return ToastPhase_FadeIn;
-		}
 	}
 
-	auto get_fade_percent() -> const float
+	const std::string& get_title() const { return this->title; }
+	int get_duration() const { return this->durationMs; }
+	uint64_t get_creation_time() const { return this->creationTime; }
+	uint64_t get_elapsed_time() const { return GetTickCount64() - this->creationTime; }
+
+	void refresh(const int displaySeconds)
 	{
-		const auto phase = get_phase();
-		const auto elapsed = get_elapsed_time();
+		this->durationMs = displaySeconds > 0 ? displaySeconds * 1000 : 0;
+		this->creationTime = GetTickCount64();
+	}
+
+	ToastPhase get_phase() const
+	{
+		const uint64_t elapsed = get_elapsed_time();
+		const uint64_t fade = cvar.notifications_fade > 1.0f
+			? static_cast<uint64_t>(cvar.notifications_fade)
+			: 1;
+		const uint64_t waitEnd = static_cast<uint64_t>(this->durationMs) + fade;
+
+		if (elapsed > waitEnd + fade)
+			return ToastPhase_Expired;
+		if (elapsed > waitEnd)
+			return ToastPhase_FadeOut;
+		if (elapsed > fade)
+			return ToastPhase_Wait;
+		return ToastPhase_FadeIn;
+	}
+
+	float get_fade_percent() const
+	{
+		const uint64_t elapsed = get_elapsed_time();
+		const float fade = cvar.notifications_fade > 1.0f ? cvar.notifications_fade : 1.0f;
+		const uint64_t fadeMs = static_cast<uint64_t>(fade);
+		const uint64_t waitEnd = static_cast<uint64_t>(this->durationMs) + fadeMs;
+		const ToastPhase phase = get_phase();
 
 		if (phase == ToastPhase_FadeIn)
 		{
-			return ((float)elapsed / (float)cvar.notifications_fade) * 1.0f;
+			const float value = static_cast<float>(elapsed) / fade;
+			return value > 1.0f ? 1.0f : value;
 		}
-		else if (phase == ToastPhase_FadeOut)
+		if (phase == ToastPhase_FadeOut)
 		{
-			return (1.f - (((float)elapsed - cvar.notifications_fade - (float)this->seconds) / cvar.notifications_fade)) * 1.0f;
+			const float value = 1.0f - static_cast<float>(elapsed - waitEnd) / fade;
+			return value < 0.0f ? 0.0f : value;
 		}
 
-		return 1.f * 1.0f;
-	}
-
-	ToastInfo(int displaySeconds, const char* text)
-	{
-		sprintf_s(this->text, text);
-		this->seconds = displaySeconds * 1000;
-		this->creationTime = GetTickCount();
+		return 1.0f;
 	}
 };
 
@@ -80,8 +86,8 @@ extern std::vector<ToastInfo> toasts;
 namespace Toast
 {
 	void Create(int displaySeconds, const char* text, ...);
-	//void Create(const ToastInfo& toast);
 	void Remove(int toastIndex);
+	void Clear();
 	void Render();
 }
 

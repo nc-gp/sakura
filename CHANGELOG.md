@@ -15,12 +15,15 @@ Notable changes to Sakura. Entries are grouped by the rework milestones rather t
 - Standalone x86 unit tests for scan helpers, Vector math, config INI parsing/migration/round-trip helpers, and all configured offset patterns/masks (91 checks).
 - Static-analysis baseline in `STATIC_ANALYSIS.md` (MSVC `/W4` + `/analyze`) and loader/source safety fixes from the first pass.
 - Static player-hull ESP box option (`Static box`, `visual_box_static`) and triggerbot improvements on `feature/triggerbot-improvements`.
+- Rage "meme" alert option **Missed shot due to spread** (`rage_missed_shot_alert`): sends a notification when the center-line shot would hit an enemy but weapon spread pushes the actual shot off target.
+- Alerts tab **Test alert** and **Clear alerts** buttons.
 
 ### Changed
 
 - ESP/hitbox accumulators use `std::vector` with moves and reserves instead of per-frame deque copies; hitbox/ESP collection is gated by enabled features.
 - Lua callback dispatch is centralized through `Lua::Dispatch`/`DispatchScript`; script reload sets the active script index before top-level execution and drops failed script states.
 - Rewrote `README.md` as a player/developer guide with a documentation index; updated `BUILDING.md` with runtime layout and smoke-test steps.
+- Notifications now deduplicate identical alerts by refreshing their timer, cap the visible stack, use safe formatting/truncation, 64-bit timing and clamped fade/time-bar alpha, with a Test alert/Clear alerts preview flow in the Alerts tab.
 - Extracted pure config INI parsing/migration helpers into `config_ini.h/.cpp` so `cvar.cpp` and the x86 tests share the same validation, rename/removed-key and legacy color migration logic.
 - Removed all `XorStr` string obfuscation: 2,757 encoded literal expressions across 20 source files were decoded byte-for-byte into plain string literals, and `sakura/libs/xor/xorstr.h` plus its include project/filter entries were deleted. Config paths, cvar/menu strings and Lua/offset messages are now grep-visible with identical runtime values.
 
